@@ -1,10 +1,9 @@
 package com.sortr.app.ui.library
 
 import android.util.Log
-import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
-import androidx.compose.foundation.combinedClickable
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -242,7 +241,8 @@ fun DuplicatesScreen(
     val context = LocalContext.current
     val snackbarHostState = remember { SnackbarHostState() }
     var confirmAll by rememberSaveable { mutableStateOf(false) }
-    var viewerPhoto by remember { mutableStateOf<Photo?>(null) }
+    /** A group's photos open in the viewer, and which one is showing. */
+    var viewing by remember { mutableStateOf<Pair<List<Photo>, Int>?>(null) }
 
     LaunchedEffect(viewModel) {
         viewModel.messages.collect { message ->
@@ -298,7 +298,7 @@ fun DuplicatesScreen(
                         group = group,
                         exact = state.exact,
                         onChoose = { viewModel.choose(group, it.id) },
-                        onOpen = { viewerPhoto = it },
+                        onOpen = { photo -> viewing = group.group.photos to group.group.photos.indexOf(photo) },
                         onKeepBest = { viewModel.keepBest(group) },
                         onKeepAll = { viewModel.keepAll(group) },
                     )
@@ -307,7 +307,7 @@ fun DuplicatesScreen(
         }
     }
 
-    viewerPhoto?.let { FullScreenViewer(photo = it, onDismiss = { viewerPhoto = null }) }
+    viewing?.let { (photos, index) -> FullScreenViewer(photos, index.coerceAtLeast(0), onDismiss = { viewing = null }) }
 
     if (confirmAll) {
         AlertDialog(
@@ -398,8 +398,8 @@ private fun GroupCard(
                     photo = photo,
                     isKeeper = photo.id == group.keeperId,
                     exact = exact,
-                    onClick = { onChoose(photo) },
-                    onLongClick = { onOpen(photo) },
+                    onOpen = { onOpen(photo) },
+                    onChoose = { onChoose(photo) },
                 )
             }
         }
@@ -419,9 +419,9 @@ private fun GroupCard(
     }
 }
 
-@OptIn(ExperimentalFoundationApi::class)
+/** Tapping the photo opens it; the circle in its corner makes it the copy to keep. */
 @Composable
-private fun CopyTile(photo: Photo, isKeeper: Boolean, exact: Boolean, onClick: () -> Unit, onLongClick: () -> Unit) {
+private fun CopyTile(photo: Photo, isKeeper: Boolean, exact: Boolean, onOpen: () -> Unit, onChoose: () -> Unit) {
     val context = LocalContext.current
     val shape = RoundedCornerShape(12.dp)
     val size = formatBytes(context, photo.sizeBytes)
@@ -439,8 +439,7 @@ private fun CopyTile(photo: Photo, isKeeper: Boolean, exact: Boolean, onClick: (
                 .clip(shape)
                 .then(if (isKeeper) Modifier.border(3.dp, MaterialTheme.colorScheme.primary, shape) else Modifier)
                 .background(MaterialTheme.colorScheme.surfaceVariant)
-                .semantics { selected = isKeeper }
-                .combinedClickable(role = Role.RadioButton, onLongClick = onLongClick, onClick = onClick),
+                .clickable(role = Role.Image, onClickLabel = stringResource(R.string.swipe_open_full_screen), onClick = onOpen),
         ) {
             AsyncImage(
                 model = MediaThumbnail(photo.uri.toUri()),
@@ -478,6 +477,11 @@ private fun CopyTile(photo: Photo, isKeeper: Boolean, exact: Boolean, onClick: (
                     )
                 }
             }
+            KeepCircle(
+                chosen = isKeeper,
+                onClick = onChoose,
+                modifier = Modifier.align(Alignment.TopEnd),
+            )
         }
         Spacer(Modifier.height(4.dp))
         Text(
@@ -498,4 +502,27 @@ private fun stillCheckingText(state: DuplicatesUiState): String? = when {
     !state.stillChecking -> null
     state.exact -> pluralStringResource(R.plurals.exact_still_checking, state.exactPending, formatCount(state.exactPending))
     else -> stringResource(R.string.dup_still_checking, formatCount(state.analysis.analysed), formatCount(state.analysis.total))
+}
+
+/** The radio circle that picks the copy to keep; a big touch area around a small mark. */
+@Composable
+private fun KeepCircle(chosen: Boolean, onClick: () -> Unit, modifier: Modifier = Modifier) {
+    Box(
+        contentAlignment = Alignment.Center,
+        modifier = modifier
+            .size(44.dp)
+            .semantics { selected = chosen }
+            .clickable(role = Role.RadioButton, onClickLabel = stringResource(R.string.dup_keep_this), onClick = onClick),
+    ) {
+        Box(
+            contentAlignment = Alignment.Center,
+            modifier = Modifier
+                .size(24.dp)
+                .clip(CircleShape)
+                .background(if (chosen) MaterialTheme.colorScheme.primary else Color.Black.copy(alpha = 0.3f))
+                .border(2.dp, Color.White, CircleShape),
+        ) {
+            if (chosen) Icon(Icons.Rounded.Check, contentDescription = null, tint = Color.White, modifier = Modifier.size(16.dp))
+        }
+    }
 }

@@ -83,6 +83,9 @@ abstract class MovingViewModel(
     /** Called once a single-album move is done and at least one item moved. */
     protected open fun onMoved(target: String) = Unit
 
+    /** Called after every move, whatever happened. */
+    protected open fun onFinished() = Unit
+
     protected fun startMove(photos: List<Photo>, relativePath: String) = startPlan(photos.map { it to relativePath })
 
     /** Moves each photo into its own target, e.g. one album per year. */
@@ -212,6 +215,7 @@ abstract class MovingViewModel(
                 ),
             )
             if (single != null && moved > 0) onMoved(single)
+            onFinished()
         }
         targets = emptySet()
     }

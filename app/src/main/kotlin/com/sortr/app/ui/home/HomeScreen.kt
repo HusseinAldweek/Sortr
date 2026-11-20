@@ -23,6 +23,7 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.Chat
+import androidx.compose.material.icons.automirrored.rounded.DriveFileMove
 import androidx.compose.material.icons.rounded.BarChart
 import androidx.compose.material.icons.rounded.BlurOn
 import androidx.compose.material.icons.rounded.CalendarMonth
@@ -79,6 +80,8 @@ import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.sortr.app.R
 import com.sortr.app.faces.ScanStatus
+import com.sortr.app.ui.albums.MoveEffects
+import com.sortr.app.ui.albums.PendingMovesViewModel
 import com.sortr.app.ui.common.formatBytes
 import com.sortr.app.ui.common.formatCount
 import com.sortr.app.ui.design.GroupedCard
@@ -125,6 +128,8 @@ class HomeActions(
     val openWhatsApp: () -> Unit,
     val openScreenshots: () -> Unit,
     val openRecent: () -> Unit,
+    /** The photos a session filter matches, shown before sorting. */
+    val openFilter: (filterKey: String) -> Unit,
     val openCategories: () -> Unit,
     val openSearch: () -> Unit,
 )
@@ -143,6 +148,7 @@ fun HomeScreen(
     viewModel: HomeViewModel = hiltViewModel(),
     originalsViewModel: RemoveOriginalsViewModel = hiltViewModel(),
     whatsAppViewModel: WhatsAppAccessViewModel = hiltViewModel(),
+    pendingMoves: PendingMovesViewModel = hiltViewModel(),
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
     val originals by originalsViewModel.state.collectAsStateWithLifecycle()
@@ -152,6 +158,9 @@ fun HomeScreen(
     val pickWhatsAppFolder = rememberFolderPicker(whatsAppViewModel, snackbarHostState)
     var showAccessHelp by rememberSaveable { mutableStateOf(false) }
     RemoveOriginalsEffects(originalsViewModel, snackbarHostState)
+    val pendingCount by pendingMoves.count.collectAsStateWithLifecycle()
+    val movingPending by pendingMoves.moving.collectAsStateWithLifecycle()
+    MoveEffects(pendingMoves, snackbarHostState)
 
     // Ask once to show the scanning notification, when there's a scan to show.
     val notificationLauncher = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { }
@@ -201,6 +210,22 @@ fun HomeScreen(
                     // Wait for encryption to finish so every original goes in one confirmation.
                     onClick = if (originals.encrypting == 0 && !originals.busy) originalsViewModel::start else null,
                     trailing = if (originals.encrypting > 0) {
+                        { CircularProgressIndicator(strokeWidth = 2.dp, modifier = Modifier.size(18.dp)) }
+                    } else {
+                        null
+                    },
+                )
+            }
+        }
+        if (pendingCount > 0 || movingPending) {
+            add {
+                ListRow(
+                    title = pluralStringResource(R.plurals.home_pending_moves, pendingCount, formatCount(pendingCount)),
+                    subtitle = stringResource(R.string.pending_move_now),
+                    icon = Icons.AutoMirrored.Rounded.DriveFileMove,
+                    iconColor = MaterialTheme.palette.pink,
+                    onClick = if (movingPending) null else pendingMoves::moveAll,
+                    trailing = if (movingPending) {
                         { CircularProgressIndicator(strokeWidth = 2.dp, modifier = Modifier.size(18.dp)) }
                     } else {
                         null
@@ -400,19 +425,19 @@ private fun LazyListScope.browseSection(state: HomeUiState, actions: HomeActions
                 { m ->
                     SmartTile(
                         stringResource(R.string.tile_blurry), Icons.Rounded.BlurOn, palette.teal,
-                        { actions.startSession(SessionFilter.Blurry.key) }, m, formatCount(counts.blurryToReview),
+                        { actions.openFilter(SessionFilter.Blurry.key) }, m, formatCount(counts.blurryToReview),
                     )
                 },
                 { m ->
                     SmartTile(
                         stringResource(R.string.tile_videos), Icons.Rounded.PlayCircle, palette.pink,
-                        { actions.startSession(SessionFilter.Videos.key) }, m, formatCount(counts.videosToReview),
+                        { actions.openFilter(SessionFilter.Videos.key) }, m, formatCount(counts.videosToReview),
                     )
                 },
                 { m ->
                     SmartTile(
                         stringResource(R.string.tile_large), Icons.Rounded.SdStorage, palette.orange,
-                        { actions.startSession(SessionFilter.Largest.key) }, m, formatCount(counts.largeToReview),
+                        { actions.openFilter(SessionFilter.Largest.key) }, m, formatCount(counts.largeToReview),
                     )
                 },
                 { m ->
@@ -512,7 +537,7 @@ private fun LazyListScope.todaySection(state: HomeUiState, actions: HomeActions)
                         subtitle = pluralStringResource(R.plurals.on_this_day_body, state.onThisDay, formatCount(state.onThisDay)),
                         icon = Icons.Rounded.History,
                         iconColor = palette.teal,
-                        onClick = { actions.startSession(SessionFilter.OnThisDay.key) },
+                        onClick = { actions.openFilter(SessionFilter.OnThisDay.key) },
                     )
                 }
             }
@@ -544,7 +569,7 @@ private fun AppShortcut(source: SourceCount, actions: HomeActions) {
             when (source.source) {
                 MediaSource.WHATSAPP -> actions.openWhatsApp()
                 MediaSource.SCREENSHOTS -> actions.openScreenshots()
-                else -> actions.startSession(SessionFilter.Source(source.source).key)
+                else -> actions.openFilter(SessionFilter.Source(source.source).key)
             }
         },
     )

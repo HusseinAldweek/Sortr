@@ -10,23 +10,23 @@ class SwipeGestureTest {
     private val width = 1000f
     private val height = 1600f
     private val fling = 3000f
-    private val allActions = SwipeAction.entries.toSet()
-    private val phaseOneActions = setOf(SwipeAction.KEEP, SwipeAction.DELETE, SwipeAction.SKIP)
+    private val all = SwipeDirection.entries.toSet()
+    private val noUp = setOf(SwipeDirection.RIGHT, SwipeDirection.LEFT, SwipeDirection.DOWN)
 
     private fun resolve(
         dx: Float,
         dy: Float,
         vx: Float = 0f,
         vy: Float = 0f,
-        enabled: Set<SwipeAction> = allActions,
+        enabled: Set<SwipeDirection> = all,
     ) = resolveSwipe(dx, dy, vx, vy, width, height, fling, enabled)
 
     @Test
     fun `dragging past the threshold commits in each direction`() {
-        assertEquals(SwipeAction.KEEP, resolve(dx = 300f, dy = 20f))
-        assertEquals(SwipeAction.DELETE, resolve(dx = -300f, dy = 20f))
-        assertEquals(SwipeAction.PRIVATE, resolve(dx = 10f, dy = -300f))
-        assertEquals(SwipeAction.SKIP, resolve(dx = 10f, dy = 300f))
+        assertEquals(SwipeDirection.RIGHT, resolve(dx = 300f, dy = 20f))
+        assertEquals(SwipeDirection.LEFT, resolve(dx = -300f, dy = 20f))
+        assertEquals(SwipeDirection.UP, resolve(dx = 10f, dy = -300f))
+        assertEquals(SwipeDirection.DOWN, resolve(dx = 10f, dy = 300f))
     }
 
     @Test
@@ -38,8 +38,8 @@ class SwipeGestureTest {
 
     @Test
     fun `a fast flick commits before the distance threshold`() {
-        assertEquals(SwipeAction.KEEP, resolve(dx = 100f, dy = 0f, vx = 4000f))
-        assertEquals(SwipeAction.DELETE, resolve(dx = -100f, dy = 0f, vx = -4000f))
+        assertEquals(SwipeDirection.RIGHT, resolve(dx = 100f, dy = 0f, vx = 4000f))
+        assertEquals(SwipeDirection.LEFT, resolve(dx = -100f, dy = 0f, vx = -4000f))
     }
 
     @Test
@@ -52,14 +52,14 @@ class SwipeGestureTest {
 
     @Test
     fun `the dominant axis decides the direction`() {
-        assertEquals(SwipeAction.KEEP, resolve(dx = 400f, dy = 350f))
-        assertEquals(SwipeAction.SKIP, resolve(dx = 300f, dy = 450f))
+        assertEquals(SwipeDirection.RIGHT, resolve(dx = 400f, dy = 350f))
+        assertEquals(SwipeDirection.DOWN, resolve(dx = 300f, dy = 450f))
     }
 
     @Test
     fun `disabled directions spring back`() {
-        assertNull(resolve(dx = 0f, dy = -600f, enabled = phaseOneActions))
-        assertEquals(SwipeAction.SKIP, resolve(dx = 0f, dy = 600f, enabled = phaseOneActions))
+        assertNull(resolve(dx = 0f, dy = -600f, enabled = noUp))
+        assertEquals(SwipeDirection.DOWN, resolve(dx = 0f, dy = 600f, enabled = noUp))
     }
 
     @Test
@@ -72,7 +72,35 @@ class SwipeGestureTest {
 
     @Test
     fun `nothing resolves before the card has been measured`() {
-        assertNull(resolveSwipe(500f, 0f, 0f, 0f, 0f, 0f, fling, allActions))
+        assertNull(resolveSwipe(500f, 0f, 0f, 0f, 0f, 0f, fling, all))
         assertEquals(0f, dragProgress(500f, 0f, 0f, 0f))
+    }
+
+    @Test
+    fun `normal mode is keep, delete, private and skip`() {
+        val mode = SwipeMode.NORMAL
+        assertEquals(SwipeChoice.KEEP, mode.choiceFor(SwipeDirection.RIGHT))
+        assertEquals(SwipeChoice.DELETE, mode.choiceFor(SwipeDirection.LEFT))
+        assertEquals(SwipeChoice.PRIVATE, mode.choiceFor(SwipeDirection.UP))
+        assertEquals(SwipeChoice.SKIP, mode.choiceFor(SwipeDirection.DOWN))
+    }
+
+    @Test
+    fun `GF mode is GF, general, delete and where to`() {
+        val mode = SwipeMode.GF
+        assertEquals(SwipeChoice.GF, mode.choiceFor(SwipeDirection.RIGHT))
+        assertEquals(SwipeChoice.GENERAL, mode.choiceFor(SwipeDirection.LEFT))
+        assertEquals(SwipeChoice.DELETE, mode.choiceFor(SwipeDirection.UP))
+        assertEquals(SwipeChoice.WHERE_TO, mode.choiceFor(SwipeDirection.DOWN))
+        assertEquals(SwipeDirection.UP, mode.directionOf(SwipeChoice.DELETE))
+    }
+
+    @Test
+    fun `GF mode's album choices keep the photo, and delete still goes to the Trash`() {
+        assertEquals(SwipeAction.KEEP, SwipeChoice.GF.action)
+        assertEquals(SwipeAction.KEEP, SwipeChoice.GENERAL.action)
+        assertEquals(SwipeAction.KEEP, SwipeChoice.WHERE_TO.action)
+        assertEquals(SwipeAction.DELETE, SwipeChoice.DELETE.action)
+        assertEquals("Pictures/My GF/", GF_ALBUM)
     }
 }

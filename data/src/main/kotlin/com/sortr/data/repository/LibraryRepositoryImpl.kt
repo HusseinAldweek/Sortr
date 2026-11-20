@@ -121,6 +121,11 @@ class LibraryRepositoryImpl @Inject constructor(
             libraryDao.count(SessionQueries.countToReview(filter))
         }
 
+    override fun observeFilterPhotos(filter: SessionFilter): Flow<List<Photo>> =
+        libraryDao.observePhotos(SessionQueries.browse(filter)).map { rows -> rows.map { it.toDomain() } }
+
+    override fun isDateOrdered(filter: SessionFilter): Boolean = SessionQueries.isDateOrdered(filter)
+
     override fun observeSmartProgress(): Flow<AnalysisProgress> =
         libraryDao.observeSmartProgress().map { AnalysisProgress(analysed = it.analysed, total = it.total) }.distinctUntilChanged()
 

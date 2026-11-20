@@ -97,6 +97,7 @@ class WhatsAppViewModel @Inject constructor(library: LibraryRepository) : ViewMo
 fun WhatsAppScreen(
     onBack: () -> Unit,
     onStartSession: (filterKey: String) -> Unit,
+    onOpenFilter: (filterKey: String) -> Unit,
     onOpenAlbum: (relativePath: String) -> Unit,
     viewModel: WhatsAppViewModel = hiltViewModel(),
 ) {
@@ -132,7 +133,7 @@ fun WhatsAppScreen(
                                 icon = part.icon,
                                 color = part.color,
                                 count = formatCount(state.toReviewByPart[part] ?: 0),
-                                onClick = { onStartSession(SessionFilter.Source(part).key) },
+                                onClick = { onOpenFilter(SessionFilter.Source(part).key) },
                                 modifier = modifier,
                             )
                         }

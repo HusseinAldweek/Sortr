@@ -17,7 +17,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.GridItemSpan
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
-import androidx.compose.foundation.lazy.grid.items
+import androidx.compose.foundation.lazy.grid.itemsIndexed
 import androidx.compose.foundation.lazy.grid.rememberLazyGridState
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Check
@@ -67,6 +67,7 @@ import com.sortr.app.ui.design.TintedButton
 import com.sortr.app.ui.design.ToolbarItem
 import com.sortr.app.ui.design.dragToSelect
 import com.sortr.app.ui.theme.palette
+import com.sortr.app.ui.viewer.FullScreenViewer
 import com.sortr.app.ui.whatsapp.HiddenDeleteDialog
 import kotlinx.coroutines.launch
 
@@ -81,7 +82,13 @@ fun TrashScreen(
     val snackbarHostState = remember { SnackbarHostState() }
     var freedBytes by rememberSaveable { mutableStateOf<Long?>(null) }
     var hiddenToConfirm by rememberSaveable { mutableStateOf<Int?>(null) }
-    val selecting = state.selected.isNotEmpty()
+    var selectMode by rememberSaveable { mutableStateOf(false) }
+    var viewerIndex by remember { mutableStateOf<Int?>(null) }
+    val selecting = selectMode || state.selected.isNotEmpty()
+    fun stopSelecting() {
+        selectMode = false
+        viewModel.clearSelection()
+    }
 
     val deleteLauncher = rememberLauncherForActivityResult(
         ActivityResultContracts.StartIntentSenderForResult(),
@@ -89,6 +96,10 @@ fun TrashScreen(
         viewModel.onDeletionResult(accepted = result.resultCode == Activity.RESULT_OK)
     }
 
+    // An emptied Trash has nothing left to pick.
+    LaunchedEffect(state.items.isEmpty()) {
+        if (state.items.isEmpty()) selectMode = false
+    }
     LaunchedEffect(viewModel) {
         viewModel.events.collect { event ->
             when (event) {
@@ -106,6 +117,7 @@ fun TrashScreen(
                     snackbarHostState.showSnackbar(context.getString(R.string.trash_delete_failed))
                 }
                 is TrashEvent.Restored -> scope.launch {
+                    selectMode = false
                     snackbarHostState.showSnackbar(
                         context.resources.getQuantityString(R.plurals.trash_restored, event.count, formatCount(event.count)),
                     )
@@ -114,14 +126,16 @@ fun TrashScreen(
         }
     }
 
-    BackHandler(enabled = selecting) { viewModel.clearSelection() }
+    BackHandler(enabled = selecting) { stopSelecting() }
 
     LargeTitleScaffold(
         title = stringResource(R.string.trash_title),
         onBack = onBack,
         actions = {
             if (selecting) {
-                BarTextButton(text = stringResource(R.string.action_cancel), onClick = viewModel::clearSelection)
+                BarTextButton(text = stringResource(R.string.action_cancel), onClick = ::stopSelecting, bold = true)
+            } else if (state.items.isNotEmpty()) {
+                BarTextButton(text = stringResource(R.string.action_select), onClick = { selectMode = true })
             }
         },
         bottomBar = {
@@ -159,10 +173,18 @@ fun TrashScreen(
                     title = stringResource(R.string.trash_empty_title),
                     body = stringResource(R.string.trash_empty_body),
                 )
-                else -> TrashGrid(state = state, onToggle = viewModel::toggleSelection, onSelectionChange = viewModel::setSelection)
+                else -> TrashGrid(
+                    state = state,
+                    selecting = selecting,
+                    onOpen = { viewerIndex = it },
+                    onToggle = viewModel::toggleSelection,
+                    onSelectionChange = viewModel::setSelection,
+                )
             }
         }
     }
+
+    viewerIndex?.let { index -> FullScreenViewer(state.items, index, onDismiss = { viewerIndex = null }) }
 
     hiddenToConfirm?.let { count ->
         HiddenDeleteDialog(
@@ -201,11 +223,12 @@ fun TrashScreen(
 @Composable
 private fun TrashGrid(
     state: TrashUiState,
+    selecting: Boolean,
+    onOpen: (index: Int) -> Unit,
     onToggle: (Long) -> Unit,
     onSelectionChange: (Set<Long>) -> Unit,
 ) {
     val context = LocalContext.current
-    val selecting = state.selected.isNotEmpty()
     val gridState = rememberLazyGridState()
     LazyVerticalGrid(
         state = gridState,
@@ -220,7 +243,7 @@ private fun TrashGrid(
         item(span = { GridItemSpan(maxLineSpan) }) {
             Column(Modifier.padding(start = 20.dp, end = 20.dp, top = 4.dp, bottom = 12.dp)) {
                 Text(
-                    text = if (selecting) {
+                    text = if (state.selected.isNotEmpty()) {
                         pluralStringResource(R.plurals.trash_selected, state.selected.size, formatCount(state.selected.size))
                     } else {
                         pluralStringResource(
@@ -239,11 +262,11 @@ private fun TrashGrid(
                 )
             }
         }
-        items(state.items, key = { it.id }) { photo ->
+        itemsIndexed(state.items, key = { _, photo -> photo.id }) { index, photo ->
             MediaTile(
                 photo = photo,
                 selected = if (selecting) photo.id in state.selected else null,
-                onClick = { onToggle(photo.id) },
+                onClick = { if (selecting) onToggle(photo.id) else onOpen(index) },
                 contentDescription = stringResource(R.string.trash_photo_description, formatDate(photo.dateTaken)),
             )
         }

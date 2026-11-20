@@ -69,7 +69,7 @@ class CategoriesViewModel @Inject constructor(library: LibraryRepository) : View
 @Composable
 fun CategoriesScreen(
     onBack: () -> Unit,
-    onStartSession: (filterKey: String) -> Unit,
+    onOpenFilter: (filterKey: String) -> Unit,
     viewModel: CategoriesViewModel = hiltViewModel(),
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
@@ -106,7 +106,7 @@ fun CategoriesScreen(
                                     color = item.category.color,
                                     count = formatCount(item.toReview),
                                     caption = pluralStringResource(R.plurals.categories_total, item.count, formatCount(item.count)),
-                                    onClick = { onStartSession(SessionFilter.Category(item.category).key) },
+                                    onClick = { onOpenFilter(SessionFilter.Category(item.category).key) },
                                     modifier = modifier,
                                 )
                             }

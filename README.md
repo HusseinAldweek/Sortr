@@ -13,6 +13,8 @@ cloud services.
 | Up | **Private.** Moves the photo into the encrypted vault. Photos only, not videos. |
 | Down | **Skip.** No decision. It comes back in the next session. |
 
+A hidden **GF mode** swaps these for a second set; see [GF mode](#gf-mode).
+
 ## Status
 
 | Phase | Contents | State |
@@ -22,6 +24,7 @@ cloud services.
 | 3 | Offline face grouping, People grid, person sessions | Done |
 | 4 | Videos, similar and blurry photos, sessions by year/month/album/app/size, albums (merge, rename, move), custom sessions, stats, new look | Done |
 | 5 | Apple-style look everywhere, faster face pictures, big-gallery tuning, swipe-down viewer, restore to original album, Arabic-ready layout | Done |
+| Extras 3 | Browse before sorting (every category opens its photos first), tap a photo to open it everywhere, hidden GF mode | Done |
 | Extras 2 | Screenshots page and tidy-up, On this day, daily goal with streak and reminder, home screen widget, Arabic translation, exact duplicates (photos and videos), Recently sorted with Undo, save/restore sorting progress, share into the vault, smart categories, text search | Done |
 | Extras | WhatsApp's hidden media and a WhatsApp page, cleaner Home, hold and drag to select, Share everywhere, organize by year, moves that copy when Android refuses, View/Delete/Share/Move for faces and people, "Try again" for unsorted faces, photo checks on several cores, purple icon again | Done |
 
@@ -201,6 +204,11 @@ hidden media (this one can be dismissed). Then, when there's something to show, 
 **daily goal** with your streak, and **On this day**: photos taken on today's date in earlier
 years, as their own session. Below that:
 
+Tiles and rows that stand for a group of photos (Blurry, Videos, Large files, Categories, a year
+or month, an app, On this day, Screenshots, WhatsApp's parts) open that group's photos first:
+everything in it, sorted or not, with a **Sort these photos** button. Tapping a photo there opens
+it full screen; **Select** (or holding one and dragging) picks photos to share, move or delete.
+
 - **Browse.** Tiles with a count each:
   - **By date:** years, each opening into months. Every year and month can be sorted on its own.
   - **Albums:** every folder with photos or videos.
@@ -269,6 +277,25 @@ count; skips don't. Home shows today's progress and how many days in a row you r
 sends one gentle notification, only if the goal isn't reached yet and there's something left to
 sort; tapping it opens a session.
 
+### GF mode
+
+A hidden second way to sort. **Settings → About**: tap the version row 7 times and a **GF mode**
+section appears (7 more taps hide it again and turn it off). Switch it on, and every sorting
+session gets a heart button in its top bar that swaps the swipes:
+
+| Swipe | GF mode |
+|---|---|
+| Right | **GF.** Kept, and sorted into the **My GF** album (`Pictures/My GF`). |
+| Left | **General.** Kept where it is. |
+| Up | **Delete.** Goes to Sortr's Trash, like a normal left swipe. |
+| Down | **Where to…** Pick an album (or make a new one); the photo is sorted into it. |
+
+Android asks before each move, so moves wait instead of interrupting every swipe: a bar shows
+"N waiting to move · Move now", and when the session ends they all move with one confirmation
+(photos in other apps' folders, like WhatsApp's, are copied and their originals removed after a
+second confirmation, as with any move). Anything still waiting shows on Home. Undo takes a
+photo's move back too. The mode you used last is remembered.
+
 ### Home screen widget
 
 The **Left to sort** widget (2×2, resizable) shows how much is left, today's goal, and a
@@ -330,6 +357,10 @@ notification and the charging setting with the face scan, and runs even without 
 
 ### Selecting and sharing
 
+- Tapping a photo always opens it. To pick photos, tap **Select** first, or hold one and drag.
+  While picking, taps add or remove photos; **Cancel** ends it. This works the same in albums,
+  browse pages, the Trash, Recent, a person's page and Unsorted faces (where tapping a face opens
+  its photo). On the Duplicates screens, tap the circle in a photo's corner to keep that copy.
 - Wherever you can select photos (albums, the album list, the Trash, a person's page, Unsorted
   faces), you can hold one and drag across others to select the whole run. Near the top or
   bottom edge the grid scrolls by itself. Starting on a selected photo unselects instead.

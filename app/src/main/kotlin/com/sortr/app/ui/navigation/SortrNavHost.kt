@@ -15,6 +15,7 @@ import androidx.navigation.compose.rememberNavController
 import androidx.navigation.toRoute
 import com.sortr.app.ui.albums.AlbumScreen
 import com.sortr.app.ui.albums.AlbumsScreen
+import com.sortr.app.ui.albums.FilterScreen
 import com.sortr.app.ui.home.HomeActions
 import com.sortr.app.ui.home.HomeScreen
 import com.sortr.app.ui.library.CustomSessionScreen
@@ -85,6 +86,10 @@ data object ScreenshotsRoute
 @Serializable
 data object RecentRoute
 
+/** The photos a session filter matches, to look through before sorting. */
+@Serializable
+data class FilterRoute(val filterKey: String)
+
 @Serializable
 data object CategoriesRoute
 
@@ -149,15 +154,22 @@ fun SortrNavHost(
                     openWhatsApp = { entry.go(WhatsAppRoute) },
                     openScreenshots = { entry.go(ScreenshotsRoute) },
                     openRecent = { entry.go(RecentRoute) },
+                    openFilter = { filterKey -> entry.go(FilterRoute(filterKey)) },
                     openCategories = { entry.go(CategoriesRoute) },
                     openSearch = { entry.go(SearchRoute) },
                 ),
             )
         }
+        composable<FilterRoute> { entry ->
+            FilterScreen(
+                onBack = dropUnlessResumed { navController.popBackStack() },
+                onStartSession = { filterKey -> entry.go(SwipeRoute(filterKey)) },
+            )
+        }
         composable<CategoriesRoute> { entry ->
             CategoriesScreen(
                 onBack = dropUnlessResumed { navController.popBackStack() },
-                onStartSession = { filterKey -> entry.go(SwipeRoute(filterKey)) },
+                onOpenFilter = { filterKey -> entry.go(FilterRoute(filterKey)) },
             )
         }
         composable<SearchRoute> { entry ->
@@ -173,6 +185,7 @@ fun SortrNavHost(
             ScreenshotsScreen(
                 onBack = dropUnlessResumed { navController.popBackStack() },
                 onStartSession = { filterKey -> entry.go(SwipeRoute(filterKey)) },
+                onOpenFilter = { filterKey -> entry.go(FilterRoute(filterKey)) },
                 onOpenAlbum = { path -> entry.go(AlbumRoute(path)) },
             )
         }
@@ -180,13 +193,14 @@ fun SortrNavHost(
             WhatsAppScreen(
                 onBack = dropUnlessResumed { navController.popBackStack() },
                 onStartSession = { filterKey -> entry.go(SwipeRoute(filterKey)) },
+                onOpenFilter = { filterKey -> entry.go(FilterRoute(filterKey)) },
                 onOpenAlbum = { path -> entry.go(AlbumRoute(path)) },
             )
         }
         composable<DatesRoute> { entry ->
             DatesScreen(
                 onBack = dropUnlessResumed { navController.popBackStack() },
-                onStartSession = { filterKey -> entry.go(SwipeRoute(filterKey)) },
+                onOpenFilter = { filterKey -> entry.go(FilterRoute(filterKey)) },
             )
         }
         composable<AlbumsRoute> { entry ->

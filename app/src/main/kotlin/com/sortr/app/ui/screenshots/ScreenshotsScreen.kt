@@ -101,6 +101,7 @@ class ScreenshotsViewModel @Inject constructor(
 fun ScreenshotsScreen(
     onBack: () -> Unit,
     onStartSession: (filterKey: String) -> Unit,
+    onOpenFilter: (filterKey: String) -> Unit,
     onOpenAlbum: (relativePath: String) -> Unit,
     viewModel: ScreenshotsViewModel = hiltViewModel(),
 ) {
@@ -142,7 +143,7 @@ fun ScreenshotsScreen(
                                 icon = Icons.Rounded.PhotoLibrary,
                                 color = palette.blue,
                                 count = formatCount(state.toReview),
-                                onClick = { onStartSession(SessionFilter.Screenshots().key) },
+                                onClick = { onOpenFilter(SessionFilter.Screenshots().key) },
                                 modifier = m,
                             )
                         },
@@ -152,7 +153,7 @@ fun ScreenshotsScreen(
                                 icon = Icons.Rounded.History,
                                 color = palette.orange,
                                 count = formatCount(state.oldToReview),
-                                onClick = { onStartSession(SessionFilter.Screenshots(ScreenshotRules.OLD_AFTER_DAYS).key) },
+                                onClick = { onOpenFilter(SessionFilter.Screenshots(ScreenshotRules.OLD_AFTER_DAYS).key) },
                                 modifier = m,
                             )
                         },

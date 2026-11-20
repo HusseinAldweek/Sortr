@@ -22,6 +22,9 @@ enum class ActionType {
     PURGE,
 }
 
+/** A photo sorted into an album it hasn't been moved to yet. */
+data class PendingMove(val photo: Photo, val relativePath: String)
+
 /** A decision from the log that still holds, with when it was made. */
 data class RecentDecision(val decision: Decision, val decidedAt: Long)
 

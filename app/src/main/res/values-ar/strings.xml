@@ -107,7 +107,7 @@
         <item quantity="many">%1$s صورة · %2$s للتحرير</item>
         <item quantity="other">%1$s صورة · %2$s للتحرير</item>
     </plurals>
-    <string name="trash_select_hint">اضغط على الصور لتحديدها، أو اضغط مطولًا على صورة واسحب فوق غيرها.</string>
+    <string name="trash_select_hint">اضغط على صورة لفتحها. لاختيار عدة صور، اضغط «تحديد» أو اضغط مطولًا على صورة واسحب.</string>
     <plurals name="trash_selected">
         <item quantity="zero">لم يُحدَّد شيء</item>
         <item quantity="one">عنصر واحد محدد</item>
@@ -404,7 +404,7 @@
     <string name="person_name_label">الاسم</string>
     <string name="person_add_name">إضافة اسم</string>
     <string name="person_sort_photos">فرز هذه الصور</string>
-    <string name="person_faces_hint">اضغط على أي وجه ليس لهذا الشخص، ثم اختر «ليس هو». اضغط مطولًا واسحب لاختيار عدة وجوه.</string>
+    <string name="person_faces_hint">اضغط على وجه لرؤية الصورة. لتصحيح الأخطاء، اضغط «تحديد»، واختر الوجوه التي ليست لهذا الشخص ثم «ليس هو».</string>
     <string name="person_merge_with">دمج مع…</string>
     <string name="person_merged">دُمج الأشخاص</string>
     <plurals name="person_faces_removed">
@@ -419,7 +419,7 @@
     <!-- Unsorted faces -->
     <string name="unsorted_faces_title">وجوه غير مصنفة</string>
     <string name="unsorted_faces_short">غير مصنفة</string>
-    <string name="unsorted_hint">وجوه لم يكن Sortr متأكدًا منها. حدّد وجوه الشخص نفسه لتجميعها.</string>
+    <string name="unsorted_hint">وجوه لم يكن Sortr متأكدًا منها. اضغط «تحديد» واختر وجوه الشخص نفسه لتجميعها.</string>
     <string name="unsorted_empty">لا توجد وجوه غير مصنفة. ستظهر هنا الوجوه التي لا يكون Sortr متأكدًا منها.</string>
     <string name="unsorted_sort_photos">فرز هذه الصور</string>
     <string name="unsorted_add_to_person">إضافة إلى شخص</string>
@@ -606,7 +606,7 @@
         <item quantity="many">%1$s مجموعة · يمكن تحرير %2$s</item>
         <item quantity="other">%1$s مجموعة · يمكن تحرير %2$s</item>
     </plurals>
-    <string name="dup_hint">النسخة الأفضل مميزة. اضغط على صورة أخرى للاحتفاظ بها بدلًا منها.</string>
+    <string name="dup_hint">النسخة الأفضل مميزة. اضغط الدائرة على صورة أخرى للاحتفاظ بها بدلًا منها، أو اضغط على صورة لرؤيتها.</string>
     <string name="dup_best">الأفضل</string>
     <plurals name="dup_keep_best">
         <item quantity="zero">الاحتفاظ بالأفضل</item>
@@ -867,7 +867,7 @@
         <item quantity="many">%1$s مجموعة من الملفات المتطابقة · يمكن تحرير %2$s</item>
         <item quantity="other">%1$s مجموعة من الملفات المتطابقة · يمكن تحرير %2$s</item>
     </plurals>
-    <string name="exact_hint">هذه نسخ مطابقة تمامًا للصورة أو الفيديو نفسه. النسخة التي ستبقى مميزة؛ اضغط على غيرها للاحتفاظ بها بدلًا منها.</string>
+    <string name="exact_hint">هذه نسخ مطابقة تمامًا للصورة أو الفيديو نفسه. النسخة التي ستبقى مميزة؛ اضغط الدائرة على غيرها للاحتفاظ بها بدلًا منها.</string>
     <string name="exact_keep_badge">إبقاء</string>
     <plurals name="exact_keep_one">
         <item quantity="zero">الاحتفاظ بنسخة واحدة</item>
@@ -909,7 +909,7 @@
     <string name="recent_title">فُرزت مؤخرًا</string>
     <string name="recent_tile">الأخيرة</string>
     <string name="recent_tile_caption">تراجع عن أي قرار</string>
-    <string name="recent_hint">قراراتك في آخر ٣٠ يومًا. حدّد الصور واضغط «تراجع» لإعادتها كما كانت.</string>
+    <string name="recent_hint">قراراتك في آخر ٣٠ يومًا. اضغط على صورة لرؤيتها، أو اضغط «تحديد» واختر بعضها ثم «تراجع» لإعادتها كما كانت.</string>
     <string name="recent_filter_all">الكل</string>
     <string name="recent_filter_kept">محفوظة</string>
     <string name="recent_filter_deleted">محذوفة</string>
@@ -1064,4 +1064,57 @@
         <item quantity="other">فرز هذه الصور الـ %1$s</item>
     </plurals>
     <string name="session_search">«%1$s»</string>
+
+    <!-- Browse before sorting -->
+    <string name="browse_empty_title">لا شيء هنا</string>
+    <string name="browse_empty_body">ستظهر هنا الصور والفيديوهات المطابقة.</string>
+    <string name="dup_keep_this">الاحتفاظ بهذه النسخة</string>
+
+    <!-- GF mode -->
+    <string name="choice_gf">حبيبتي</string>
+    <string name="choice_general">عام</string>
+    <string name="choice_where_to">إلى أين…</string>
+    <string name="swipe_gf_label">وضع حبيبتي</string>
+    <string name="swipe_gf_mode_on">التبديل إلى وضع حبيبتي</string>
+    <string name="swipe_gf_mode_off">التبديل إلى الفرز العادي</string>
+    <string name="swipe_where_to_title">إلى أين تذهب؟</string>
+    <plurals name="pending_moves_bar">
+        <item quantity="zero">لا شيء بانتظار النقل</item>
+        <item quantity="one">عنصر واحد بانتظار النقل</item>
+        <item quantity="two">عنصران بانتظار النقل</item>
+        <item quantity="few">%1$s عناصر بانتظار النقل</item>
+        <item quantity="many">%1$s عنصرًا بانتظار النقل</item>
+        <item quantity="other">%1$s عنصر بانتظار النقل</item>
+    </plurals>
+    <string name="pending_move_now">انقلها الآن</string>
+    <plurals name="home_pending_moves">
+        <item quantity="zero">لا صور بانتظار النقل إلى ألبوماتها</item>
+        <item quantity="one">صورة واحدة بانتظار النقل إلى ألبومها</item>
+        <item quantity="two">صورتان بانتظار النقل إلى ألبوميهما</item>
+        <item quantity="few">%1$s صور بانتظار النقل إلى ألبوماتها</item>
+        <item quantity="many">%1$s صورة بانتظار النقل إلى ألبوماتها</item>
+        <item quantity="other">%1$s صورة بانتظار النقل إلى ألبوماتها</item>
+    </plurals>
+    <plurals name="swipe_done_gf">
+        <item quantity="zero">لا شيء إلى My GF</item>
+        <item quantity="one">عنصر واحد إلى My GF</item>
+        <item quantity="two">عنصران إلى My GF</item>
+        <item quantity="few">%1$s عناصر إلى My GF</item>
+        <item quantity="many">%1$s عنصرًا إلى My GF</item>
+        <item quantity="other">%1$s عنصر إلى My GF</item>
+    </plurals>
+    <plurals name="swipe_done_elsewhere">
+        <item quantity="zero">لا شيء إلى ألبومات أخرى</item>
+        <item quantity="one">عنصر واحد إلى ألبوم آخر</item>
+        <item quantity="two">عنصران إلى ألبومات أخرى</item>
+        <item quantity="few">%1$s عناصر إلى ألبومات أخرى</item>
+        <item quantity="many">%1$s عنصرًا إلى ألبومات أخرى</item>
+        <item quantity="other">%1$s عنصر إلى ألبومات أخرى</item>
+    </plurals>
+    <string name="settings_section_gf">وضع حبيبتي</string>
+    <string name="settings_gf_title">وضع حبيبتي أثناء الفرز</string>
+    <string name="settings_gf_body">يضيف قلبًا إلى كل فرز. لليمين: ألبوم My GF. لليسار: عام. للأعلى: حذف. للأسفل: اختر ألبومًا.</string>
+    <string name="settings_gf_footer">الصور التي ترسلها إلى My GF أو إلى ألبوم آخر تُنقل معًا بتأكيد واحد من Android عند انتهائك أو عند الضغط على «انقلها الآن». اضغط على الإصدار ٧ مرات لإخفاء هذا من جديد.</string>
+    <string name="gf_unlocked">أصبح وضع حبيبتي في الإعدادات</string>
+    <string name="gf_hidden">أُخفي وضع حبيبتي</string>
 </resources>

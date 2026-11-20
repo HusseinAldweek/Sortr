@@ -76,7 +76,7 @@ class DatesViewModel @Inject constructor(library: LibraryRepository) : ViewModel
 @Composable
 fun DatesScreen(
     onBack: () -> Unit,
-    onStartSession: (filterKey: String) -> Unit,
+    onOpenFilter: (filterKey: String) -> Unit,
     viewModel: DatesViewModel = hiltViewModel(),
 ) {
     val years by viewModel.years.collectAsStateWithLifecycle()
@@ -110,7 +110,7 @@ fun DatesScreen(
                             onToggle = {
                                 expanded = if (group.year in open) open - group.year else open + group.year
                             },
-                            onStartSession = onStartSession,
+                            onOpenFilter = onOpenFilter,
                         )
                     }
                 }
@@ -124,7 +124,7 @@ private fun YearCard(
     group: YearGroup,
     isOpen: Boolean,
     onToggle: () -> Unit,
-    onStartSession: (String) -> Unit,
+    onOpenFilter: (String) -> Unit,
 ) {
     val rotation by animateFloatAsState(if (isOpen) 180f else 0f, label = "chevron")
     GroupedCard {
@@ -143,14 +143,12 @@ private fun YearCard(
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
             }
-            if (group.toReview > 0) {
-                TintedButton(
-                    text = stringResource(R.string.action_start),
-                    onClick = { onStartSession(SessionFilter.Year(group.year).key) },
-                    compact = true,
-                )
-                Spacer(Modifier.width(6.dp))
-            }
+            TintedButton(
+                text = stringResource(R.string.action_view),
+                onClick = { onOpenFilter(SessionFilter.Year(group.year).key) },
+                compact = true,
+            )
+            Spacer(Modifier.width(6.dp))
             Icon(
                 imageVector = Icons.Rounded.KeyboardArrowDown,
                 contentDescription = null,
@@ -171,7 +169,7 @@ private fun YearCard(
                         } else {
                             null
                         },
-                        onClick = { onStartSession(SessionFilter.Month(month.year, month.month).key) },
+                        onClick = { onOpenFilter(SessionFilter.Month(month.year, month.month).key) },
                     )
                 }
             }

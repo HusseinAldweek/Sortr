@@ -14,7 +14,7 @@ import androidx.room.TypeConverters
         ActionEntity::class,
         PhotoTextEntity::class,
     ],
-    version = 8,
+    version = 9,
     exportSchema = true,
     autoMigrations = [
         // v2: vault content hash and dimensions.
@@ -31,6 +31,8 @@ import androidx.room.TypeConverters
         AutoMigration(from = 6, to = 7),
         // v8: smart categories and the photo_text search table.
         AutoMigration(from = 7, to = 8),
+        // v9: albums photos are waiting to be moved to.
+        AutoMigration(from = 8, to = 9),
     ],
 )
 @TypeConverters(Converters::class)

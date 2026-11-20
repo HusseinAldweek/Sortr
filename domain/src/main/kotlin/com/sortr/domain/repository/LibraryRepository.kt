@@ -47,6 +47,15 @@ interface LibraryRepository {
     /** Files still to be checked for exact copies. */
     fun observeExactCheckPending(): Flow<Int>
 
+    /**
+     * Everything [filter] matches outside the Trash and the vault, in the session's order. Not for
+     * the duplicate filters, which have their own screens.
+     */
+    fun observeFilterPhotos(filter: SessionFilter): Flow<List<Photo>>
+
+    /** True when [filter]'s photos come newest first, so a page can group them by year. */
+    fun isDateOrdered(filter: SessionFilter): Boolean
+
     /** Photos and videos a session with [filter] would show. */
     suspend fun countToReview(filter: SessionFilter): Int
 

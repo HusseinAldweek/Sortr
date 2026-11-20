@@ -32,6 +32,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -175,8 +176,14 @@ fun RecentlySortedScreen(onBack: () -> Unit, viewModel: RecentlySortedViewModel 
     val context = LocalContext.current
     val snackbarHostState = remember { SnackbarHostState() }
     val gridState = rememberLazyGridState()
-    val selecting = state.selected.isNotEmpty()
-    var viewing by remember { mutableStateOf<List<Photo>?>(null) }
+    var selectMode by rememberSaveable { mutableStateOf(false) }
+    val selecting = selectMode || state.selected.isNotEmpty()
+    fun stopSelecting() {
+        selectMode = false
+        viewModel.clearSelection()
+    }
+    /** Photos open in the viewer, and which one is showing. */
+    var viewing by remember { mutableStateOf<Pair<List<Photo>, Int>?>(null) }
 
     LaunchedEffect(viewModel) {
         viewModel.events.collect { event ->
@@ -195,21 +202,28 @@ fun RecentlySortedScreen(onBack: () -> Unit, viewModel: RecentlySortedViewModel 
             }
         }
     }
-    BackHandler(enabled = selecting) { viewModel.clearSelection() }
+    BackHandler(enabled = selecting) { stopSelecting() }
 
     LargeTitleScaffold(
         title = stringResource(R.string.recent_title),
         onBack = if (selecting) null else onBack,
         actions = {
-            if (selecting) BarTextButton(text = stringResource(R.string.action_cancel), onClick = viewModel::clearSelection)
+            if (selecting) {
+                BarTextButton(text = stringResource(R.string.action_cancel), onClick = ::stopSelecting, bold = true)
+            } else if (!state.items.isNullOrEmpty()) {
+                BarTextButton(text = stringResource(R.string.action_select), onClick = { selectMode = true })
+            }
         },
         bottomBar = {
             if (selecting) {
                 SelectionToolbar(
                     count = state.selected.size,
                     items = listOf(
-                        ToolbarItem(Icons.AutoMirrored.Rounded.Undo, stringResource(R.string.action_undo), viewModel::undoSelected),
-                        ToolbarItem(Icons.Rounded.Visibility, stringResource(R.string.action_view), { viewing = viewModel.selectedPhotos() }),
+                        ToolbarItem(Icons.AutoMirrored.Rounded.Undo, stringResource(R.string.action_undo), {
+                            viewModel.undoSelected()
+                            selectMode = false
+                        }),
+                        ToolbarItem(Icons.Rounded.Visibility, stringResource(R.string.action_view), { viewing = viewModel.selectedPhotos() to 0 }),
                     ),
                 )
             }
@@ -267,7 +281,13 @@ fun RecentlySortedScreen(onBack: () -> Unit, viewModel: RecentlySortedViewModel 
                                 DecisionTile(
                                     recent = recent,
                                     selected = if (selecting) recent.decision.actionId in state.selected else null,
-                                    onClick = { viewModel.toggle(recent.decision.actionId) },
+                                    onClick = {
+                                        if (selecting) {
+                                            viewModel.toggle(recent.decision.actionId)
+                                        } else {
+                                            viewing = items.map { it.decision.photo } to items.indexOf(recent)
+                                        }
+                                    },
                                 )
                             }
                         }
@@ -277,7 +297,7 @@ fun RecentlySortedScreen(onBack: () -> Unit, viewModel: RecentlySortedViewModel 
         }
     }
 
-    viewing?.let { photos -> FullScreenViewer(photos, 0, onDismiss = { viewing = null }) }
+    viewing?.let { (photos, index) -> if (photos.isNotEmpty()) FullScreenViewer(photos, index, onDismiss = { viewing = null }) }
 }
 
 /** A photo with a small badge for what was decided. */

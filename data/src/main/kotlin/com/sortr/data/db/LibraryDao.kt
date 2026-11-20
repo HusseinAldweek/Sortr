@@ -99,6 +99,10 @@ interface LibraryDao {
     @RawQuery(observedEntities = [PhotoEntity::class])
     fun observeScreenshotFolders(query: SupportSQLiteQuery): Flow<List<ScreenshotFolderRow>>
 
+    /** Photos for a browse page; also reruns when faces or read text change. */
+    @RawQuery(observedEntities = [PhotoEntity::class, FaceEntity::class, PhotoTextEntity::class])
+    fun observePhotos(query: SupportSQLiteQuery): Flow<List<PhotoEntity>>
+
     /** Files without a fingerprint whose size matches another file's: the only ones that can be exact copies. */
     @Query("SELECT * FROM photos WHERE contentHash IS NULL AND $SAME_SIZE ORDER BY size LIMIT :limit")
     suspend fun unfingerprinted(limit: Int): List<PhotoEntity>

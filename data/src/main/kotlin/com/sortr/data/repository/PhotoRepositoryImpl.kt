@@ -9,6 +9,7 @@ import com.sortr.data.db.toDomain
 import com.sortr.domain.model.ActionType
 import com.sortr.domain.model.Decision
 import com.sortr.domain.model.LibrarySummary
+import com.sortr.domain.model.PendingMove
 import com.sortr.domain.model.Photo
 import com.sortr.domain.model.PhotoStatus
 import com.sortr.domain.model.RecentDecision
@@ -16,6 +17,7 @@ import com.sortr.domain.model.SessionFilter
 import com.sortr.domain.model.SwipeAction
 import com.sortr.domain.repository.PhotoRepository
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.map
 import javax.inject.Inject
 import javax.inject.Singleton
@@ -55,9 +57,10 @@ class PhotoRepositoryImpl @Inject constructor(
         return ids.mapNotNull { byId[it]?.toDomain() }
     }
 
-    override suspend fun applyDecision(photo: Photo, action: SwipeAction): Decision = db.withTransaction {
+    override suspend fun applyDecision(photo: Photo, action: SwipeAction, moveTo: String?): Decision = db.withTransaction {
         val now = System.currentTimeMillis()
         photoDao.updateStatus(photo.id, action.resultStatus, now)
+        photoDao.setPendingMove(photo.id, moveTo?.takeIf { it != photo.relativePath })
         val actionId = actionDao.insert(
             ActionEntity(
                 photoId = photo.id,
@@ -93,7 +96,15 @@ class PhotoRepositoryImpl @Inject constructor(
             photoDao.updateStatus(it.photo.id, it.previousStatus, now)
             actionDao.delete(it.actionId)
         }
+        decisions.map { it.photo.id }.chunked(SQL_CHUNK).forEach { photoDao.clearPendingMoves(it) }
     }
+
+    override fun observePendingMoveCount(): Flow<Int> = photoDao.observePendingMoveCount().distinctUntilChanged()
+
+    override suspend fun pendingMoves(): List<PendingMove> =
+        photoDao.pendingMoves().mapNotNull { row -> row.pendingMovePath?.let { PendingMove(row.toDomain(), it) } }
+
+    override suspend fun clearFinishedMoves() = photoDao.clearFinishedMoves()
 
     override fun observeRecentDecisions(sinceMillis: Long, limit: Int): Flow<List<RecentDecision>> =
         actionDao.observeRecent(sinceMillis, limit).map { rows ->
@@ -106,6 +117,7 @@ class PhotoRepositoryImpl @Inject constructor(
 
     override suspend fun undoDecision(decision: Decision) = db.withTransaction {
         photoDao.updateStatus(decision.photo.id, decision.previousStatus, System.currentTimeMillis())
+        photoDao.setPendingMove(decision.photo.id, null)
         actionDao.delete(decision.actionId)
     }
 

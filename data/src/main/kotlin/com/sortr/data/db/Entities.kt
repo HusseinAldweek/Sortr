@@ -56,6 +56,12 @@ data class PhotoEntity(
     /** SmartCategory bits (documents, food, pets…); null until the photo has been read. */
     @ColumnInfo(defaultValue = "NULL")
     val smartCategories: Int? = null,
+    /**
+     * Album this photo was sorted into but hasn't been moved to yet (GF mode); moves wait so one
+     * Android confirmation can cover them all.
+     */
+    @ColumnInfo(defaultValue = "NULL")
+    val pendingMovePath: String? = null,
 )
 
 /** Text read from photos, for searching. Rows of photos that went into the vault are deleted. */

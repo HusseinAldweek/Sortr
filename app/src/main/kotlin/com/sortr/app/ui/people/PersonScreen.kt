@@ -87,11 +87,17 @@ fun PersonScreen(
     val scope = rememberCoroutineScope()
     val snackbarHostState = remember { SnackbarHostState() }
     val currentOnBack by rememberUpdatedState(onBack)
-    val selecting = state.selected.isNotEmpty()
+    var selectMode by rememberSaveable { mutableStateOf(false) }
+    val selecting = selectMode || state.selected.isNotEmpty()
+    fun stopSelecting() {
+        selectMode = false
+        viewModel.clearSelection()
+    }
     var renaming by rememberSaveable { mutableStateOf(false) }
     var pickingMerge by rememberSaveable { mutableStateOf(false) }
     var menuOpen by rememberSaveable { mutableStateOf(false) }
-    var viewing by remember { mutableStateOf<List<Photo>?>(null) }
+    /** Photos open in the viewer, and which one is showing. */
+    var viewing by remember { mutableStateOf<Pair<List<Photo>, Int>?>(null) }
     val gridState = rememberLazyGridState()
 
     // The person can disappear, e.g. when every face was removed.
@@ -100,6 +106,8 @@ fun PersonScreen(
     }
     LaunchedEffect(viewModel) {
         viewModel.events.collect { event ->
+            // Every event follows an action on the selection, which is then done.
+            selectMode = false
             when (event) {
                 is PersonEvent.FacesRemoved -> scope.launch {
                     snackbarHostState.showSnackbar(
@@ -120,18 +128,19 @@ fun PersonScreen(
     }
     // Once a move starts, the selection has done its job.
     LaunchedEffect(moving) {
-        if (moving) viewModel.clearSelection()
+        if (moving) stopSelecting()
     }
     MoveToAlbumDialogs(mover, snackbarHostState)
-    BackHandler(enabled = selecting) { viewModel.clearSelection() }
+    BackHandler(enabled = selecting) { stopSelecting() }
 
     LargeTitleScaffold(
         title = person?.let { personLabel(it) }.orEmpty(),
         onBack = if (selecting) null else onBack,
         actions = {
             if (selecting) {
-                BarTextButton(text = stringResource(R.string.action_cancel), onClick = viewModel::clearSelection)
+                BarTextButton(text = stringResource(R.string.action_cancel), onClick = ::stopSelecting, bold = true)
             } else if (person != null) {
+                BarTextButton(text = stringResource(R.string.action_select), onClick = { selectMode = true })
                 IconButton(onClick = { renaming = true }) {
                     Icon(Icons.Rounded.Edit, contentDescription = stringResource(R.string.person_rename_title), tint = MaterialTheme.colorScheme.primary)
                 }
@@ -176,7 +185,7 @@ fun PersonScreen(
                             scope.launch { mover.choose(viewModel.selectedPhotos()) }
                         }, enabled = !moving),
                         ToolbarItem(Icons.Rounded.Visibility, stringResource(R.string.action_view), {
-                            scope.launch { viewing = viewModel.selectedPhotos() }
+                            scope.launch { viewing = viewModel.selectedPhotos() to 0 }
                         }),
                         ToolbarItem(Icons.Rounded.Share, stringResource(R.string.action_share), {
                             Sharing.shareUris(context, viewModel.selectedFaces().map { it.photoUri }.distinct())
@@ -238,7 +247,16 @@ fun PersonScreen(
                     FaceTile(
                         face = face,
                         selected = face.faceId in state.selected,
-                        onClick = { viewModel.toggleFace(face.faceId) },
+                        onClick = {
+                            if (selecting) {
+                                viewModel.toggleFace(face.faceId)
+                            } else {
+                                scope.launch {
+                                    val photos = viewModel.allPhotos()
+                                    viewing = photos to photos.indexOfFirst { it.id == face.photoId }.coerceAtLeast(0)
+                                }
+                            }
+                        },
                     )
                 }
             }
@@ -246,7 +264,7 @@ fun PersonScreen(
         }
     }
 
-    viewing?.let { photos -> FullScreenViewer(photos, 0, onDismiss = { viewing = null }) }
+    viewing?.let { (photos, index) -> if (photos.isNotEmpty()) FullScreenViewer(photos, index, onDismiss = { viewing = null }) }
 
     if (renaming && person != null) {
         RenameDialog(

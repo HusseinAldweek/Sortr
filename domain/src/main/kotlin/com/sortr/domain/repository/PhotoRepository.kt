@@ -2,6 +2,7 @@ package com.sortr.domain.repository
 
 import com.sortr.domain.model.Decision
 import com.sortr.domain.model.LibrarySummary
+import com.sortr.domain.model.PendingMove
 import com.sortr.domain.model.Photo
 import com.sortr.domain.model.RecentDecision
 import com.sortr.domain.model.SessionFilter
@@ -23,7 +24,11 @@ interface PhotoRepository {
     /** The photos with these ids that are still known, in the order of [ids]. */
     suspend fun photosByIds(ids: Collection<Long>): List<Photo>
 
-    suspend fun applyDecision(photo: Photo, action: SwipeAction): Decision
+    /**
+     * Records [action] for [photo]. [moveTo] marks the photo to be moved into that album later
+     * (GF mode); null clears any earlier mark.
+     */
+    suspend fun applyDecision(photo: Photo, action: SwipeAction, moveTo: String? = null): Decision
 
     /** The same decision for several photos at once, e.g. "keep the best, trash the rest". */
     suspend fun applyDecisions(photos: Collection<Photo>, action: SwipeAction): List<Decision>
@@ -35,6 +40,15 @@ interface PhotoRepository {
      * photo hasn't been decided on again, restored or reset since), newest first.
      */
     fun observeRecentDecisions(sinceMillis: Long, limit: Int): Flow<List<RecentDecision>>
+
+    /** Photos sorted into an album they haven't been moved to yet. */
+    fun observePendingMoveCount(): Flow<Int>
+
+    /** Each photo waiting to be moved, with the album it goes to. */
+    suspend fun pendingMoves(): List<PendingMove>
+
+    /** Forgets moves that are done, or no longer needed. */
+    suspend fun clearFinishedMoves()
 
     /** Puts the photo back to the status it had before [decision] and drops the log entry. */
     suspend fun undoDecision(decision: Decision)

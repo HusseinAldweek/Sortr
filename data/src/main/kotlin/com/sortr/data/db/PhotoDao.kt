@@ -80,6 +80,25 @@ interface PhotoDao {
     @Query("UPDATE photos SET status = :status, statusChangedAt = :changedAt WHERE mediaStoreId = :id")
     suspend fun updateStatus(id: Long, status: PhotoStatus, changedAt: Long)
 
+    @Query("UPDATE photos SET pendingMovePath = :relativePath WHERE mediaStoreId = :id")
+    suspend fun setPendingMove(id: Long, relativePath: String?)
+
+    @Query("UPDATE photos SET pendingMovePath = NULL WHERE mediaStoreId IN (:ids)")
+    suspend fun clearPendingMoves(ids: List<Long>)
+
+    @Query("SELECT COUNT(*) FROM photos WHERE $WAITING_TO_MOVE")
+    fun observePendingMoveCount(): Flow<Int>
+
+    @Query("SELECT * FROM photos WHERE $WAITING_TO_MOVE ORDER BY dateTaken DESC")
+    suspend fun pendingMoves(): List<PhotoEntity>
+
+    /** Forgets moves that happened, and ones for photos now in the Trash or the vault. */
+    @Query(
+        "UPDATE photos SET pendingMovePath = NULL WHERE pendingMovePath IS NOT NULL AND " +
+            "(pendingMovePath = relativePath OR status IN ('TRASHED', 'VAULTED'))",
+    )
+    suspend fun clearFinishedMoves()
+
     @Query("UPDATE photos SET status = :status, statusChangedAt = :changedAt WHERE mediaStoreId IN (:ids)")
     suspend fun updateStatuses(ids: List<Long>, status: PhotoStatus, changedAt: Long)
 
@@ -113,6 +132,10 @@ interface PhotoDao {
 data class ProgressRow(val mediaStoreId: Long, val relativePath: String?, val displayName: String, val size: Long, val status: PhotoStatus)
 
 const val SQL_CHUNK = 500
+
+/** Sorted into an album it isn't in yet, and still in the library. */
+private const val WAITING_TO_MOVE =
+    "pendingMovePath IS NOT NULL AND pendingMovePath != COALESCE(relativePath, '') AND status NOT IN ('TRASHED', 'VAULTED')"
 
 /** Photos that get scanned for faces: not videos, not trashed or vaulted. */
 private const val SCANNABLE = "status IN ('UNREVIEWED', 'KEPT', 'SKIPPED') AND mediaType = 'IMAGE'"
@@ -151,6 +174,7 @@ data class PhotoMetadataUpdate(
     val blurScore: Double? = null,
     val contentHash: String? = null,
     val smartCategories: Int? = null,
+    val pendingMovePath: String? = null,
 )
 
 data class SummaryRow(

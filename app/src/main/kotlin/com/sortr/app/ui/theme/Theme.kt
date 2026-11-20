@@ -204,4 +204,9 @@ object SwipeColors {
     val Delete = Color(0xFFFF3B30)
     val Private = Color(0xFF5856D6)
     val Skip = Color(0xFF8E8E93)
+
+    // GF mode.
+    val Gf = Color(0xFFFF2D55)
+    val General = Color(0xFF007AFF)
+    val WhereTo = Color(0xFFAF52DE)
 }

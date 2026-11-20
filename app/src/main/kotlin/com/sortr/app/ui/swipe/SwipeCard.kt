@@ -73,7 +73,6 @@ import com.sortr.app.ui.common.formatBytes
 import com.sortr.app.ui.common.formatDate
 import com.sortr.app.ui.common.formatDuration
 import com.sortr.domain.model.Photo
-import com.sortr.domain.model.SwipeAction
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.launch
 import java.util.Locale
@@ -108,17 +107,17 @@ internal class SwipeCardState {
     }
 
     /** Animates the card off screen. Returns false if it was already leaving. */
-    suspend fun flyOut(action: SwipeAction, cardSize: IntSize): Boolean {
+    suspend fun flyOut(direction: SwipeDirection, cardSize: IntSize): Boolean {
         if (isCommitting) return false
         isCommitting = true
         val start = offset.value
         val farX = cardSize.width * 1.5f
         val farY = cardSize.height * 1.5f
-        val target = when (action) {
-            SwipeAction.KEEP -> Offset(farX, start.y)
-            SwipeAction.DELETE -> Offset(-farX, start.y)
-            SwipeAction.PRIVATE -> Offset(start.x, -farY)
-            SwipeAction.SKIP -> Offset(start.x, farY)
+        val target = when (direction) {
+            SwipeDirection.RIGHT -> Offset(farX, start.y)
+            SwipeDirection.LEFT -> Offset(-farX, start.y)
+            SwipeDirection.UP -> Offset(start.x, -farY)
+            SwipeDirection.DOWN -> Offset(start.x, farY)
         }
         offset.animateTo(target, tween(durationMillis = 220, easing = FastOutLinearInEasing))
         return true
@@ -135,10 +134,10 @@ internal fun SwipeStack(
     upcoming: List<Photo>,
     cardState: SwipeCardState,
     cardSize: IntSize,
-    enabledActions: Set<SwipeAction>,
-    canCommit: (SwipeAction) -> Boolean,
-    onBlocked: (SwipeAction) -> Unit,
-    onCommit: (Photo, SwipeAction) -> Unit,
+    mode: SwipeMode,
+    canCommit: (SwipeChoice) -> Boolean,
+    onBlocked: (SwipeChoice) -> Unit,
+    onCommit: (Photo, SwipeChoice) -> Unit,
     onOpen: (Photo) -> Unit,
     modifier: Modifier = Modifier,
 ) {
@@ -175,7 +174,7 @@ internal fun SwipeStack(
                 photo = current,
                 state = cardState,
                 cardSize = cardSize,
-                enabledActions = enabledActions,
+                mode = mode,
                 canCommit = canCommit,
                 onBlocked = onBlocked,
                 onCommit = onCommit,
@@ -191,10 +190,10 @@ private fun SwipeCard(
     photo: Photo,
     state: SwipeCardState,
     cardSize: IntSize,
-    enabledActions: Set<SwipeAction>,
-    canCommit: (SwipeAction) -> Boolean,
-    onBlocked: (SwipeAction) -> Unit,
-    onCommit: (Photo, SwipeAction) -> Unit,
+    mode: SwipeMode,
+    canCommit: (SwipeChoice) -> Boolean,
+    onBlocked: (SwipeChoice) -> Unit,
+    onCommit: (Photo, SwipeChoice) -> Unit,
     onOpen: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
@@ -203,26 +202,29 @@ private fun SwipeCard(
     val currentOnCommit by rememberUpdatedState(onCommit)
     val currentCanCommit by rememberUpdatedState(canCommit)
     val currentOnBlocked by rememberUpdatedState(onBlocked)
+    val currentMode by rememberUpdatedState(mode)
+    val directions = SwipeDirection.entries.toSet()
     val width = cardSize.width.toFloat()
     val height = cardSize.height.toFloat()
 
     val offset = state.offset.value
-    val direction = dragDirection(offset.x, offset.y)?.takeIf { it in enabledActions }
+    val direction = dragDirection(offset.x, offset.y)
     val progress = if (direction != null) dragProgress(offset.x, offset.y, width, height) else 0f
 
-    val commit: (SwipeAction) -> Unit = { action ->
-        if (currentCanCommit(action)) {
+    val commit: (SwipeDirection) -> Unit = { swiped ->
+        val choice = currentMode.choiceFor(swiped)
+        if (currentCanCommit(choice)) {
             scope.launch {
-                if (state.flyOut(action, cardSize)) currentOnCommit(photo, action)
+                if (state.flyOut(swiped, cardSize)) currentOnCommit(photo, choice)
             }
         } else {
             scope.launch { state.settle() }
-            currentOnBlocked(action)
+            currentOnBlocked(choice)
         }
     }
-    val accessibilityActions = enabledActions.map { action ->
-        CustomAccessibilityAction(stringResource(action.labelRes)) {
-            commit(action)
+    val accessibilityActions = ButtonOrder.map { swiped ->
+        CustomAccessibilityAction(stringResource(mode.choiceFor(swiped).labelRes)) {
+            commit(swiped)
             true
         }
     }
@@ -230,7 +232,7 @@ private fun SwipeCard(
     Box(
         modifier
             // Before graphicsLayer, so drag positions aren't affected by the card's own movement.
-            .pointerInput(photo.id, cardSize, enabledActions) {
+            .pointerInput(photo.id, cardSize) {
                 val touchSlop = viewConfiguration.touchSlop
                 awaitEachGesture {
                     // Initial pass: the card sees touches before the tap handler inside it, so a
@@ -267,7 +269,7 @@ private fun SwipeCard(
 
                     val velocity = tracker.calculateVelocity()
                     val end = origin + moved
-                    val action = resolveSwipe(
+                    val swiped = resolveSwipe(
                         dx = end.x,
                         dy = end.y,
                         velocityX = velocity.x,
@@ -275,9 +277,9 @@ private fun SwipeCard(
                         width = width,
                         height = height,
                         flingVelocity = flingVelocity,
-                        enabled = enabledActions,
+                        enabled = directions,
                     )
-                    if (action != null) commit(action) else scope.launch { state.settle() }
+                    if (swiped != null) commit(swiped) else scope.launch { state.settle() }
                 }
             }
             .graphicsLayer {
@@ -289,13 +291,13 @@ private fun SwipeCard(
     ) {
         PhotoCardContent(photo = photo, cardSize = cardSize, onClick = onOpen)
         if (direction != null && progress > 0f) {
-            SwipeOverlay(direction, progress)
+            SwipeOverlay(mode.choiceFor(direction), progress)
         }
     }
 }
 
 @Composable
-private fun BoxScope.SwipeOverlay(action: SwipeAction, progress: Float) {
+private fun BoxScope.SwipeOverlay(action: SwipeChoice, progress: Float) {
     Box(
         Modifier
             .matchParentSize()

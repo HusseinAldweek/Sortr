@@ -86,7 +86,7 @@
         <item quantity="one">%1$s photo · %2$s to free</item>
         <item quantity="other">%1$s photos · %2$s to free</item>
     </plurals>
-    <string name="trash_select_hint">Tap photos to select them, or hold one and drag across others.</string>
+    <string name="trash_select_hint">Tap a photo to open it. To pick several, tap Select or hold one and drag.</string>
     <plurals name="trash_selected">
         <item quantity="one">%1$s selected</item>
         <item quantity="other">%1$s selected</item>
@@ -312,7 +312,7 @@
     <string name="person_name_label">Name</string>
     <string name="person_add_name">Add a name</string>
     <string name="person_sort_photos">Sort these photos</string>
-    <string name="person_faces_hint">Tap any face that isn\'t this person, then choose Not them. Hold and drag to pick several.</string>
+    <string name="person_faces_hint">Tap a face to see the photo. To fix mistakes, tap Select, pick faces that aren\'t this person and choose Not them.</string>
     <string name="person_merge_with">Merge with…</string>
     <string name="person_merged">People merged</string>
     <plurals name="person_faces_removed">
@@ -323,7 +323,7 @@
     <!-- Unsorted faces -->
     <string name="unsorted_faces_title">Unsorted faces</string>
     <string name="unsorted_faces_short">Unsorted</string>
-    <string name="unsorted_hint">Faces Sortr wasn\'t sure about. Select faces of the same person to group them.</string>
+    <string name="unsorted_hint">Faces Sortr wasn\'t sure about. Tap Select and pick faces of the same person to group them.</string>
     <string name="unsorted_empty">No unsorted faces. Faces Sortr isn\'t sure about will show up here.</string>
     <string name="unsorted_sort_photos">Sort these photos</string>
     <string name="unsorted_add_to_person">Add to person</string>
@@ -478,7 +478,7 @@
         <item quantity="one">%1$s group · %2$s can be freed</item>
         <item quantity="other">%1$s groups · %2$s can be freed</item>
     </plurals>
-    <string name="dup_hint">The best copy is marked. Tap another photo to keep that one instead.</string>
+    <string name="dup_hint">The best copy is marked. Tap the circle on another photo to keep that one instead, or tap a photo to see it.</string>
     <string name="dup_best">Best</string>
     <plurals name="dup_keep_best">
         <item quantity="one">Keep best, trash %1$s</item>
@@ -680,7 +680,7 @@
         <item quantity="one">%1$s group of identical files · %2$s can be freed</item>
         <item quantity="other">%1$s groups of identical files · %2$s can be freed</item>
     </plurals>
-    <string name="exact_hint">These are exact copies of the same photo or video. The one to keep is marked; tap another to keep that one instead.</string>
+    <string name="exact_hint">These are exact copies of the same photo or video. The one to keep is marked; tap the circle on another to keep that one instead.</string>
     <string name="exact_keep_badge">Keep</string>
     <plurals name="exact_keep_one">
         <item quantity="one">Keep one, trash %1$s</item>
@@ -706,7 +706,7 @@
     <string name="recent_title">Recently sorted</string>
     <string name="recent_tile">Recent</string>
     <string name="recent_tile_caption">Undo any decision</string>
-    <string name="recent_hint">Your decisions from the last 30 days. Select photos and tap Undo to put them back.</string>
+    <string name="recent_hint">Your decisions from the last 30 days. Tap a photo to see it, or tap Select, pick some and tap Undo to put them back.</string>
     <string name="recent_filter_all">All</string>
     <string name="recent_filter_kept">Kept</string>
     <string name="recent_filter_deleted">Deleted</string>
@@ -813,4 +813,41 @@
         <item quantity="other">Sort these %1$s photos</item>
     </plurals>
     <string name="session_search">“%1$s”</string>
+
+    <!-- Browse before sorting -->
+    <string name="browse_empty_title">Nothing here</string>
+    <string name="browse_empty_body">Photos and videos that match will show up here.</string>
+    <string name="dup_keep_this">Keep this copy</string>
+
+    <!-- GF mode -->
+    <string name="choice_gf">GF</string>
+    <string name="choice_general">General</string>
+    <string name="choice_where_to">Where to…</string>
+    <string name="swipe_gf_label">GF mode</string>
+    <string name="swipe_gf_mode_on">Switch to GF mode</string>
+    <string name="swipe_gf_mode_off">Switch to normal sorting</string>
+    <string name="swipe_where_to_title">Where should it go?</string>
+    <plurals name="pending_moves_bar">
+        <item quantity="one">%1$s waiting to move</item>
+        <item quantity="other">%1$s waiting to move</item>
+    </plurals>
+    <string name="pending_move_now">Move now</string>
+    <plurals name="home_pending_moves">
+        <item quantity="one">%1$s photo is waiting to move to its album</item>
+        <item quantity="other">%1$s photos are waiting to move to their albums</item>
+    </plurals>
+    <plurals name="swipe_done_gf">
+        <item quantity="one">%1$s for My GF</item>
+        <item quantity="other">%1$s for My GF</item>
+    </plurals>
+    <plurals name="swipe_done_elsewhere">
+        <item quantity="one">%1$s to another album</item>
+        <item quantity="other">%1$s to other albums</item>
+    </plurals>
+    <string name="settings_section_gf">GF mode</string>
+    <string name="settings_gf_title">GF mode while sorting</string>
+    <string name="settings_gf_body">Adds a heart to every sort. Right: My GF album. Left: general. Up: delete. Down: pick an album.</string>
+    <string name="settings_gf_footer">Photos you send to My GF or another album move together, with one confirmation from Android, when you finish or tap Move now. Tap the version 7 times to hide this again.</string>
+    <string name="gf_unlocked">GF mode is now in Settings</string>
+    <string name="gf_hidden">GF mode hidden</string>
 </resources>

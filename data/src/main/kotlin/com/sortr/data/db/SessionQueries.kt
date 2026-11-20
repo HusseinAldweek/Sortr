@@ -37,6 +37,18 @@ internal object SessionQueries {
         )
     }
 
+    /** Everything [filter] matches outside the Trash and the vault, sorted or not, for browsing. */
+    fun browse(filter: SessionFilter): SimpleSQLiteQuery {
+        val clause = clause(filter)
+        return SimpleSQLiteQuery(
+            "SELECT * FROM photos WHERE status NOT IN ('TRASHED', 'VAULTED') AND (${clause.sql}) ORDER BY ${clause.order}",
+            clause.args.toTypedArray(),
+        )
+    }
+
+    /** True when [filter] lists photos newest first, so they can be grouped by year. */
+    fun isDateOrdered(filter: SessionFilter): Boolean = clause(filter).order == NEWEST_FIRST
+
     /** Photos a new session with [filter] would show: unreviewed and skipped. */
     fun countToReview(filter: SessionFilter): SimpleSQLiteQuery {
         val clause = clause(filter)

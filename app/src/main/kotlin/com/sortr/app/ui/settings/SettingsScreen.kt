@@ -36,6 +36,8 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
@@ -74,6 +76,7 @@ fun SettingsScreen(
     onBack: () -> Unit,
     onOpenVault: () -> Unit,
     viewModel: SettingsViewModel = hiltViewModel(),
+    gfViewModel: GfModeViewModel = hiltViewModel(),
 ) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
@@ -90,6 +93,21 @@ fun SettingsScreen(
     var changingPin by rememberSaveable { mutableStateOf(false) }
     var pinBusy by remember { mutableStateOf(false) }
     var startBackupHandled by rememberSaveable { mutableStateOf(false) }
+    // Tapping the version 7 times in a row reveals (or hides) GF mode.
+    var versionTaps by remember { mutableIntStateOf(0) }
+    var lastVersionTap by remember { mutableLongStateOf(0L) }
+    fun onVersionTapped() {
+        val now = System.currentTimeMillis()
+        versionTaps = if (now - lastVersionTap < SECRET_TAP_GAP_MS) versionTaps + 1 else 1
+        lastVersionTap = now
+        if (versionTaps >= SECRET_TAPS) {
+            versionTaps = 0
+            val revealed = gfViewModel.toggleUnlocked()
+            scope.launch {
+                snackbarHostState.showSnackbar(context.getString(if (revealed) R.string.gf_unlocked else R.string.gf_hidden))
+            }
+        }
+    }
 
     val versionName = remember {
         runCatching { context.packageManager.getPackageInfo(context.packageName, 0).versionName }.getOrNull().orEmpty()
@@ -247,6 +265,8 @@ fun SettingsScreen(
                 }
             }
 
+            GfModeSection(gfViewModel)
+
             GroupedSection(header = stringResource(R.string.settings_section_about)) {
                 row {
                     ListRow(
@@ -262,6 +282,8 @@ fun SettingsScreen(
                         icon = Icons.Rounded.Info,
                         iconColor = palette.gray,
                         value = stringResource(R.string.settings_version, versionName),
+                        showChevron = false,
+                        onClick = ::onVersionTapped,
                     )
                 }
             }
@@ -455,6 +477,9 @@ private fun PeopleSettings(
         }
     }
 }
+
+private const val SECRET_TAPS = 7
+private const val SECRET_TAP_GAP_MS = 800L
 
 private const val STRICTNESS_MIN = 0.45f
 private const val STRICTNESS_MAX = 0.8f

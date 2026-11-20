@@ -6,10 +6,13 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import androidx.navigation.toRoute
 import com.sortr.app.ui.navigation.SwipeRoute
+import com.sortr.domain.model.Album
 import com.sortr.domain.model.Photo
 import com.sortr.domain.model.SessionFilter
 import com.sortr.domain.model.SwipeAction
+import com.sortr.domain.repository.AppSettings
 import com.sortr.domain.repository.GallerySync
+import com.sortr.domain.repository.LibraryRepository
 import com.sortr.domain.repository.PeopleRepository
 import com.sortr.domain.repository.PhotoRepository
 import com.sortr.domain.repository.VaultAuth
@@ -23,6 +26,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.receiveAsFlow
@@ -38,12 +42,18 @@ data class SessionCounts(
     val trashed: Int = 0,
     val skipped: Int = 0,
     val vaulted: Int = 0,
+    /** GF mode: sorted into My GF. */
+    val gf: Int = 0,
+    /** GF mode: sorted into another album. */
+    val elsewhere: Int = 0,
 ) {
-    fun adjust(action: SwipeAction, delta: Int) = when (action) {
-        SwipeAction.KEEP -> copy(kept = kept + delta)
-        SwipeAction.DELETE -> copy(trashed = trashed + delta)
-        SwipeAction.SKIP -> copy(skipped = skipped + delta)
-        SwipeAction.PRIVATE -> copy(vaulted = vaulted + delta)
+    fun adjust(choice: SwipeChoice, delta: Int) = when (choice) {
+        SwipeChoice.KEEP, SwipeChoice.GENERAL -> copy(kept = kept + delta)
+        SwipeChoice.DELETE -> copy(trashed = trashed + delta)
+        SwipeChoice.SKIP -> copy(skipped = skipped + delta)
+        SwipeChoice.PRIVATE -> copy(vaulted = vaulted + delta)
+        SwipeChoice.GF -> copy(gf = gf + delta)
+        SwipeChoice.WHERE_TO -> copy(elsewhere = elsewhere + delta)
     }
 }
 
@@ -72,11 +82,27 @@ class SwipeViewModel @Inject constructor(
     private val gallerySync: GallerySync,
     vaultAuth: VaultAuth,
     people: PeopleRepository,
+    library: LibraryRepository,
+    private val settings: AppSettings,
 ) : ViewModel() {
 
     val filter: SessionFilter = SessionFilter.fromKey(savedStateHandle.toRoute<SwipeRoute>().filterKey)
 
-    val enabledActions: Set<SwipeAction> = SwipeAction.entries.toSet()
+    /** GF mode was switched on in Settings, so sessions show its switch. */
+    val gfAvailable: StateFlow<Boolean> = settings.gfModeEnabled.stateIn(viewModelScope, SharingStarted.Eagerly, false)
+
+    /** What each swipe direction does right now. */
+    val mode: StateFlow<SwipeMode> = combine(settings.gfModeEnabled, settings.gfModeActive) { enabled, active ->
+        if (enabled && active) SwipeMode.GF else SwipeMode.NORMAL
+    }.stateIn(viewModelScope, SharingStarted.Eagerly, SwipeMode.NORMAL)
+
+    /** Albums for GF mode's "Where to…". */
+    val albums: StateFlow<List<Album>> = library.observeAlbums()
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
+
+    fun toggleMode() {
+        viewModelScope.launch { settings.setGfModeActive(mode.value != SwipeMode.GF) }
+    }
 
     /** Swiping up needs a vault PIN first. */
     val vaultReady: StateFlow<Boolean> =
@@ -91,6 +117,9 @@ class SwipeViewModel @Inject constructor(
     // Decisions and undos are applied one at a time, in the order the user made them.
     private val mutex = Mutex()
     private var deck: SwipeDeck? = null
+
+    /** The choice behind each decision the deck can still undo, newest last. */
+    private val choices = ArrayDeque<SwipeChoice>()
     private var counts = SessionCounts()
     private var revision = 0
 
@@ -113,20 +142,28 @@ class SwipeViewModel @Inject constructor(
     }
 
     /** Swiping up needs a vault, and only photos can go in it. */
-    fun canCommit(photo: Photo, action: SwipeAction): Boolean =
-        action != SwipeAction.PRIVATE || (vaultReady.value && !photo.isVideo)
+    fun canCommit(photo: Photo, choice: SwipeChoice): Boolean =
+        choice.action != SwipeAction.PRIVATE || (vaultReady.value && !photo.isVideo)
 
-    fun onSwipe(swiped: Photo, action: SwipeAction) {
-        if (action !in enabledActions || !canCommit(swiped, action)) return
+    /** [target] is the album picked for "Where to…". */
+    fun onSwipe(swiped: Photo, choice: SwipeChoice, target: String? = null) {
+        if (!canCommit(swiped, choice)) return
+        val moveTo = when (choice) {
+            SwipeChoice.GF -> GF_ALBUM
+            SwipeChoice.WHERE_TO -> target ?: return
+            else -> null
+        }
         viewModelScope.launch {
             mutex.withLock {
                 val deck = deck ?: return@withLock
                 // Ignore stale commits, e.g. a card that finished flying out after an undo.
                 val photo = deck.current?.takeIf { it.id == swiped.id } ?: return@withLock
                 runSaving {
-                    deck.commit(photos.applyDecision(photo, action))
-                    counts = counts.adjust(action, +1)
-                    if (action == SwipeAction.PRIVATE) vault.enqueue(photo)
+                    deck.commit(photos.applyDecision(photo, choice.action, moveTo))
+                    choices.addLast(choice)
+                    if (choices.size > SwipeDeck.DEFAULT_UNDO_CAPACITY) choices.removeFirst()
+                    counts = counts.adjust(choice, +1)
+                    if (choice.action == SwipeAction.PRIVATE) vault.enqueue(photo)
                 }
                 publish()
             }
@@ -142,6 +179,7 @@ class SwipeViewModel @Inject constructor(
                 if (decision.action == SwipeAction.PRIVATE && gallerySync.existingIds(listOf(photoId)).isEmpty()) {
                     // The original already left the gallery; the photo now lives only in the vault.
                     deck.clearHistory()
+                    choices.clear()
                     _messages.send(SwipeMessage.UNDO_BLOCKED)
                     publish()
                     return@withLock
@@ -149,7 +187,8 @@ class SwipeViewModel @Inject constructor(
                 runSaving {
                     photos.undoDecision(decision)
                     deck.undoLast()
-                    counts = counts.adjust(decision.action, -1)
+                    val choice = choices.removeLastOrNull() ?: SwipeChoice.entries.first { it.action == decision.action }
+                    counts = counts.adjust(choice, -1)
                     // After the status is restored, so a queued encryption skips the photo.
                     if (decision.action == SwipeAction.PRIVATE) vault.cancel(photoId)
                 }
@@ -163,6 +202,7 @@ class SwipeViewModel @Inject constructor(
         viewModelScope.launch {
             mutex.withLock {
                 deck?.clearHistory()
+                choices.clear()
                 publish()
             }
         }

@@ -44,6 +44,21 @@ interface AppSettings {
 
     suspend fun setDailyGoal(value: Int)
 
+    /** GF mode's Settings section was revealed (tap the version 7 times). */
+    val gfModeUnlocked: Flow<Boolean>
+
+    suspend fun setGfModeUnlocked(value: Boolean)
+
+    /** The GF mode switch shows in sorting sessions. */
+    val gfModeEnabled: Flow<Boolean>
+
+    suspend fun setGfModeEnabled(value: Boolean)
+
+    /** Sorting sessions start in GF mode (the last mode used). */
+    val gfModeActive: Flow<Boolean>
+
+    suspend fun setGfModeActive(value: Boolean)
+
     /** Minutes after midnight for the daily goal reminder; null when it's off. */
     val goalReminderMinutes: Flow<Int?>
 

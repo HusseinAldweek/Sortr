@@ -181,6 +181,9 @@ class UnsortedFacesViewModel @Inject constructor(
     /** The photos behind the selected faces, for viewing or moving. */
     suspend fun selectedPhotos(): List<Photo> = photoActions.photosOf(selectedFaces())
 
+    /** The photos behind every unsorted face, in the order the faces are shown. */
+    suspend fun allPhotos(): List<Photo> = photoActions.photosOf(state.value.faces)
+
     /** Adds the selected faces to [person], or to a new person when it's null. */
     fun groupSelected(person: Person?) {
         val faces = state.value.selected
@@ -206,13 +209,20 @@ fun UnsortedFacesScreen(
     val scope = rememberCoroutineScope()
     val snackbarHostState = remember { SnackbarHostState() }
     val regrouping by viewModel.regrouping.collectAsStateWithLifecycle()
-    val selecting = state.selected.isNotEmpty()
+    var selectMode by rememberSaveable { mutableStateOf(false) }
+    val selecting = selectMode || state.selected.isNotEmpty()
+    fun stopSelecting() {
+        selectMode = false
+        viewModel.clearSelection()
+    }
     var picking by rememberSaveable { mutableStateOf(false) }
-    var viewing by remember { mutableStateOf<List<Photo>?>(null) }
+    /** Photos open in the viewer, and which one is showing. */
+    var viewing by remember { mutableStateOf<Pair<List<Photo>, Int>?>(null) }
     val gridState = rememberLazyGridState()
 
     LaunchedEffect(viewModel) {
         viewModel.grouped.collect { count ->
+            selectMode = false
             val message = context.resources.getQuantityString(R.plurals.unsorted_grouped, count, formatCount(count))
             scope.launch { snackbarHostState.showSnackbar(message) }
         }
@@ -221,6 +231,7 @@ fun UnsortedFacesScreen(
         viewModel.events.collect { event ->
             when (event) {
                 is UnsortedEvent.PhotosTrashed -> scope.launch {
+                    selectMode = false
                     val result = snackbarHostState.showSnackbar(
                         message = context.resources.getQuantityString(R.plurals.dup_trashed, event.count, formatCount(event.count)),
                         actionLabel = context.getString(R.string.action_undo),
@@ -238,19 +249,20 @@ fun UnsortedFacesScreen(
     }
     // Once a move starts, the selection has done its job.
     LaunchedEffect(moving) {
-        if (moving) viewModel.clearSelection()
+        if (moving) stopSelecting()
     }
     MoveToAlbumDialogs(mover, snackbarHostState)
-    BackHandler(enabled = selecting) { viewModel.clearSelection() }
+    BackHandler(enabled = selecting) { stopSelecting() }
 
     LargeTitleScaffold(
         title = stringResource(R.string.unsorted_faces_title),
         onBack = if (selecting) null else onBack,
         actions = {
             if (selecting) {
-                BarTextButton(text = stringResource(R.string.action_cancel), onClick = viewModel::clearSelection)
+                BarTextButton(text = stringResource(R.string.action_cancel), onClick = ::stopSelecting, bold = true)
             } else if (state.faces.isNotEmpty()) {
                 BarTextButton(text = stringResource(R.string.unsorted_try_again), onClick = viewModel::tryAgain, enabled = !regrouping)
+                BarTextButton(text = stringResource(R.string.action_select), onClick = { selectMode = true })
             }
         },
         bottomBar = {
@@ -268,7 +280,7 @@ fun UnsortedFacesScreen(
                         }),
                         // These two land in the toolbar's More menu.
                         ToolbarItem(Icons.Rounded.Visibility, stringResource(R.string.action_view), {
-                            scope.launch { viewing = viewModel.selectedPhotos() }
+                            scope.launch { viewing = viewModel.selectedPhotos() to 0 }
                         }),
                         ToolbarItem(Icons.Rounded.Delete, stringResource(R.string.action_delete), viewModel::trashSelected, tint = MaterialTheme.palette.red),
                     ),
@@ -328,12 +340,25 @@ fun UnsortedFacesScreen(
                 }
             }
             items(state.faces, key = { it.faceId }) { face ->
-                FaceTile(face = face, selected = face.faceId in state.selected, onClick = { viewModel.toggle(face.faceId) })
+                FaceTile(
+                    face = face,
+                    selected = face.faceId in state.selected,
+                    onClick = {
+                        if (selecting) {
+                            viewModel.toggle(face.faceId)
+                        } else {
+                            scope.launch {
+                                val photos = viewModel.allPhotos()
+                                viewing = photos to photos.indexOfFirst { it.id == face.photoId }.coerceAtLeast(0)
+                            }
+                        }
+                    },
+                )
             }
         }
     }
 
-    viewing?.let { photos -> FullScreenViewer(photos, 0, onDismiss = { viewing = null }) }
+    viewing?.let { (photos, index) -> if (photos.isNotEmpty()) FullScreenViewer(photos, index, onDismiss = { viewing = null }) }
 
     if (picking) {
         PersonPickerDialog(

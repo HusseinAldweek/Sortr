@@ -89,6 +89,35 @@ class AppSettingsImpl @Inject constructor(
         store.edit { it[DAILY_GOAL] = value.coerceAtLeast(0) }
     }
 
+    override val gfModeUnlocked: Flow<Boolean> = preferences.map { it[GF_UNLOCKED] ?: false }.distinctUntilChanged()
+
+    override suspend fun setGfModeUnlocked(value: Boolean) {
+        store.edit {
+            it[GF_UNLOCKED] = value
+            // Hiding the section again turns the feature off too.
+            if (!value) {
+                it[GF_ENABLED] = false
+                it[GF_ACTIVE] = false
+            }
+        }
+    }
+
+    override val gfModeEnabled: Flow<Boolean> =
+        preferences.map { (it[GF_UNLOCKED] ?: false) && (it[GF_ENABLED] ?: false) }.distinctUntilChanged()
+
+    override suspend fun setGfModeEnabled(value: Boolean) {
+        store.edit {
+            it[GF_ENABLED] = value
+            if (!value) it[GF_ACTIVE] = false
+        }
+    }
+
+    override val gfModeActive: Flow<Boolean> = preferences.map { it[GF_ACTIVE] ?: false }.distinctUntilChanged()
+
+    override suspend fun setGfModeActive(value: Boolean) {
+        store.edit { it[GF_ACTIVE] = value }
+    }
+
     override val goalReminderMinutes: Flow<Int?> =
         preferences.map { prefs -> prefs[GOAL_REMINDER_MINUTES]?.takeIf { it in 0 until 24 * 60 } }.distinctUntilChanged()
 
@@ -108,5 +137,8 @@ class AppSettingsImpl @Inject constructor(
         val WHATSAPP_PROMPT_DISMISSED = booleanPreferencesKey("whatsapp_prompt_dismissed")
         val DAILY_GOAL = intPreferencesKey("daily_goal")
         val GOAL_REMINDER_MINUTES = intPreferencesKey("goal_reminder_minutes")
+        val GF_UNLOCKED = booleanPreferencesKey("gf_mode_unlocked")
+        val GF_ENABLED = booleanPreferencesKey("gf_mode_enabled")
+        val GF_ACTIVE = booleanPreferencesKey("gf_mode_active")
     }
 }
