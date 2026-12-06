@@ -12,6 +12,8 @@ data class FaceRef(
     val photoUri: String,
     val box: FaceBox,
     val personId: Long?,
+    /** Set when the face was found in a video: the time of the frame, in milliseconds. */
+    val frameMs: Long? = null,
 )
 
 data class Person(

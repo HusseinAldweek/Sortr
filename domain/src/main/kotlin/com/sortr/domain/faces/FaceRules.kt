@@ -52,6 +52,25 @@ object FaceRules {
         return kept.sorted()
     }
 
+    /**
+     * A video's frames often show the same person several times. Returns the indices of the
+     * faces to keep, one per person: good faces first, then the larger, dropping any face that
+     * looks like one already kept (cosine similarity at or above [samePerson]).
+     */
+    fun onePerPerson(
+        embeddings: List<FloatArray>,
+        qualities: List<FaceQuality>,
+        sizes: List<Int>,
+        samePerson: Float,
+    ): List<Int> {
+        val kept = mutableListOf<Int>()
+        val order = embeddings.indices.sortedWith(compareByDescending<Int> { qualities[it].ordinal }.thenByDescending { sizes[it] })
+        for (index in order) {
+            if (kept.none { FaceMath.cosine(embeddings[it], embeddings[index]) >= samePerson }) kept += index
+        }
+        return kept.sorted()
+    }
+
     /** Null means skip the face: too small, or the head is turned too far. */
     fun classify(widthPx: Int, heightPx: Int, yaw: Float, pitch: Float, roll: Float): FaceQuality? {
         if (minOf(widthPx, heightPx) < MIN_FACE_PX) return null

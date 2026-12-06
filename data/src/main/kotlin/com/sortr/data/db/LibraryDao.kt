@@ -12,6 +12,9 @@ import kotlinx.coroutines.flow.Flow
 private const val IN_LIBRARY = "status NOT IN ('VAULTED', 'TRASHED')"
 private const val TO_REVIEW = "status IN ('UNREVIEWED', 'SKIPPED')"
 
+/** Photos checked for duplicates and blur, videos checked for near-identical copies. */
+private const val ANALYSED = "((mediaType = 'IMAGE' AND blurScore IS NOT NULL) OR (mediaType = 'VIDEO' AND videoHashes IS NOT NULL))"
+
 @Dao
 interface LibraryDao {
 
@@ -60,14 +63,14 @@ interface LibraryDao {
     fun observeStats(): Flow<StatsRow>
 
     @Query(
-        "SELECT COUNT(*) AS total, COALESCE(SUM(CASE WHEN blurScore IS NOT NULL THEN 1 ELSE 0 END), 0) AS analysed " +
-            "FROM photos WHERE mediaType = 'IMAGE' AND $IN_LIBRARY",
+        "SELECT COUNT(*) AS total, COALESCE(SUM(CASE WHEN $ANALYSED THEN 1 ELSE 0 END), 0) AS analysed " +
+            "FROM photos WHERE mediaType IN ('IMAGE', 'VIDEO') AND $IN_LIBRARY",
     )
     fun observeAnalysisProgress(): Flow<AnalysisRow>
 
     @Query(
-        "SELECT COUNT(*) AS total, COALESCE(SUM(CASE WHEN blurScore IS NOT NULL THEN 1 ELSE 0 END), 0) AS analysed " +
-            "FROM photos WHERE mediaType = 'IMAGE' AND $IN_LIBRARY",
+        "SELECT COUNT(*) AS total, COALESCE(SUM(CASE WHEN $ANALYSED THEN 1 ELSE 0 END), 0) AS analysed " +
+            "FROM photos WHERE mediaType IN ('IMAGE', 'VIDEO') AND $IN_LIBRARY",
     )
     suspend fun analysisProgress(): AnalysisRow
 
@@ -83,6 +86,19 @@ interface LibraryDao {
 
     @Query("UPDATE photos SET dateTaken = :dateTaken WHERE mediaStoreId = :id")
     suspend fun setDateTaken(id: Long, dateTaken: Long)
+
+    /** Videos still to be checked for near-identical copies, newest first. */
+    @Query("SELECT * FROM photos WHERE videoHashes IS NULL AND mediaType = 'VIDEO' AND $IN_LIBRARY ORDER BY dateTaken DESC LIMIT :limit")
+    suspend fun unanalysedVideos(limit: Int): List<PhotoEntity>
+
+    @Query("UPDATE photos SET videoHashes = :hashes WHERE mediaStoreId = :id")
+    suspend fun setVideoHashes(id: Long, hashes: String)
+
+    @Query(
+        "SELECT mediaStoreId, durationMs, videoHashes FROM photos " +
+            "WHERE mediaType = 'VIDEO' AND videoHashes IS NOT NULL AND videoHashes != '' AND $IN_LIBRARY",
+    )
+    suspend fun videoHashes(): List<VideoHashRow>
 
     /** Just ids and hashes, so grouping a big library stays light. */
     @Query("SELECT mediaStoreId, dHash FROM photos WHERE dHash IS NOT NULL AND mediaType = 'IMAGE' AND $IN_LIBRARY")
@@ -205,3 +221,5 @@ data class StatsRow(
 data class AnalysisRow(val total: Int, val analysed: Int)
 
 data class HashRow(val mediaStoreId: Long, val dHash: Long)
+
+data class VideoHashRow(val mediaStoreId: Long, val durationMs: Long?, val videoHashes: String)

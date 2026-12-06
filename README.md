@@ -206,6 +206,9 @@ grouping turned off. Home and Settings explain why.
   grouping faces from Unsorted into a new or existing person. People you've edited are kept as
   they are when the strictness changes; everyone else is regrouped from the stored embeddings,
   without scanning photos again. **Rescan all faces** starts over from scratch.
+- **Videos:** the same steps on the three stills used for similar videos. Someone seen in more
+  than one still counts once, with their clearest face, so a person's page lists each video
+  once. Their face picture is cut from the same still again when it's needed.
 - **Privacy:** faces in photos that are in the vault or the Trash are never shown or counted,
   and those photos aren't scanned.
 
@@ -391,6 +394,11 @@ notification and the charging setting with the face scan, and runs even without 
 - While checking, Sortr also reads the date stored in the photo itself. MediaStore leaves the
   date empty for photos whose camera didn't record a time zone, and those photos would
   otherwise be filed under the day they were added to the phone.
+- **Videos** are checked after the photos, 8 at a time: Android's own decoder gives three stills
+  (at 10%, 50% and 90% of the way through), and each gets the same dHash. Two videos are
+  similar when their lengths are within 10% of each other and all three stills match (10
+  differing bits or fewer). They appear in Similar like photos, with the biggest or sharpest
+  copy marked best.
 
 ### Albums
 
@@ -476,7 +484,8 @@ Android hides them from every gallery app.
 Videos appear in sessions, albums and the date and app groupings, with a play symbol and their
 length. Tapping a video plays it full screen with Sortr's own player: tap to show the controls,
 then play or pause, drag the bar to jump around, or mute. You can keep, skip or trash them; the
-vault is photos only for now. Videos aren't checked for similarity or faces yet.
+vault is photos only for now. Near-identical videos show up in **Similar**, and people found in
+videos show up in **People** (see below).
 
 **Shrink.** Select videos on the Videos or Large files page and tap **Shrink**. Pick "1080p,
 good" or "720p, smaller"; each shows roughly how much space it saves. Sortr makes a smaller copy
@@ -597,7 +606,10 @@ losing data.
 
 ## Known limitations
 
-- Videos can't go in the vault yet, and aren't checked for similarity or faces.
+- Videos can't go in the vault yet.
+- Videos are checked from three stills each, so a clip that only shares a few seconds with
+  another one (a trimmed copy, say) isn't found as similar, and a person seen only between those
+  stills isn't found.
 - The blur check can't tell a blurry photo from a plain one: a clear sky, a white wall or a
   dark night shot can also show up under Blurry. Look before trashing.
 - Similar photos are found by overall structure, so the same drawing in different colours, or

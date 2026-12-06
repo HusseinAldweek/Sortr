@@ -441,8 +441,8 @@
     <string name="notification_channel_scan">فحص الوجوه</string>
     <string name="notification_channel_scan_body">يعرض التقدم أثناء عثور Sortr على الأشخاص في صورك.</string>
     <string name="notification_scan_title">جارٍ تجهيز مكتبتك</string>
-    <string name="notification_scan_progress">جارٍ العثور على الأشخاص: %1$s من %2$s صورة</string>
-    <string name="notification_analysis_progress">جارٍ البحث عن الصور المكررة والضبابية: %1$s من %2$s صورة</string>
+    <string name="notification_scan_progress">جارٍ العثور على الأشخاص: %1$s من %2$s صورة وفيديو</string>
+    <string name="notification_analysis_progress">جارٍ البحث عن الصور المكررة والضبابية: %1$s من %2$s صورة وفيديو</string>
 
     <!-- Settings: people -->
     <string name="settings_section_people">الأشخاص</string>

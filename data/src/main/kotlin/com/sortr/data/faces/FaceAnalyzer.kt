@@ -16,8 +16,11 @@ import com.google.mlkit.vision.face.FaceDetection
 import com.google.mlkit.vision.face.FaceDetector
 import com.google.mlkit.vision.face.FaceDetectorOptions
 import com.google.mlkit.vision.face.FaceLandmark
+import com.sortr.data.analysis.VideoFrames
 import com.sortr.data.db.BOX_SCALE
+import com.sortr.domain.analysis.VideoSimilarity
 import com.sortr.domain.faces.FaceAlignment
+import com.sortr.domain.faces.FaceClusterer
 import com.sortr.domain.faces.FaceQuality
 import com.sortr.domain.faces.FaceRules
 import com.sortr.domain.faces.PixelBox
@@ -37,17 +40,22 @@ class DetectedFace(
     val bottom: Int,
     val embedding: FloatArray,
     val quality: FaceQuality,
+    /** For a face found in a video: the time of the frame, so its picture can be cut out again. */
+    val frameMs: Long? = null,
+    /** Width in pixels of the image it was found in; used to prefer larger faces. */
+    val sizePx: Int = 0,
 )
 
 /**
  * Photo → faces: decode a downscaled copy, detect faces with ML Kit's bundled (offline)
  * detector, drop faces that are too small or turned away, line each one up by its eyes, and
- * embed it with MobileFaceNet.
+ * embed it with MobileFaceNet. Videos: the same on a few frames, keeping one face per person.
  */
 @Singleton
 class FaceAnalyzer @Inject constructor(
     @ApplicationContext private val context: Context,
     private val model: FaceModel,
+    private val frames: VideoFrames,
 ) {
     private val detector: FaceDetector by lazy {
         FaceDetection.getClient(
@@ -71,20 +79,44 @@ class FaceAnalyzer @Inject constructor(
         val embedder = model.embedder()
         val bitmap = decode(uri) ?: return emptyList()
         try {
-            val faces = try {
-                Tasks.await(detector.process(InputImage.fromBitmap(bitmap, 0)))
-            } catch (e: Exception) {
-                Log.w(TAG, "Face detection failed for $uri", e)
-                return emptyList()
-            }
-            val boxes = faces.map { PixelBox(it.boundingBox.left, it.boundingBox.top, it.boundingBox.right, it.boundingBox.bottom) }
-            return FaceRules.distinctFaces(boxes).mapNotNull { analyzeFace(bitmap, faces[it], embedder) }
+            return analyzeBitmap(bitmap, embedder, frameMs = null, source = uri)
         } finally {
             bitmap.recycle()
         }
     }
 
-    private fun analyzeFace(bitmap: Bitmap, face: Face, embedder: FaceEmbedder): DetectedFace? {
+    /**
+     * Faces in a video, from frames at 10%, 50% and 90% of the way through. Someone seen in
+     * several frames counts once, with their clearest face.
+     */
+    fun analyzeVideo(uri: Uri, durationMs: Long?): List<DetectedFace> {
+        val embedder = model.embedder()
+        val stills = frames.read(uri, durationMs, VideoSimilarity.FRAME_POINTS, MAX_SIDE)
+        val found = try {
+            stills.flatMap { analyzeBitmap(it.bitmap, embedder, it.timeMs, uri) }
+        } finally {
+            stills.forEach { it.bitmap.recycle() }
+        }
+        return FaceRules.onePerPerson(
+            embeddings = found.map { it.embedding },
+            qualities = found.map { it.quality },
+            sizes = found.map { it.sizePx },
+            samePerson = FaceClusterer.DEFAULT_THRESHOLD,
+        ).map { found[it] }
+    }
+
+    private fun analyzeBitmap(bitmap: Bitmap, embedder: FaceEmbedder, frameMs: Long?, source: Uri): List<DetectedFace> {
+        val faces = try {
+            Tasks.await(detector.process(InputImage.fromBitmap(bitmap, 0)))
+        } catch (e: Exception) {
+            Log.w(TAG, "Face detection failed for $source", e)
+            return emptyList()
+        }
+        val boxes = faces.map { PixelBox(it.boundingBox.left, it.boundingBox.top, it.boundingBox.right, it.boundingBox.bottom) }
+        return FaceRules.distinctFaces(boxes).mapNotNull { analyzeFace(bitmap, faces[it], embedder, frameMs) }
+    }
+
+    private fun analyzeFace(bitmap: Bitmap, face: Face, embedder: FaceEmbedder, frameMs: Long?): DetectedFace? {
         val box = face.boundingBox
         val quality = FaceRules.classify(
             widthPx = box.width(),
@@ -120,7 +152,16 @@ class FaceAnalyzer @Inject constructor(
         val h = bitmap.height.toFloat()
         fun scaleX(x: Int) = (x / w * BOX_SCALE).roundToInt().coerceIn(0, BOX_SCALE)
         fun scaleY(y: Int) = (y / h * BOX_SCALE).roundToInt().coerceIn(0, BOX_SCALE)
-        return DetectedFace(scaleX(box.left), scaleY(box.top), scaleX(box.right), scaleY(box.bottom), embedding, quality)
+        return DetectedFace(
+            left = scaleX(box.left),
+            top = scaleY(box.top),
+            right = scaleX(box.right),
+            bottom = scaleY(box.bottom),
+            embedding = embedding,
+            quality = quality,
+            frameMs = frameMs,
+            sizePx = box.width(),
+        )
     }
 
     /** A software ARGB copy at most [MAX_SIDE] pixels on its longest side, with EXIF rotation applied. */

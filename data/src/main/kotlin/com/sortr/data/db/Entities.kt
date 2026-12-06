@@ -65,6 +65,12 @@ data class PhotoEntity(
     /** Android's own favorite flag, read during sync and set through its dialog. */
     @ColumnInfo(defaultValue = "0")
     val isFavorite: Boolean = false,
+    /**
+     * Videos only: perceptual hashes of a few frames (VideoSimilarity's format), for finding
+     * near-identical clips. Null until read; "" if the video couldn't be read.
+     */
+    @ColumnInfo(defaultValue = "NULL")
+    val videoHashes: String? = null,
 )
 
 /**
@@ -130,6 +136,9 @@ class FaceEntity(
     /** The user said this face isn't this person. */
     @ColumnInfo(defaultValue = "NULL")
     val rejectedPersonId: Long? = null,
+    /** For a face found in a video: where in the video (ms) the frame was taken. Null for photos. */
+    @ColumnInfo(defaultValue = "NULL")
+    val frameMs: Long? = null,
 )
 
 @Entity(tableName = "people")

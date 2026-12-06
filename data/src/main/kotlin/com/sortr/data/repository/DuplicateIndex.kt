@@ -8,6 +8,8 @@ import com.sortr.data.db.toDomain
 import com.sortr.domain.analysis.DuplicateCandidate
 import com.sortr.domain.analysis.DuplicateFinder
 import com.sortr.domain.analysis.HashedPhoto
+import com.sortr.domain.analysis.HashedVideo
+import com.sortr.domain.analysis.VideoSimilarity
 import com.sortr.domain.model.DuplicateGroup
 import com.sortr.domain.model.Photo
 import com.sortr.domain.model.PhotoStatus
@@ -16,7 +18,7 @@ import kotlinx.coroutines.withContext
 import javax.inject.Inject
 import javax.inject.Singleton
 
-/** Groups of similar photos, worked out from the stored perceptual hashes. */
+/** Groups of similar photos, and of near-identical videos, worked out from the stored perceptual hashes. */
 @Singleton
 class DuplicateIndex @Inject constructor(db: SortrDatabase) {
 
@@ -29,16 +31,20 @@ class DuplicateIndex @Inject constructor(db: SortrDatabase) {
     suspend fun groups(): List<DuplicateGroup> {
         val t0 = SystemClock.elapsedRealtime()
         val hashes = libraryDao.hashes()
+        val videos = libraryDao.videoHashes()
         val t1 = SystemClock.elapsedRealtime()
         val grouped = withContext(Dispatchers.Default) {
-            DuplicateFinder.groups(hashes.map { HashedPhoto(it.mediaStoreId, it.dHash) })
+            DuplicateFinder.groups(hashes.map { HashedPhoto(it.mediaStoreId, it.dHash) }) +
+                VideoSimilarity.groups(
+                    videos.map { HashedVideo(it.mediaStoreId, it.durationMs ?: 0, VideoSimilarity.decode(it.videoHashes)) },
+                )
         }
         val t2 = SystemClock.elapsedRealtime()
         if (grouped.isEmpty()) return emptyList()
         // Full rows only for photos that are in a group, usually a small part of the library.
         val byId = grouped.flatten().chunked(SQL_CHUNK).flatMap { libraryDao.byIds(it) }.associateBy { it.mediaStoreId }
         val t3 = SystemClock.elapsedRealtime()
-        Log.d("DuplicateIndex", "hashes ${hashes.size} ${t1 - t0} ms, groups ${grouped.size} ${t2 - t1} ms, rows ${byId.size} ${t3 - t2} ms")
+        Log.d("DuplicateIndex", "hashes ${hashes.size}+${videos.size} ${t1 - t0} ms, groups ${grouped.size} ${t2 - t1} ms, rows ${byId.size} ${t3 - t2} ms")
         return withContext(Dispatchers.Default) {
             grouped
                 .map { ids -> ids.filter(byId::containsKey) }

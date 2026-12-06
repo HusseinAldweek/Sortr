@@ -342,7 +342,7 @@
     <string name="notification_channel_scan_body">Shows progress while Sortr finds people in your photos.</string>
     <string name="notification_scan_title">Getting your library ready</string>
     <string name="notification_scan_progress">Finding people: %1$s of %2$s photos</string>
-    <string name="notification_analysis_progress">Checking for duplicates and blur: %1$s of %2$s photos</string>
+    <string name="notification_analysis_progress">Checking for duplicates and blur: %1$s of %2$s photos and videos</string>
 
     <!-- Settings: people -->
     <string name="settings_section_people">People</string>

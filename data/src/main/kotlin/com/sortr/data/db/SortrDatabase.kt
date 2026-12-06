@@ -15,7 +15,7 @@ import androidx.room.TypeConverters
         PhotoTextEntity::class,
         RememberedDecisionEntity::class,
     ],
-    version = 10,
+    version = 11,
     exportSchema = true,
     autoMigrations = [
         // v2: vault content hash and dimensions.
@@ -36,6 +36,8 @@ import androidx.room.TypeConverters
         AutoMigration(from = 8, to = 9),
         // v10: favorites, and decisions remembered while a photo is out of "Select photos" access.
         AutoMigration(from = 9, to = 10),
+        // v11: frame hashes for similar videos, and faces found in videos.
+        AutoMigration(from = 10, to = 11),
     ],
 )
 @TypeConverters(Converters::class)

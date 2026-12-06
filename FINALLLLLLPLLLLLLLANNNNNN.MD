@@ -444,7 +444,7 @@ certificate as the build on your phone). Builds still sign with the original on 
   2. Wait for the notification to finish. Play the new copy; it should look fine.
   3. Allow the dialog to trash the original. Check the space saved in the message.
 
-### 9.3 Similar videos and faces in videos: M
+### 9.3 Similar videos and faces in videos: M · ✅ done
 
 - **What:** Videos join **Similar** (near-identical clips, like the same moment filmed twice) and
   **People** (faces found in videos).
@@ -1077,7 +1077,7 @@ Tick these off as we go.
 **Phase 9: Videos**
 - [x] 9.1 Better video player
 - [x] 9.2 Shrink big videos
-- [ ] 9.3 Similar videos and faces in videos
+- [x] 9.3 Similar videos and faces in videos
 
 **Phase 10: Vault 2.0**
 - [ ] 10.1 New vault file format

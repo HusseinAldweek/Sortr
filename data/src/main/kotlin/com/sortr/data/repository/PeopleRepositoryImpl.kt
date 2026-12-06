@@ -195,6 +195,7 @@ class PeopleRepositoryImpl @Inject constructor(
                 photoUri = coverUri,
                 box = box(coverLeft ?: 0, coverTop ?: 0, coverRight ?: BOX_SCALE, coverBottom ?: BOX_SCALE),
                 personId = id,
+                frameMs = coverFrameMs,
             )
         } else {
             null
@@ -207,6 +208,7 @@ class PeopleRepositoryImpl @Inject constructor(
         photoUri = photoUri,
         box = box(left, top, right, bottom),
         personId = personId,
+        frameMs = frameMs,
     )
 
     private fun box(left: Int, top: Int, right: Int, bottom: Int) = FaceBox(

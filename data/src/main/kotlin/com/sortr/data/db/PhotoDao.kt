@@ -163,7 +163,7 @@ private const val WAITING_TO_MOVE =
     "pendingMovePath IS NOT NULL AND pendingMovePath != COALESCE(relativePath, '') AND status NOT IN ('TRASHED', 'VAULTED')"
 
 /** Photos that get scanned for faces: not videos, not trashed or vaulted. */
-private const val SCANNABLE = "status IN ('UNREVIEWED', 'KEPT', 'SKIPPED') AND mediaType = 'IMAGE'"
+private const val SCANNABLE = "status IN ('UNREVIEWED', 'KEPT', 'SKIPPED') AND mediaType IN ('IMAGE', 'VIDEO')"
 
 data class IndexProgressRow(val total: Int, val scanned: Int)
 
@@ -201,6 +201,7 @@ data class PhotoMetadataUpdate(
     val contentHash: String? = null,
     val smartCategories: Int? = null,
     val pendingMovePath: String? = null,
+    val videoHashes: String? = null,
 )
 
 data class SummaryRow(

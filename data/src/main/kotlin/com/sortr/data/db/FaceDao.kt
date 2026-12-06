@@ -21,7 +21,8 @@ internal const val IS_UNSORTED_FACE =
 private const val PERSON_COLUMNS =
     "SELECT g.id, g.name, g.hidden, g.faceCount, g.photoCount, " +
         "cf.id AS coverFaceId, cf.photoId AS coverPhotoId, cph.uri AS coverUri, " +
-        "cf.`left` AS coverLeft, cf.top AS coverTop, cf.`right` AS coverRight, cf.bottom AS coverBottom FROM ("
+        "cf.`left` AS coverLeft, cf.top AS coverTop, cf.`right` AS coverRight, cf.bottom AS coverBottom, " +
+        "cf.frameMs AS coverFrameMs FROM ("
 
 private const val PERSON_GROUP =
     "SELECT p.id, p.name, p.hidden, COUNT(f.id) AS faceCount, COUNT(DISTINCT f.photoId) AS photoCount, " +
@@ -35,7 +36,7 @@ private const val PERSON_COVER_JOIN =
     ") g LEFT JOIN faces cf ON cf.id = g.coverId LEFT JOIN photos cph ON cph.mediaStoreId = cf.photoId"
 
 private const val FACE_REF_COLUMNS =
-    "SELECT f.id AS faceId, f.photoId, ph.uri AS photoUri, f.`left`, f.top, f.`right`, f.bottom, f.personId " +
+    "SELECT f.id AS faceId, f.photoId, ph.uri AS photoUri, f.`left`, f.top, f.`right`, f.bottom, f.personId, f.frameMs " +
         "FROM faces f JOIN photos ph ON ph.mediaStoreId = f.photoId"
 
 @Dao
@@ -191,6 +192,7 @@ data class PersonRow(
     val coverTop: Int?,
     val coverRight: Int?,
     val coverBottom: Int?,
+    val coverFrameMs: Long?,
 )
 
 data class FaceRefRow(
@@ -202,6 +204,7 @@ data class FaceRefRow(
     val right: Int,
     val bottom: Int,
     val personId: Long?,
+    val frameMs: Long?,
 )
 
 data class NamedFaceRow(

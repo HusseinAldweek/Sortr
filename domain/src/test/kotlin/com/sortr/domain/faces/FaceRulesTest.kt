@@ -57,4 +57,19 @@ class FaceRulesTest {
         assertEquals(FaceQuality.WEAK, FaceRules.classify(90, 90, 0f, 0f, 0f))
         assertEquals(FaceQuality.WEAK, FaceRules.classify(200, 200, yaw = 30f, pitch = 0f, roll = 0f))
     }
+
+    @Test
+    fun `a person seen in several frames of a video is kept once, best face first`() {
+        val anna = floatArrayOf(1f, 0f, 0f)
+        val annaAgain = FaceMath.l2Normalize(floatArrayOf(0.95f, 0.1f, 0f))
+        val ben = floatArrayOf(0f, 1f, 0f)
+        val kept = FaceRules.onePerPerson(
+            embeddings = listOf(anna, ben, annaAgain),
+            qualities = listOf(FaceQuality.WEAK, FaceQuality.GOOD, FaceQuality.GOOD),
+            sizes = listOf(300, 100, 120),
+            samePerson = 0.6f,
+        )
+        // Anna's good face (index 2) wins over her bigger weak one.
+        assertEquals(listOf(1, 2), kept)
+    }
 }

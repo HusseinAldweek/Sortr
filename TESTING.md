@@ -101,6 +101,8 @@ You don't have to do it all at once. Each section stands on its own.
   go to the Trash.
 - [ ] **E4** **Similar** → near-identical photos grouped, best one marked. Tap another to keep it
   instead.
+- [ ] **E4b** Get a second copy of a video, e.g. send it to yourself on WhatsApp, or Shrink it and
+  keep the original → after the next scan, both are grouped in **Similar**.
 - [ ] **E5** **Blurry** → mostly out-of-focus photos (plain skies and walls can show up too).
 - [ ] **E6** **Videos**, **Large files** → open quickly, largest first for Large files.
 - [ ] **E7** **Categories** → Documents, Receipts, Memes, Food, Pets look mostly right.
@@ -148,6 +150,8 @@ You don't have to do it all at once. Each section stands on its own.
 - [ ] **G6** A person's **⋯ → Move all photos to an album** → works like F1.
 - [ ] **G7** Scroll People and a person's page quickly → face pictures appear without long
   blank spots.
+- [ ] **G8** Film a short video of someone who's already in People (face to the camera for a few
+  seconds) → after the next scan, it's on their page with a play symbol, once.
 
 ## H. WhatsApp
 

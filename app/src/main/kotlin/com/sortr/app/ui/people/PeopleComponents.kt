@@ -55,6 +55,7 @@ import coil3.compose.LocalPlatformContext
 import com.sortr.app.R
 import com.sortr.app.image.faceImageRequest
 import com.sortr.app.ui.common.formatCount
+import com.sortr.app.ui.design.VideoBadge
 import com.sortr.domain.model.FaceRef
 import com.sortr.domain.model.Person
 
@@ -165,6 +166,8 @@ fun FaceTile(
             .clickable(onClick = onClick),
     ) {
         FaceImage(face = face, size = 120.dp, shape = shape, modifier = Modifier.fillMaxSize())
+        // Faces found in videos get a play symbol, like video thumbnails elsewhere.
+        if (face.frameMs != null) VideoBadge(durationMs = null, modifier = Modifier.align(Alignment.BottomStart))
         if (selected) {
             Box(
                 Modifier

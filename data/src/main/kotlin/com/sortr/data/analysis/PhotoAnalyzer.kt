@@ -44,12 +44,7 @@ class PhotoAnalyzer @Inject constructor(
         return try {
             val width = bitmap.width
             val height = bitmap.height
-            val pixels = IntArray(width * height)
-            bitmap.getPixels(pixels, 0, width, 0, 0, width, height)
-            val gray = IntArray(pixels.size) { i ->
-                val p = pixels[i]
-                (((p shr 16) and 0xFF) * 299 + ((p shr 8) and 0xFF) * 587 + (p and 0xFF) * 114) / 1000
-            }
+            val gray = gray(bitmap)
             PhotoFingerprint(
                 hash = PerceptualHash.dHash(gray, width, height),
                 blurScore = BlurMeter.laplacianVariance(gray, width, height),
@@ -59,6 +54,20 @@ class PhotoAnalyzer @Inject constructor(
             )
         } finally {
             bitmap.recycle()
+        }
+    }
+
+    /** The perceptual hash of a picture already in memory, e.g. a frame of a video. */
+    fun hash(bitmap: Bitmap): Long = PerceptualHash.dHash(gray(bitmap), bitmap.width, bitmap.height)
+
+    private fun gray(bitmap: Bitmap): IntArray {
+        val width = bitmap.width
+        val height = bitmap.height
+        val pixels = IntArray(width * height)
+        bitmap.getPixels(pixels, 0, width, 0, 0, width, height)
+        return IntArray(pixels.size) { i ->
+            val p = pixels[i]
+            (((p shr 16) and 0xFF) * 299 + ((p shr 8) and 0xFF) * 587 + (p and 0xFF) * 114) / 1000
         }
     }
 

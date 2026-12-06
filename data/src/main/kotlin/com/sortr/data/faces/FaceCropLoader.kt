@@ -12,6 +12,7 @@ import android.net.Uri
 import android.os.Build
 import android.util.Log
 import androidx.core.net.toUri
+import com.sortr.data.analysis.VideoFrames
 import com.sortr.domain.model.FaceBox
 import com.sortr.domain.model.FaceRef
 import dagger.hilt.android.qualifiers.ApplicationContext
@@ -36,6 +37,7 @@ import kotlin.math.roundToInt
 @Singleton
 class FaceCropLoader @Inject constructor(
     @ApplicationContext private val context: Context,
+    private val frames: VideoFrames,
 ) {
     private val root: File get() = File(context.cacheDir, DIR)
 
@@ -46,7 +48,8 @@ class FaceCropLoader @Inject constructor(
         }
         val uri = face.photoUri.toUri()
         val crop = try {
-            cropRegion(uri, face.box) ?: cropFromFullDecode(uri, face.box)
+            val frameMs = face.frameMs
+            if (frameMs != null) cropFromVideo(uri, frameMs, face.box) else cropRegion(uri, face.box) ?: cropFromFullDecode(uri, face.box)
         } catch (e: Exception) {
             Log.w(TAG, "Couldn't crop face ${face.faceId}", e)
             null
@@ -138,10 +141,18 @@ class FaceCropLoader @Inject constructor(
         }
     }
 
+    /** A face found in a video: the same frame again, then the square around the face. */
+    private fun cropFromVideo(uri: Uri, frameMs: Long, box: FaceBox): Bitmap? {
+        val bitmap = frames.readAt(uri, frameMs, decodeSideFor(box)) ?: return null
+        val square = squareAround(box, bitmap.width, bitmap.height)
+        return Bitmap.createBitmap(bitmap, square.left, square.top, square.width(), square.height()).also {
+            if (it !== bitmap) bitmap.recycle()
+        }
+    }
+
     /** Slower fallback: decode the whole photo, already rotated, just large enough, then crop. */
     private fun cropFromFullDecode(uri: Uri, box: FaceBox): Bitmap? {
-        val faceFraction = (max(box.width, box.height) * (1 + 2 * MARGIN)).coerceIn(0.05f, 1f)
-        val decodePx = (SIZE_PX / faceFraction).roundToInt().coerceIn(SIZE_PX, MAX_DECODE_PX)
+        val decodePx = decodeSideFor(box)
         val bitmap = ImageDecoder.decodeBitmap(ImageDecoder.createSource(context.contentResolver, uri)) { decoder, info, _ ->
             val longest = max(info.size.width, info.size.height)
             if (longest > decodePx) {
@@ -157,6 +168,12 @@ class FaceCropLoader @Inject constructor(
         return Bitmap.createBitmap(bitmap, square.left, square.top, square.width(), square.height()).also {
             if (it !== bitmap) bitmap.recycle()
         }
+    }
+
+    /** How big to decode the whole picture so the face comes out at about [SIZE_PX]. */
+    private fun decodeSideFor(box: FaceBox): Int {
+        val faceFraction = (max(box.width, box.height) * (1 + 2 * MARGIN)).coerceIn(0.05f, 1f)
+        return (SIZE_PX / faceFraction).roundToInt().coerceIn(SIZE_PX, MAX_DECODE_PX)
     }
 
     private companion object {

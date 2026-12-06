@@ -15,6 +15,7 @@ import com.sortr.domain.faces.Placement
 import com.sortr.domain.model.FaceBox
 import com.sortr.domain.model.FaceIndexProgress
 import com.sortr.domain.model.FaceRef
+import com.sortr.domain.model.MediaType
 import com.sortr.domain.repository.AppSettings
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.async
@@ -88,6 +89,7 @@ class FaceIndexer @Inject constructor(
                     bottom = row.bottom.toFloat() / BOX_SCALE,
                 ),
                 personId = row.personId,
+                frameMs = row.frameMs,
             )
             if (crops.isCached(face)) continue
             crops.load(face)?.let {
@@ -108,7 +110,11 @@ class FaceIndexer @Inject constructor(
             photos.map { photo ->
                 async(analysisDispatcher) {
                     coroutineContext.ensureActive()
-                    photo.mediaStoreId to analyzer.analyze(photo.uri.toUri())
+                    photo.mediaStoreId to if (photo.mediaType == MediaType.VIDEO) {
+                        analyzer.analyzeVideo(photo.uri.toUri(), photo.durationMs)
+                    } else {
+                        analyzer.analyze(photo.uri.toUri())
+                    }
                 }
             }.awaitAll()
         }
@@ -173,6 +179,7 @@ class FaceIndexer @Inject constructor(
                     personId = personId,
                     confidence = placement.similarity.coerceAtLeast(0f),
                     quality = face.quality.ordinal,
+                    frameMs = face.frameMs,
                 )
             },
         )
