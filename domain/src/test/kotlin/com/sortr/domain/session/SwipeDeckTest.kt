@@ -145,4 +145,31 @@ class SwipeDeckTest {
             deck.commit(Decision(1, photo(1), SwipeAction.KEEP, PhotoStatus.UNREVIEWED))
         }
     }
+
+    @Test
+    fun `a deck loaded in parts isn't finished until the last part arrives`() {
+        val deck = SwipeDeck(listOf(photo(1), photo(2)), expectedTotal = 5)
+        assertTrue(deck.isLoading)
+        assertEquals(5, deck.total)
+
+        decide(deck, SwipeAction.KEEP)
+        decide(deck, SwipeAction.KEEP)
+        assertNull(deck.current)
+        assertFalse(deck.isFinished, "more photos are on their way")
+
+        deck.extend(listOf(photo(3), photo(4)), last = true)
+        assertEquals(3, deck.current?.id)
+        assertEquals(4, deck.total, "a photo that vanished meanwhile is just missing")
+        decide(deck, SwipeAction.KEEP)
+        decide(deck, SwipeAction.KEEP)
+        assertTrue(deck.isFinished)
+    }
+
+    @Test
+    fun `upcoming photos include ones added later`() {
+        val deck = SwipeDeck(listOf(photo(1)), expectedTotal = 3)
+        assertEquals(emptyList(), deck.upcoming(5))
+        deck.extend(listOf(photo(2), photo(3)), last = true)
+        assertEquals(listOf(2L, 3L), deck.upcoming(5).map { it.id })
+    }
 }

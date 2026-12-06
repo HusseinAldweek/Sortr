@@ -12,8 +12,13 @@ data class DuplicateCandidate(
 )
 
 /**
- * Groups photos whose hashes are at most [maxDistance] bits apart. A BK-tree finds each photo's
- * neighbours without comparing every pair, and union-find joins chains of neighbours into groups.
+ * Groups photos whose hashes are at most [maxDistance] bits apart, and union-find joins chains of
+ * neighbours into groups.
+ *
+ * Neighbours are found by splitting each 64-bit hash into maxDistance + 1 blocks: two hashes at
+ * most maxDistance bits apart can't differ in every block, so they match exactly in at least one.
+ * Sorting by each block in turn puts such pairs next to each other, and only photos that share a
+ * block are compared. At 30,000 photos this takes milliseconds, where a BK-tree took minutes.
  */
 object DuplicateFinder {
 
@@ -22,11 +27,35 @@ object DuplicateFinder {
     /** Groups of two or more ids, each in input order; groups ordered by their first member. */
     fun groups(photos: List<HashedPhoto>, maxDistance: Int = DEFAULT_MAX_DISTANCE): List<List<Long>> {
         if (photos.size < 2) return emptyList()
-        val tree = BkTree()
-        photos.forEachIndexed { index, photo -> tree.add(photo.hash, index) }
+        require(maxDistance in 0..63) { "maxDistance must be 0..63" }
+        require(photos.size <= INDEX_MASK) { "Too many photos" }
+        val hashes = LongArray(photos.size) { photos[it].hash }
         val sets = UnionFind(photos.size)
-        photos.forEachIndexed { index, photo ->
-            tree.search(photo.hash, maxDistance) { other -> if (other != index) sets.union(index, other) }
+        // More blocks than maxDistance + 1 is still correct; at least 2 keeps a block within 32 bits.
+        val blocks = maxOf(2, maxDistance + 1)
+        val keys = LongArray(photos.size)
+        var bit = 0
+        for (block in 0 until blocks) {
+            // Blocks as even as possible: 64 bits over 7 blocks gives 10, 9, 9, 9, 9, 9, 9.
+            val width = 64 / blocks + if (block < 64 % blocks) 1 else 0
+            val mask = (1L shl width) - 1
+            for (i in hashes.indices) keys[i] = (((hashes[i] ushr bit) and mask) shl INDEX_BITS) or i.toLong()
+            keys.sort()
+            var runStart = 0
+            while (runStart < keys.size) {
+                val value = keys[runStart] ushr INDEX_BITS
+                var runEnd = runStart + 1
+                while (runEnd < keys.size && keys[runEnd] ushr INDEX_BITS == value) runEnd++
+                for (a in runStart until runEnd - 1) {
+                    val i = (keys[a] and INDEX_MASK).toInt()
+                    for (b in a + 1 until runEnd) {
+                        val j = (keys[b] and INDEX_MASK).toInt()
+                        if (PerceptualHash.distance(hashes[i], hashes[j]) <= maxDistance) sets.union(i, j)
+                    }
+                }
+                runStart = runEnd
+            }
+            bit += width
         }
         return photos.indices
             .groupBy { sets.find(it) }
@@ -50,50 +79,6 @@ object DuplicateFinder {
         ).id
     }
 
-    private class BkTree {
-        private class Node(val hash: Long) {
-            val members = ArrayList<Int>(1)
-            val children = HashMap<Int, Node>()
-        }
-
-        private var root: Node? = null
-
-        fun add(hash: Long, index: Int) {
-            var node = root
-            if (node == null) {
-                root = Node(hash).also { it.members += index }
-                return
-            }
-            while (true) {
-                val distance = PerceptualHash.distance(hash, node!!.hash)
-                if (distance == 0) {
-                    node.members += index
-                    return
-                }
-                val child = node.children[distance]
-                if (child == null) {
-                    node.children[distance] = Node(hash).also { it.members += index }
-                    return
-                }
-                node = child
-            }
-        }
-
-        fun search(hash: Long, radius: Int, onMatch: (Int) -> Unit) {
-            val pending = ArrayDeque<Node>()
-            root?.let(pending::addLast)
-            while (pending.isNotEmpty()) {
-                val node = pending.removeLast()
-                val distance = PerceptualHash.distance(hash, node.hash)
-                if (distance <= radius) node.members.forEach(onMatch)
-                // Only branches within the radius can hold matches (triangle inequality).
-                for ((edge, child) in node.children) {
-                    if (edge in (distance - radius)..(distance + radius)) pending.addLast(child)
-                }
-            }
-        }
-    }
-
     private class UnionFind(size: Int) {
         private val parent = IntArray(size) { it }
 
@@ -115,4 +100,8 @@ object DuplicateFinder {
             if (ra != rb) parent[maxOf(ra, rb)] = minOf(ra, rb)
         }
     }
+
+    /** Photo indexes take the low 24 bits of a sort key (up to 16 million photos); block values sit above. */
+    private const val INDEX_BITS = 24
+    private const val INDEX_MASK = (1L shl INDEX_BITS) - 1
 }

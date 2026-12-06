@@ -16,6 +16,9 @@ interface PhotoDao {
     @Query("SELECT mediaStoreId, dateModified, size, relativePath FROM photos")
     suspend fun syncKeys(): List<PhotoSyncKey>
 
+    @Query("SELECT mediaStoreId, dateModified, size, relativePath FROM photos WHERE mediaStoreId IN (:ids)")
+    suspend fun syncKeysOf(ids: List<Long>): List<PhotoSyncKey>
+
     /** Ids of MediaStore items of these types; rows from hidden folders are synced separately. */
     @Query("SELECT mediaStoreId FROM photos WHERE mediaType IN (:typeNames) AND fromHiddenFolder = 0")
     suspend fun idsOfTypeNames(typeNames: List<String>): List<Long>

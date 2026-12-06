@@ -4,6 +4,7 @@ import com.sortr.data.db.SessionQueries
 import com.sortr.data.db.SortrDatabase
 import com.sortr.data.db.toDomain
 import com.sortr.data.media.MediaMover
+import com.sortr.data.util.throttleLatest
 import com.sortr.domain.analysis.BlurMeter
 import com.sortr.domain.analysis.SmartCategory
 import com.sortr.domain.analysis.TextSearchQuery
@@ -59,7 +60,10 @@ class LibraryRepositoryImpl @Inject constructor(
     }.distinctUntilChanged()
 
     override fun observeAlbumPhotos(relativePath: String): Flow<List<Photo>> =
-        libraryDao.observeAlbumPhotos(relativePath).map { rows -> rows.map { it.toDomain() } }
+        libraryDao.observeAlbumPhotos(relativePath)
+            .throttleLatest(BROWSE_THROTTLE_MS)
+            .map { rows -> rows.map { it.toDomain() } }
+            .distinctUntilChanged()
 
     override fun observeDateBuckets(): Flow<List<DateBucket>> = libraryDao.observeDateBuckets().map { rows ->
         rows.map { DateBucket(year = it.year, month = it.month, count = it.count, sizeBytes = it.sizeBytes, toReview = it.toReview) }
@@ -122,7 +126,11 @@ class LibraryRepositoryImpl @Inject constructor(
         }
 
     override fun observeFilterPhotos(filter: SessionFilter): Flow<List<Photo>> =
-        libraryDao.observePhotos(SessionQueries.browse(filter)).map { rows -> rows.map { it.toDomain() } }
+        libraryDao.observePhotos(SessionQueries.browse(filter))
+            .throttleLatest(BROWSE_THROTTLE_MS)
+            .map { rows -> rows.map { it.toDomain() } }
+            // The scans write to the same table without changing anything a grid shows.
+            .distinctUntilChanged()
 
     override fun isDateOrdered(filter: SessionFilter): Boolean = SessionQueries.isDateOrdered(filter)
 
@@ -165,5 +173,6 @@ class LibraryRepositoryImpl @Inject constructor(
     private companion object {
         val TO_REVIEW = setOf(PhotoStatus.UNREVIEWED, PhotoStatus.SKIPPED)
         const val SEARCH_LIMIT = 1_000
+        const val BROWSE_THROTTLE_MS = 500L
     }
 }

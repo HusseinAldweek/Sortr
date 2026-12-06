@@ -7,6 +7,7 @@ import android.app.PendingIntent
 import android.content.Context
 import android.content.Intent
 import android.content.pm.ServiceInfo
+import android.os.BatteryManager
 import android.util.Log
 import androidx.core.app.NotificationCompat
 import androidx.hilt.work.HiltWorker
@@ -121,7 +122,10 @@ class FaceScanWorker @AssistedInject constructor(
         val exactPending = exactDuplicates.pending()
         val smartDone = smart.progress().isComplete
         if (analysed.isComplete && exactPending == 0 && smartDone && (faces == null || faces.isComplete)) {
-            if (faces != null) restorePeople(final = true)
+            if (faces != null) {
+                restorePeople(final = true)
+                prepareFacePictures()
+            }
             return Result.success()
         }
 
@@ -150,7 +154,21 @@ class FaceScanWorker @AssistedInject constructor(
         // Categories and text search last: the slowest step, and the least needed for sorting.
         val smartResult = runBatches(ScanStage.Kind.SMART) { smart.indexNextBatch() }
         if (smartResult != null) return smartResult
+        if (facesEnabled) prepareFacePictures()
         return Result.success()
+    }
+
+    /** While charging, cuts the face pictures People will show, so it opens without blank squares. */
+    private suspend fun prepareFacePictures() {
+        val battery = applicationContext.getSystemService(BatteryManager::class.java) ?: return
+        try {
+            val made = indexer.prepareFacePictures { battery.isCharging && !isStopped }
+            if (made > 0) Log.i(TAG, "Prepared $made face pictures")
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            ProblemLog.warn(TAG, "Preparing face pictures failed", e)
+        }
     }
 
     /** Names people restored from a progress file, now that their faces have been found. */

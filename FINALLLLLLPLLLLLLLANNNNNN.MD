@@ -194,7 +194,7 @@ certificate as the build on your phone). Builds still sign with the original on 
   1. Settings → Backups → Automatic backup → pick a folder.
   2. Tap **Back up now**. In the Files app, the folder now has a `sortr-progress-….json` file.
 
-### 6.5 Full test on your real phone (Galaxy A35): M (mostly your time)
+### 6.5 Full test on your real phone (Galaxy A35): M (mostly your time) · 📝 `TESTING.md` written; your run comes with the final build
 
 - **What:** A checklist that walks through every feature on your phone, with your real photos.
 - **Why:** I can only test on the emulator. Your phone has Samsung's changes, many more photos,
@@ -210,7 +210,7 @@ certificate as the build on your phone). Builds still sign with the original on 
 - **Test on your phone:** follow `TESTING.md`. Also tell me your Android version (Settings → About
   phone → Software information).
 
-### 6.6 Speed with a big library: M–L
+### 6.6 Speed with a big library: M–L · ✅ done
 
 - **What:** Make sure Sortr stays fast with 20,000 to 50,000+ photos.
 - **Why:** The emulator has a few hundred photos; real phones often have tens of thousands.
@@ -1016,8 +1016,8 @@ Tick these off as we go.
 - [x] 6.2 Version numbers
 - [x] 6.3 Crash safety and problem report
 - [x] 6.4 Automatic progress backup
-- [ ] 6.5 Full test on the A35
-- [ ] 6.6 Speed with a big library
+- [ ] 6.5 Full test on the A35 (checklist written: TESTING.md)
+- [x] 6.6 Speed with a big library
 
 **Phase 7: Safer deleting and small fixes**
 - [ ] 7.1 Phone's Trash

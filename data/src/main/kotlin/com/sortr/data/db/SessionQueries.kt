@@ -37,6 +37,15 @@ internal object SessionQueries {
         )
     }
 
+    /** Just the ids of [select], in the same order: cheap even for a whole library. */
+    fun selectIds(filter: SessionFilter, status: PhotoStatus): SimpleSQLiteQuery {
+        val clause = clause(filter)
+        return SimpleSQLiteQuery(
+            "SELECT mediaStoreId FROM photos WHERE status = ? AND (${clause.sql}) ORDER BY ${clause.order}",
+            (listOf<Any>(status.name) + clause.args).toTypedArray(),
+        )
+    }
+
     /** Everything [filter] matches outside the Trash and the vault, sorted or not, for browsing. */
     fun browse(filter: SessionFilter): SimpleSQLiteQuery {
         val clause = clause(filter)

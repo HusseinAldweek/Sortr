@@ -96,6 +96,9 @@ interface LibraryDao {
     @RawQuery
     suspend fun count(query: SupportSQLiteQuery): Int
 
+    @RawQuery
+    suspend fun ids(query: SupportSQLiteQuery): List<Long>
+
     @RawQuery(observedEntities = [PhotoEntity::class])
     fun observeScreenshotFolders(query: SupportSQLiteQuery): Flow<List<ScreenshotFolderRow>>
 

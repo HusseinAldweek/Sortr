@@ -30,6 +30,9 @@ data class MediaItem(
     val durationMs: Long?,
 )
 
+/** Where MediaStore's change counter stands on one storage volume. */
+data class VolumeMark(val version: String, val generation: Long)
+
 /**
  * Reads photos and videos from MediaStore. Both live in the same MediaStore table, so their
  * ids never collide.
@@ -44,6 +47,34 @@ class MediaStoreSource @Inject constructor(
     fun collection(type: MediaType): Uri = if (type == MediaType.VIDEO) videos else images
 
     fun uriFor(id: Long, type: MediaType = MediaType.IMAGE): Uri = ContentUris.withAppendedId(collection(type), id)
+
+    /** Each storage volume's database version and change counter, read before a sync. */
+    fun marks(): Map<String, VolumeMark>? = runCatching {
+        MediaStore.getExternalVolumeNames(context).associateWith { volume ->
+            VolumeMark(MediaStore.getVersion(context, volume), MediaStore.getGeneration(context, volume))
+        }
+    }.getOrNull()
+
+    /**
+     * "Select photos" access: Sortr sees only what the user picked. Picking more photos doesn't
+     * mark them as changed, so syncs must read the whole list then.
+     */
+    fun isSelectedOnlyAccess(): Boolean {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.UPSIDE_DOWN_CAKE) return false
+        fun granted(permission: String) =
+            ContextCompat.checkSelfPermission(context, permission) == PackageManager.PERMISSION_GRANTED
+        return !granted(Manifest.permission.READ_MEDIA_IMAGES) && !granted(Manifest.permission.READ_MEDIA_VIDEO) &&
+            granted(Manifest.permission.READ_MEDIA_VISUAL_USER_SELECTED)
+    }
+
+    /** Ids of every item of [type] the app can see, or null when the query fails. */
+    fun queryIds(type: MediaType): Set<Long>? {
+        val cursor = context.contentResolver.query(collection(type), arrayOf(MediaStore.MediaColumns._ID), null, null, null)
+            ?: return null
+        return cursor.use { c ->
+            HashSet<Long>(c.count).also { ids -> while (c.moveToNext()) ids += c.getLong(0) }
+        }
+    }
 
     /** True when the app may read at least some of the user's photos or videos. */
     fun hasReadAccess(): Boolean = hasAccess(MediaType.IMAGE) || hasAccess(MediaType.VIDEO)
@@ -65,7 +96,19 @@ class MediaStoreSource @Inject constructor(
      * Reads every item of [type] the app can see. Returns null when the query itself fails, so
      * callers can tell "nothing there" apart from "couldn't read the gallery".
      */
-    fun queryAll(type: MediaType): List<MediaItem>? {
+    fun queryAll(type: MediaType): List<MediaItem>? = query(type, collection(type), null, null)
+
+    /** Items of [type] on [volume] changed (or added) after MediaStore generation [after]. */
+    fun queryChanged(type: MediaType, volume: String, after: Long): List<MediaItem>? {
+        val collection = if (type == MediaType.VIDEO) {
+            MediaStore.Video.Media.getContentUri(volume)
+        } else {
+            MediaStore.Images.Media.getContentUri(volume)
+        }
+        return query(type, collection, "${MediaStore.MediaColumns.GENERATION_MODIFIED} > ?", arrayOf(after.toString()))
+    }
+
+    private fun query(type: MediaType, collection: Uri, selection: String?, args: Array<String>?): List<MediaItem>? {
         val isVideo = type == MediaType.VIDEO
         val projection = buildList {
             add(MediaStore.MediaColumns._ID)
@@ -82,7 +125,7 @@ class MediaStoreSource @Inject constructor(
             add(MediaStore.MediaColumns.RELATIVE_PATH)
             if (isVideo) add(MediaStore.MediaColumns.DURATION)
         }.toTypedArray()
-        val cursor = context.contentResolver.query(collection(type), projection, null, null, null)
+        val cursor = context.contentResolver.query(collection, projection, selection, args, null)
             ?: return null
         return cursor.use { c ->
             val idCol = c.getColumnIndexOrThrow(MediaStore.MediaColumns._ID)

@@ -16,10 +16,10 @@ interface PhotoRepository {
     fun observeTrash(): Flow<List<Photo>>
 
     /**
-     * Snapshot of the photos for a new session: unreviewed first, then previously skipped,
-     * each in the filter's order (usually newest first).
+     * Ids of the photos for a new session: unreviewed first, then previously skipped, each in
+     * the filter's order (usually newest first). Load the photos themselves with [photosByIds].
      */
-    suspend fun loadSession(filter: SessionFilter): List<Photo>
+    suspend fun loadSessionIds(filter: SessionFilter): List<Long>
 
     /** The photos with these ids that are still known, in the order of [ids]. */
     suspend fun photosByIds(ids: Collection<Long>): List<Photo>

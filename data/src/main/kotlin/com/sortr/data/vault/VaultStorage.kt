@@ -13,9 +13,10 @@ import javax.inject.Singleton
  */
 @Singleton
 class VaultStorage @Inject constructor(
-    @ApplicationContext context: Context,
+    @ApplicationContext private val context: Context,
 ) {
-    private val dir = File(context.noBackupFilesDir, "vault").apply { mkdirs() }
+    // Made on first use, off the main thread, rather than when Home is first drawn.
+    private val dir by lazy { File(context.noBackupFilesDir, "vault").apply { mkdirs() } }
 
     fun newBaseName(): String = UUID.randomUUID().toString()
 

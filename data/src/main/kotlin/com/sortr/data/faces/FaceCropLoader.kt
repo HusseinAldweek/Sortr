@@ -61,6 +61,8 @@ class FaceCropLoader @Inject constructor(
         square
     }
 
+    fun isCached(face: FaceRef): Boolean = fileFor(face.photoId, face.faceId).exists()
+
     /** Deletes every cached crop of a photo, e.g. when it moves into the vault. */
     suspend fun evict(photoId: Long) = withContext(Dispatchers.IO) {
         File(root, photoId.toString()).deleteRecursively()

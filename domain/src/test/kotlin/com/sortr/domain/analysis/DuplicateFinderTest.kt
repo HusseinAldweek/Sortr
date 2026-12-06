@@ -51,7 +51,35 @@ class DuplicateFinderTest {
     }
 
     @Test
-    fun `the tree finds the same groups as comparing every pair`() {
+    fun `every distance limit finds the same groups as comparing every pair`() {
+        val random = Random(7)
+        val centres = List(40) { random.nextLong() }
+        // Near copies, plus plain images whose hashes are mostly zero bits (a common real case).
+        val photos = (0 until 600).map { i ->
+            var hash = if (i % 5 == 0) 0L else centres[i % centres.size]
+            repeat(random.nextInt(0, 9)) { hash = hash xor (1L shl random.nextInt(64)) }
+            HashedPhoto(i.toLong(), hash)
+        }
+        for (limit in listOf(0, 1, 3, 6, 10, 20)) {
+            val found = DuplicateFinder.groups(photos, maxDistance = limit).map { it.toSet() }.toSet()
+            assertEquals(bruteForceGroups(photos, limit), found, "limit $limit")
+        }
+    }
+
+    @Test
+    fun `a big library is grouped quickly`() {
+        val random = Random(3)
+        val photos = (0 until 30_000).map { HashedPhoto(it.toLong(), random.nextLong()) } +
+            (0 until 1_000).map { HashedPhoto(100_000L + it, 0L xor (1L shl random.nextInt(64))) }
+        val started = System.nanoTime()
+        val groups = DuplicateFinder.groups(photos)
+        val ms = (System.nanoTime() - started) / 1_000_000
+        assertTrue(groups.any { it.size >= 900 }, "the plain images form one big group")
+        assertTrue(ms < 3_000, "took $ms ms")
+    }
+
+    @Test
+    fun `the blocks find the same groups as comparing every pair`() {
         val random = Random(99)
         val centres = List(30) { random.nextLong() }
         val photos = (0 until 300).map { i ->

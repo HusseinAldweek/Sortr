@@ -3,6 +3,7 @@ package com.sortr.data.faces
 import android.util.Log
 import androidx.core.net.toUri
 import androidx.room.withTransaction
+import com.sortr.data.db.BOX_SCALE
 import com.sortr.data.db.FaceEntity
 import com.sortr.data.db.PersonEntity
 import com.sortr.data.db.SortrDatabase
@@ -11,7 +12,9 @@ import com.sortr.domain.faces.FaceClusterer
 import com.sortr.domain.faces.FaceMath
 import com.sortr.domain.faces.FaceSample
 import com.sortr.domain.faces.Placement
+import com.sortr.domain.model.FaceBox
 import com.sortr.domain.model.FaceIndexProgress
+import com.sortr.domain.model.FaceRef
 import com.sortr.domain.repository.AppSettings
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.async
@@ -61,6 +64,38 @@ class FaceIndexer @Inject constructor(
             faceDao.shownFaceIds().toSet()
         }
         crops.prune(shown)
+    }
+
+    /**
+     * Cuts face pictures ahead of time, so the People screens open without blank squares. Runs
+     * after the scan, only while [keepGoing] (charging, worker not stopped), and stays well under
+     * the cache limit. Returns how many pictures it made.
+     */
+    suspend fun prepareFacePictures(keepGoing: () -> Boolean): Int {
+        val faces = faceDao.facesToPrepare(PREPARE_LIMIT)
+        var made = 0
+        for (row in faces) {
+            if (!keepGoing()) break
+            coroutineContext.ensureActive()
+            val face = FaceRef(
+                faceId = row.faceId,
+                photoId = row.photoId,
+                photoUri = row.photoUri,
+                box = FaceBox(
+                    left = row.left.toFloat() / BOX_SCALE,
+                    top = row.top.toFloat() / BOX_SCALE,
+                    right = row.right.toFloat() / BOX_SCALE,
+                    bottom = row.bottom.toFloat() / BOX_SCALE,
+                ),
+                personId = row.personId,
+            )
+            if (crops.isCached(face)) continue
+            crops.load(face)?.let {
+                it.recycle()
+                made++
+            }
+        }
+        return made
     }
 
     /** Scans the next batch. Returns how many photos it handled; 0 means everything is done. */
@@ -147,5 +182,8 @@ class FaceIndexer @Inject constructor(
         const val TAG = "FaceIndexer"
         const val BATCH_SIZE = 16
         const val PARALLEL_PHOTOS = 2
+
+        // About 40 MB of pictures, well under the 100 MB cache limit.
+        const val PREPARE_LIMIT = 3_000
     }
 }

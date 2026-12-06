@@ -138,10 +138,23 @@ class SwipeViewModel @Inject constructor(
 
     init {
         viewModelScope.launch {
+            // Ids are cheap even for a whole library; full details come in parts, so the
+            // first card shows at once and the rest fills in behind it.
+            val ids = photos.loadSessionIds(filter)
             mutex.withLock {
-                deck = SwipeDeck(photos.loadSession(filter))
+                deck = SwipeDeck(photos.photosByIds(ids.take(FIRST_PART)), expectedTotal = ids.size)
                 publish()
             }
+            val rest = ids.drop(FIRST_PART).chunked(LATER_PART)
+            rest.forEachIndexed { index, part ->
+                val loaded = photos.photosByIds(part)
+                mutex.withLock {
+                    deck?.extend(loaded, last = index == rest.lastIndex)
+                    // Same revision: a card being dragged right now must not snap back.
+                    publish(newRevision = false)
+                }
+            }
+            if (rest.isEmpty()) mutex.withLock { deck?.extend(emptyList(), last = true) }
         }
         viewModelScope.launch {
             vault.encryptionFailures.collect { _messages.send(SwipeMessage.VAULT_FAILED) }
@@ -226,9 +239,14 @@ class SwipeViewModel @Inject constructor(
         }
     }
 
-    private fun publish() {
+    private fun publish(newRevision: Boolean = true) {
         val deck = deck ?: return
-        revision++
+        // Swiped past what's loaded so far (only possible on a very slow phone): wait for more.
+        if (deck.current == null && deck.isLoading) {
+            _state.value = SwipeUiState.Loading
+            return
+        }
+        if (newRevision || _state.value !is SwipeUiState.Ready) revision++
         _state.value = SwipeUiState.Ready(
             current = deck.current,
             upcoming = deck.upcoming(PRELOAD_COUNT),
@@ -244,5 +262,7 @@ class SwipeViewModel @Inject constructor(
         const val TAG = "SwipeViewModel"
         // Enough that rapid mode never waits for a photo to load.
         const val PRELOAD_COUNT = 5
+        const val FIRST_PART = 60
+        const val LATER_PART = 2_000
     }
 }

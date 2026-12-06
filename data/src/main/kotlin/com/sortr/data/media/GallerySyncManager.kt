@@ -9,6 +9,7 @@ import android.util.Log
 import androidx.room.withTransaction
 import com.sortr.data.db.PhotoEntity
 import com.sortr.data.db.PhotoMetadataUpdate
+import com.sortr.data.db.PhotoSyncKey
 import com.sortr.data.db.SQL_CHUNK
 import com.sortr.data.db.SortrDatabase
 import com.sortr.data.di.ApplicationScope
@@ -33,9 +34,13 @@ import javax.inject.Inject
 import javax.inject.Singleton
 
 /**
- * Mirrors MediaStore into the photos table (videos included). Each run reads the whole list
- * (cheap, even for tens of thousands of rows) and writes only what changed: new items, edited
- * items, moved items, and rows whose file no longer exists. Review status is never touched for photos that still exist.
+ * Mirrors MediaStore into the photos table (videos included) and writes only what changed: new
+ * items, edited items, moved items, and rows whose file no longer exists. Review status is never
+ * touched for photos that still exist.
+ *
+ * Usually only items MediaStore marks as changed since the last sync are read, plus the list of
+ * ids (to spot deletions). The whole gallery is read on the first sync, after a permission or
+ * storage change, with "Select photos" access, and at least once a day.
  */
 @Singleton
 class GallerySyncManager @Inject constructor(
@@ -44,6 +49,7 @@ class GallerySyncManager @Inject constructor(
     private val media: MediaStoreSource,
     private val hiddenFolders: HiddenFolders,
     private val locator: MediaLocator,
+    private val syncState: GallerySyncState,
     @ApplicationScope scope: CoroutineScope,
 ) : GallerySync {
 
@@ -96,17 +102,47 @@ class GallerySyncManager @Inject constructor(
         val readable = MediaType.entries.filter(media::hasAccess)
         if (readable.isEmpty()) return
         val started = SystemClock.elapsedRealtime()
-        val items = readable.flatMap { type -> media.queryAll(type) ?: return }
 
-        val known = photoDao.syncKeys().associateBy { it.mediaStoreId }
+        // Read MediaStore's change counters first: anything that changes while we read is
+        // picked up again next time.
+        val marks = media.marks()
+        val access = readable.joinToString(",") + if (media.isSelectedOnlyAccess()) ":selected" else ""
+        val previous = syncState.load()
+        val wallClock = System.currentTimeMillis()
+        val incremental = marks != null && previous != null && canReadChangesOnly(previous, marks, access, wallClock)
+
+        // Either every item, or (most of the time) just the ones added or changed since the
+        // last sync plus a cheap list of ids to spot deleted ones.
+        val readableIds = photoDao.idsOfTypes(readable)
+        var items: List<MediaItem> = emptyList()
+        var seen: Set<Long> = emptySet()
+        var known: Map<Long, PhotoSyncKey> = emptyMap()
+        var readChanges = incremental
+        if (readChanges) {
+            items = readable.flatMap { type ->
+                marks!!.keys.flatMap { volume ->
+                    media.queryChanged(type, volume, previous!!.volumes.getValue(volume).generation) ?: return
+                }
+            }.distinctBy { it.id }
+            seen = readable.flatMapTo(HashSet()) { type -> media.queryIds(type) ?: return }
+            // Items Sortr has never stored that aren't marked as changed (the database was
+            // reset, say): only a full read can add them.
+            val stored = readableIds.toHashSet()
+            val changed = items.mapTo(HashSet()) { it.id }
+            if (seen.any { it !in stored && it !in changed }) readChanges = false
+            else known = items.map { it.id }.chunked(SQL_CHUNK).flatMap { photoDao.syncKeysOf(it) }.associateBy { it.mediaStoreId }
+        }
+        if (!readChanges) {
+            items = readable.flatMap { type -> media.queryAll(type) ?: return }
+            seen = items.mapTo(HashSet(items.size)) { it.id }
+            known = photoDao.syncKeys().associateBy { it.mediaStoreId }
+        }
         val now = System.currentTimeMillis()
         val inserts = ArrayList<PhotoEntity>()
         val updates = ArrayList<PhotoMetadataUpdate>()
         val moves = ArrayList<MediaItem>()
-        val seen = HashSet<Long>(items.size)
 
         for (item in items) {
-            seen += item.id
             val existing = known[item.id]
             when {
                 existing == null -> inserts += item.toNewEntity(now)
@@ -115,7 +151,6 @@ class GallerySyncManager @Inject constructor(
                 existing.relativePath != item.relativePath -> moves += item
             }
         }
-        val readableIds = photoDao.idsOfTypes(readable)
         val removed = readableIds.filterNot(seen::contains)
 
         inserts.chunked(SQL_CHUNK).forEach { db.withTransaction { photoDao.insertAll(it) } }
@@ -133,13 +168,31 @@ class GallerySyncManager @Inject constructor(
         }
         removed.chunked(SQL_CHUNK).forEach { photoDao.deleteByIds(it) }
 
+        if (marks != null) {
+            syncState.save(GallerySyncPoint(marks, access, fullSyncAt = if (readChanges) previous!!.fullSyncAt else wallClock))
+        }
         Log.i(
             TAG,
-            "Sync: ${items.size} items, +${inserts.size} ~${updates.size} >${moves.size} -${removed.size} " +
-                "in ${SystemClock.elapsedRealtime() - started} ms",
+            "Sync (${if (readChanges) "changes only" else "full"}): ${seen.size} items, ${items.size} read, " +
+                "+${inserts.size} ~${updates.size} >${moves.size} -${removed.size} in ${SystemClock.elapsedRealtime() - started} ms",
         )
         syncHiddenFolders(now)
     }
+
+    /**
+     * Reading only changes is safe when the same volumes are there with the same database
+     * versions, access hasn't changed, it isn't "Select photos" access (picking more photos
+     * doesn't count as a change), and the whole gallery was read within the last day.
+     */
+    private fun canReadChangesOnly(previous: GallerySyncPoint, marks: Map<String, VolumeMark>, access: String, now: Long): Boolean =
+        previous.access == access &&
+            !access.endsWith(":selected") &&
+            previous.volumes.keys == marks.keys &&
+            marks.all { (volume, mark) ->
+                val before = previous.volumes[volume]
+                before != null && before.version == mark.version && before.generation <= mark.generation
+            } &&
+            now - previous.fullSyncAt in 0 until FULL_SYNC_EVERY_MS
 
     /**
      * Same idea for folders the gallery hides (WhatsApp's sent and private media), read through
@@ -251,5 +304,6 @@ class GallerySyncManager @Inject constructor(
     private companion object {
         const val TAG = "GallerySync"
         const val CHANGE_DEBOUNCE_MS = 1_500L
+        val FULL_SYNC_EVERY_MS = java.util.concurrent.TimeUnit.DAYS.toMillis(1)
     }
 }

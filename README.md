@@ -31,6 +31,7 @@ work the same, and the next five photos are loaded ahead so nothing waits.
 | 5 | Apple-style look everywhere, faster face pictures, big-gallery tuning, swipe-down viewer, restore to original album, Arabic-ready layout | Done |
 | Final plan 1 | Rapid mode (no card animation, flick to sort) | Done |
 | Final plan 2 | Version numbers, problem reports kept on the phone, weekly automatic progress backup with people's names, vault backup reminder | Done |
+| Final plan 3 | Checklist for testing on the phone (`TESTING.md`), speed with 30,000+ photos | Done |
 | Extras 3 | Browse before sorting (every category opens its photos first), tap a photo to open it everywhere, hidden GF mode | Done |
 | Extras 2 | Screenshots page and tidy-up, On this day, daily goal with streak and reminder, home screen widget, Arabic translation, exact duplicates (photos and videos), Recently sorted with Undo, save/restore sorting progress, share into the vault, smart categories, text search | Done |
 | Extras | WhatsApp's hidden media and a WhatsApp page, cleaner Home, hold and drag to select, Share everywhere, organize by year, moves that copy when Android refuses, View/Delete/Share/Move for faces and people, "Try again" for unsorted faces, photo checks on several cores, purple icon again | Done |
@@ -351,8 +352,8 @@ photos at a time (half the phone's cores). It shares the
 notification and the charging setting with the face scan, and runs even without the face model.
 
 - **Similar** uses a 64-bit difference hash (dHash) of a 9×8 greyscale thumbnail. Photos whose
-  hashes differ in 6 bits or fewer are grouped. A BK-tree finds the matches without comparing
-  every pair. Resized, recompressed, lightly edited and blurred copies all land in the same
+  hashes differ in 6 bits or fewer are grouped. Splitting each hash into 7 parts finds the
+  matches without comparing every pair (see [Performance](#performance)). Resized, recompressed, lightly edited and blurred copies all land in the same
   group.
 - In each group the **best copy** is the one with the most pixels, then the sharpest, then the
   largest file, then the oldest. Tap another photo to keep that one instead. **Keep best, trash
@@ -461,20 +462,44 @@ spacing, because Android doesn't apply it to Arabic script.) New English text go
 
 ## Performance
 
-Measured on the x86_64 emulator with 2,810 generated photos, plus a copy of the database inflated
-to 51,000 photos and 60,000 faces:
+Measured on the x86_64 emulator (debug build, so slower than the phone) with **30,700 real
+files**: 27,851 generated photos (dates from 2014 to 2026, 43 albums, Camera, Downloads,
+screenshots, exact and near copies) plus 3,000 hidden WhatsApp ones. The generator is
+`build/devtools/big_library.py`.
 
 | What | Result |
 |---|---|
-| Gallery sync, 2,810 new photos | 0.7 s |
-| Similar/blurry check | about 100 photos per second (small images; 12 MP photos are slower) |
-| Home, album, date and session queries at 51,000 photos | 1–55 ms each |
-| People list at 60,000 faces / 400 people | 0.12 s |
-| Similar groups at 2,800 photos | 287 groups, screen opens at once |
+| First gallery sync, 27,851 new photos | 17.8 s, once |
+| Later syncs (nothing changed) | 0.6 s at app start, about 0.1 s after a change while open |
+| Hidden WhatsApp folder, 3,000 new files | 2.5 s |
+| Similar/blurry check | about 90 photos per second |
+| Face scan | about 11 photos per second, so 30,000 in under an hour |
 | Reading photos for categories and search | about 7 photos per second |
+| Grouping similar photos, 30,700 photos | 0.2–0.6 s (was 95 s) |
+| Home, album and date queries at 30,700 photos | 4–33 ms each |
+| Starting a session of 30,681 photos | first card after about 1 s (was 3.3 s) |
+| Opening a 12,000-photo album | about 0.9 s |
+| People list at 60,000 faces / 400 people (inflated database) | 0.12 s |
 
-While photos are being checked, Home recounts similar photos at most every 3 seconds, and the
-grouping reads only ids and hashes, loading full details just for photos that are in a group.
+How it stays fast:
+
+- **Gallery sync reads only changes.** Android numbers every gallery change, so a sync reads the
+  items changed since last time plus a cheap list of ids (to notice deletions). The whole gallery
+  is read on the first sync, after a permission or storage change, with "Select photos" access,
+  if the database has items missing, and at least once a day.
+- **Similar photos** are grouped by splitting each 64-bit fingerprint into 7 parts: two photos
+  within 6 bits of each other always match exactly in one part, so only photos sharing a part
+  are compared.
+- **Sessions** load just the ids first, show the first 60 photos, and fill in the rest behind
+  the first card.
+- **Grids** (albums, browse pages, Trash) re-read the database at most twice a second while the
+  background scan writes to it, and skip redrawing when nothing they show changed. Scrolling a
+  12,000-photo album during a scan went from 12% to 7% slow frames (2% with the scan paused;
+  the emulator draws in software, so its frames are slow anyway).
+- **Similar counts and pages** are redone at most every 3 seconds during a scan, instead of
+  waiting for a quiet moment that never came.
+- **Face pictures** for the People screens are cut ahead of time after a scan, while charging
+  (up to 3,000, about 40 MB), so People opens without blank squares.
 
 ## Project layout
 

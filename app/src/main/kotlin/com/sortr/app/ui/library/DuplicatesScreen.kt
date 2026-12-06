@@ -92,18 +92,17 @@ import com.sortr.domain.repository.LibraryRepository
 import com.sortr.domain.repository.PhotoRepository
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.CancellationException
-import kotlinx.coroutines.ExperimentalCoroutinesApi
-import kotlinx.coroutines.FlowPreview
 import kotlinx.coroutines.channels.Channel
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
-import kotlinx.coroutines.flow.debounce
-import kotlinx.coroutines.flow.mapLatest
+import kotlinx.coroutines.flow.conflate
 import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.flow.stateIn
+import kotlinx.coroutines.flow.transform
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
@@ -134,7 +133,6 @@ sealed interface DuplicatesMessage {
     data object Failed : DuplicatesMessage
 }
 
-@OptIn(FlowPreview::class, ExperimentalCoroutinesApi::class)
 @HiltViewModel
 class DuplicatesViewModel @Inject constructor(
     savedStateHandle: SavedStateHandle,
@@ -148,9 +146,15 @@ class DuplicatesViewModel @Inject constructor(
     private val mutex = Mutex()
     private var lastDecisions: List<Decision> = emptyList()
 
+    // Shown at once, then redone at most every few seconds while photos are being checked.
+    // (Waiting for a quiet moment instead never ended during a big scan.) A grouping that's
+    // under way is finished, not restarted, so the list always arrives.
     private val groups = combine(photos.observeSummary(), library.observeAnalysisProgress(), library.observeExactCheckPending(), ::Triple)
-        .debounce(REFRESH_DEBOUNCE_MS)
-        .mapLatest { if (exact) library.exactDuplicateGroups() else library.duplicateGroups() }
+        .conflate()
+        .transform {
+            emit(if (exact) library.exactDuplicateGroups() else library.duplicateGroups())
+            delay(REFRESH_THROTTLE_MS)
+        }
 
     val state: StateFlow<DuplicatesUiState> = combine(
         groups,
@@ -227,7 +231,7 @@ class DuplicatesViewModel @Inject constructor(
 
     private companion object {
         const val TAG = "Duplicates"
-        const val REFRESH_DEBOUNCE_MS = 400L
+        const val REFRESH_THROTTLE_MS = 3_000L
     }
 }
 

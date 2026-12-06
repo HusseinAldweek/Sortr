@@ -6,6 +6,7 @@ import com.sortr.data.db.SQL_CHUNK
 import com.sortr.data.db.SessionQueries
 import com.sortr.data.db.SortrDatabase
 import com.sortr.data.db.toDomain
+import com.sortr.data.util.throttleLatest
 import com.sortr.domain.model.ActionType
 import com.sortr.domain.model.Decision
 import com.sortr.domain.model.LibrarySummary
@@ -37,19 +38,22 @@ class PhotoRepositoryImpl @Inject constructor(
         photoDao.observeSummary().map { it.toDomain() }
 
     override fun observeTrash(): Flow<List<Photo>> =
-        photoDao.observeByStatusRecentlyChanged(PhotoStatus.TRASHED).map { rows -> rows.map { it.toDomain() } }
+        photoDao.observeByStatusRecentlyChanged(PhotoStatus.TRASHED)
+            .throttleLatest(TRASH_THROTTLE_MS)
+            .map { rows -> rows.map { it.toDomain() } }
+            .distinctUntilChanged()
 
-    override suspend fun loadSession(filter: SessionFilter): List<Photo> {
+    override suspend fun loadSessionIds(filter: SessionFilter): List<Long> {
         if (filter == SessionFilter.Duplicates || filter == SessionFilter.ExactDuplicates) {
             // Every copy except the best one, group by group.
             val groups = if (filter == SessionFilter.Duplicates) duplicates.groups() else exactDuplicates.groups()
             val extras = groups.flatMap { group -> group.photos.filter { it.id != group.bestId } }
-            return extras.filter { it.status == PhotoStatus.UNREVIEWED } + extras.filter { it.status == PhotoStatus.SKIPPED }
+            return (extras.filter { it.status == PhotoStatus.UNREVIEWED } + extras.filter { it.status == PhotoStatus.SKIPPED }).map { it.id }
         }
         return db.withTransaction {
-            libraryDao.photos(SessionQueries.select(filter, PhotoStatus.UNREVIEWED)) +
-                libraryDao.photos(SessionQueries.select(filter, PhotoStatus.SKIPPED))
-        }.map { it.toDomain() }
+            libraryDao.ids(SessionQueries.selectIds(filter, PhotoStatus.UNREVIEWED)) +
+                libraryDao.ids(SessionQueries.selectIds(filter, PhotoStatus.SKIPPED))
+        }
     }
 
     override suspend fun photosByIds(ids: Collection<Long>): List<Photo> {
@@ -156,5 +160,9 @@ class PhotoRepositoryImpl @Inject constructor(
 
     override suspend fun resetReviewed() {
         photoDao.resetReviewed(System.currentTimeMillis())
+    }
+
+    private companion object {
+        const val TRASH_THROTTLE_MS = 500L
     }
 }

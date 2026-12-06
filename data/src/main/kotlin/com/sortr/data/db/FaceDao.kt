@@ -154,6 +154,13 @@ interface FaceDao {
 
     @Query(FACE_REF_COLUMNS + " WHERE ph.$SHOWN_PHOTO AND $IS_UNSORTED_FACE ORDER BY ph.dateTaken DESC, f.id")
     fun observeUnsorted(): Flow<List<FaceRefRow>>
+
+    /** Faces the People screens show, the ones seen first first: people's best faces, then the rest. */
+    @Query(
+        FACE_REF_COLUMNS + " WHERE ph.$SHOWN_PHOTO " +
+            "ORDER BY f.personId IS NULL, f.quality DESC, ph.dateTaken DESC, f.id LIMIT :limit",
+    )
+    suspend fun facesToPrepare(limit: Int): List<FaceRefRow>
 }
 
 data class CentroidRow(
