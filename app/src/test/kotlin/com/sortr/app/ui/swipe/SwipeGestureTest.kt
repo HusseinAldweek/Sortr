@@ -103,4 +103,29 @@ class SwipeGestureTest {
         assertEquals(SwipeAction.DELETE, SwipeChoice.DELETE.action)
         assertEquals("Pictures/My GF/", GF_ALBUM)
     }
+
+    @Test
+    fun `rapid mode commits a short flick in its direction`() {
+        val all = SwipeDirection.entries.toSet()
+        assertEquals(SwipeDirection.RIGHT, resolveRapidSwipe(dx = 50f, dy = 10f, minDistance = 40f, enabled = all))
+        assertEquals(SwipeDirection.LEFT, resolveRapidSwipe(dx = -41f, dy = 5f, minDistance = 40f, enabled = all))
+        assertEquals(SwipeDirection.UP, resolveRapidSwipe(dx = 3f, dy = -45f, minDistance = 40f, enabled = all))
+        assertEquals(SwipeDirection.DOWN, resolveRapidSwipe(dx = -12f, dy = 60f, minDistance = 40f, enabled = all))
+    }
+
+    @Test
+    fun `rapid mode ignores tiny moves and disabled directions`() {
+        val all = SwipeDirection.entries.toSet()
+        assertNull(resolveRapidSwipe(dx = 30f, dy = 25f, minDistance = 40f, enabled = all))
+        assertNull(resolveRapidSwipe(dx = 0f, dy = 0f, minDistance = 40f, enabled = all))
+        assertNull(resolveRapidSwipe(dx = 80f, dy = 0f, minDistance = 40f, enabled = setOf(SwipeDirection.LEFT)))
+        assertNull(resolveRapidSwipe(dx = 80f, dy = 0f, minDistance = 0f, enabled = all))
+    }
+
+    @Test
+    fun `rapid progress fills up over the flick distance`() {
+        assertEquals(0f, rapidProgress(0f, 0f, 40f), 0.001f)
+        assertEquals(0.5f, rapidProgress(-20f, 5f, 40f), 0.001f)
+        assertEquals(1f, rapidProgress(0f, 120f, 40f), 0.001f)
+    }
 }

@@ -1,6 +1,9 @@
 package com.sortr.app.ui.swipe
 
 import android.view.HapticFeedbackConstants
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.tween
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -16,6 +19,8 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.DriveFileMove
 import androidx.compose.material.icons.automirrored.rounded.Undo
+import androidx.compose.material.icons.outlined.Bolt
+import androidx.compose.material.icons.rounded.Bolt
 import androidx.compose.material.icons.rounded.Check
 import androidx.compose.material.icons.rounded.CheckCircle
 import androidx.compose.material.icons.rounded.Favorite
@@ -39,6 +44,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
@@ -46,6 +52,8 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalLayoutDirection
@@ -55,6 +63,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.LayoutDirection
@@ -96,6 +105,7 @@ fun SwipeScreen(
     val personName by viewModel.personName.collectAsStateWithLifecycle()
     val mode by viewModel.mode.collectAsStateWithLifecycle()
     val gfAvailable by viewModel.gfAvailable.collectAsStateWithLifecycle()
+    val rapid by viewModel.rapid.collectAsStateWithLifecycle()
     val albums by viewModel.albums.collectAsStateWithLifecycle()
     val pendingCount by pendingMoves.count.collectAsStateWithLifecycle()
     val movingPending by pendingMoves.moving.collectAsStateWithLifecycle()
@@ -135,7 +145,16 @@ fun SwipeScreen(
                 state = ready,
                 mode = mode,
                 gfAvailable = gfAvailable,
+                rapid = rapid,
                 onToggleMode = viewModel::toggleMode,
+                onToggleRapid = {
+                    viewModel.toggleRapid()
+                    val text = if (rapid) R.string.swipe_rapid_off else R.string.swipe_rapid_on
+                    scope.launch {
+                        snackbarHostState.currentSnackbarData?.dismiss()
+                        snackbarHostState.showSnackbar(context.getString(text))
+                    }
+                },
                 onBack = onBack,
                 onUndo = viewModel::onUndo,
             )
@@ -170,6 +189,7 @@ fun SwipeScreen(
                         current = current,
                         state = ready,
                         mode = mode,
+                        rapid = rapid,
                         albums = albums,
                         canCommit = { choice -> viewModel.canCommit(current, choice) },
                         onBlocked = {
@@ -219,7 +239,9 @@ private fun SwipeTopBar(
     state: SwipeUiState.Ready?,
     mode: SwipeMode,
     gfAvailable: Boolean,
+    rapid: Boolean,
     onToggleMode: () -> Unit,
+    onToggleRapid: () -> Unit,
     onBack: () -> Unit,
     onUndo: () -> Unit,
 ) {
@@ -240,6 +262,13 @@ private fun SwipeTopBar(
         },
         navigationIcon = { BackButton(onBack) },
         actions = {
+            IconButton(onClick = onToggleRapid) {
+                Icon(
+                    if (rapid) Icons.Rounded.Bolt else Icons.Outlined.Bolt,
+                    contentDescription = stringResource(if (rapid) R.string.swipe_rapid_turn_off else R.string.swipe_rapid_turn_on),
+                    tint = if (rapid) SwipeColors.Rapid else MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
             if (gfAvailable) {
                 val gf = mode == SwipeMode.GF
                 IconButton(onClick = onToggleMode) {
@@ -265,6 +294,7 @@ private fun SwipeContent(
     current: Photo,
     state: SwipeUiState.Ready,
     mode: SwipeMode,
+    rapid: Boolean,
     albums: List<Album>,
     canCommit: (SwipeChoice) -> Boolean,
     onBlocked: (SwipeChoice) -> Unit,
@@ -278,18 +308,21 @@ private fun SwipeContent(
     // GF mode's down swipe asks where the photo goes before it leaves.
     var choosingAlbum by remember(current.id) { mutableStateOf(false) }
     var namingAlbum by remember(current.id) { mutableStateOf(false) }
+    // Rapid mode: a quick flash of what the last flick did, since the card doesn't fly off.
+    var flash by remember { mutableStateOf<RapidFlash?>(null) }
 
     val commitWithHaptics: (Photo, SwipeChoice, String?) -> Unit = { photo, choice, target ->
         view.performHapticFeedback(
             if (choice.action == SwipeAction.DELETE) HapticFeedbackConstants.REJECT else HapticFeedbackConstants.CONFIRM,
         )
+        if (rapid) flash = RapidFlash(choice, (flash?.id ?: 0) + 1)
         onCommit(photo, choice, target)
     }
     val sendTo: (String) -> Unit = { target ->
         choosingAlbum = false
         namingAlbum = false
         scope.launch {
-            if (cardState.flyOut(SwipeDirection.DOWN, cardSize)) commitWithHaptics(current, SwipeChoice.WHERE_TO, target)
+            if (cardState.leave(SwipeDirection.DOWN, cardSize, rapid)) commitWithHaptics(current, SwipeChoice.WHERE_TO, target)
         }
     }
     // "Where to…" never flies straight off: it settles back and opens the album list.
@@ -310,12 +343,18 @@ private fun SwipeContent(
                 cardState = cardState,
                 cardSize = cardSize,
                 mode = mode,
+                rapid = rapid,
                 canCommit = canCommitNow,
                 onBlocked = blocked,
                 onCommit = { photo, choice -> commitWithHaptics(photo, choice, null) },
                 onOpen = onOpen,
                 modifier = Modifier.fillMaxSize(),
             )
+            if (rapid) {
+                flash?.let { shown ->
+                    key(shown.id) { RapidFlashBadge(shown.choice, Modifier.align(Alignment.TopCenter).padding(top = 16.dp)) }
+                }
+            }
         }
         SwipeButtons(
             mode = mode,
@@ -325,7 +364,7 @@ private fun SwipeContent(
                     cardSize == IntSize.Zero -> Unit
                     !canCommitNow(choice) -> blocked(choice)
                     else -> scope.launch {
-                        if (cardState.flyOut(direction, cardSize)) commitWithHaptics(current, choice, null)
+                        if (cardState.leave(direction, cardSize, rapid)) commitWithHaptics(current, choice, null)
                     }
                 }
             },
@@ -350,6 +389,27 @@ private fun SwipeContent(
                 choosingAlbum = false
             },
         )
+    }
+}
+
+/** The last rapid-mode decision; [id] restarts the flash for repeated choices. */
+private data class RapidFlash(val choice: SwipeChoice, val id: Int)
+
+/** "Keep" in its colour, fading out quickly. It never blocks the next flick. */
+@Composable
+private fun RapidFlashBadge(choice: SwipeChoice, modifier: Modifier = Modifier) {
+    val alpha = remember { Animatable(1f) }
+    LaunchedEffect(Unit) { alpha.animateTo(0f, tween(durationMillis = 350, delayMillis = 200)) }
+    Row(
+        verticalAlignment = Alignment.CenterVertically,
+        modifier = modifier
+            .graphicsLayer { this.alpha = alpha.value }
+            .background(choice.color, CircleShape)
+            .padding(horizontal = 14.dp, vertical = 7.dp),
+    ) {
+        Icon(choice.icon, contentDescription = null, tint = Color.White, modifier = Modifier.size(18.dp))
+        Spacer(Modifier.width(6.dp))
+        Text(stringResource(choice.labelRes), color = Color.White, style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.SemiBold)
     }
 }
 

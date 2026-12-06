@@ -30,6 +30,26 @@ internal fun dragProgress(dx: Float, dy: Float, width: Float, height: Float): Fl
     return progress.coerceIn(0f, 1f)
 }
 
+/** How far the finger moves along the dominant axis, in pixels. */
+private fun axisDistance(dx: Float, dy: Float): Float = if (abs(dx) >= abs(dy)) abs(dx) else abs(dy)
+
+/**
+ * Rapid mode: the card doesn't move, and a short flick of at least [minDistance] pixels in any
+ * direction commits on release. Null means nothing happens.
+ */
+internal fun resolveRapidSwipe(dx: Float, dy: Float, minDistance: Float, enabled: Set<SwipeDirection>): SwipeDirection? {
+    if (minDistance <= 0f) return null
+    val direction = dragDirection(dx, dy) ?: return null
+    if (direction !in enabled) return null
+    return direction.takeIf { axisDistance(dx, dy) >= minDistance }
+}
+
+/** Rapid mode's overlay: 0 at rest, 1 once the flick is long enough to commit. */
+internal fun rapidProgress(dx: Float, dy: Float, minDistance: Float): Float {
+    if (minDistance <= 0f || dragDirection(dx, dy) == null) return 0f
+    return (axisDistance(dx, dy) / minDistance).coerceIn(0f, 1f)
+}
+
 /**
  * The direction a released drag commits to, or null if the card should spring back.
  * Velocities are in pixels per second, positive right and down.

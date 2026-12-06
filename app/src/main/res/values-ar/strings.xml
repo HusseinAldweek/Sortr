@@ -1117,4 +1117,12 @@
     <string name="settings_gf_footer">الصور التي ترسلها إلى My GF أو إلى ألبوم آخر تُنقل معًا بتأكيد واحد من Android عند انتهائك أو عند الضغط على «انقلها الآن». اضغط على الإصدار ٧ مرات لإخفاء هذا من جديد.</string>
     <string name="gf_unlocked">أصبح وضع حبيبتي في الإعدادات</string>
     <string name="gf_hidden">أُخفي وضع حبيبتي</string>
+
+    <!-- Rapid mode -->
+    <string name="settings_rapid_mode">الوضع السريع</string>
+    <string name="settings_rapid_mode_body">بدون حركة البطاقة: سحبة قصيرة تفرز، وتظهر الصورة التالية فورًا.</string>
+    <string name="swipe_rapid_turn_on">تشغيل الوضع السريع</string>
+    <string name="swipe_rapid_turn_off">إيقاف الوضع السريع</string>
+    <string name="swipe_rapid_on">الوضع السريع يعمل: اسحب سحبة قصيرة للفرز</string>
+    <string name="swipe_rapid_off">تم إيقاف الوضع السريع</string>
 </resources>

@@ -118,6 +118,12 @@ class AppSettingsImpl @Inject constructor(
         store.edit { it[GF_ACTIVE] = value }
     }
 
+    override val rapidMode: Flow<Boolean> = preferences.map { it[RAPID_MODE] ?: false }.distinctUntilChanged()
+
+    override suspend fun setRapidMode(value: Boolean) {
+        store.edit { it[RAPID_MODE] = value }
+    }
+
     override val goalReminderMinutes: Flow<Int?> =
         preferences.map { prefs -> prefs[GOAL_REMINDER_MINUTES]?.takeIf { it in 0 until 24 * 60 } }.distinctUntilChanged()
 
@@ -140,5 +146,6 @@ class AppSettingsImpl @Inject constructor(
         val GF_UNLOCKED = booleanPreferencesKey("gf_mode_unlocked")
         val GF_ENABLED = booleanPreferencesKey("gf_mode_enabled")
         val GF_ACTIVE = booleanPreferencesKey("gf_mode_active")
+        val RAPID_MODE = booleanPreferencesKey("rapid_mode")
     }
 }

@@ -15,6 +15,11 @@ cloud services.
 
 A hidden **GF mode** swaps these for a second set; see [GF mode](#gf-mode).
 
+**Rapid mode** (the lightning button while sorting, or Settings → Sorting) drops the card
+animation: the card stays still, a short flick of about a fingertip's width sorts it, the next
+photo appears at once, and a small coloured badge flashes what you chose. The buttons and Undo
+work the same, and the next five photos are loaded ahead so nothing waits.
+
 ## Status
 
 | Phase | Contents | State |
@@ -24,6 +29,7 @@ A hidden **GF mode** swaps these for a second set; see [GF mode](#gf-mode).
 | 3 | Offline face grouping, People grid, person sessions | Done |
 | 4 | Videos, similar and blurry photos, sessions by year/month/album/app/size, albums (merge, rename, move), custom sessions, stats, new look | Done |
 | 5 | Apple-style look everywhere, faster face pictures, big-gallery tuning, swipe-down viewer, restore to original album, Arabic-ready layout | Done |
+| Final plan 1 | Rapid mode (no card animation, flick to sort) | Done |
 | Extras 3 | Browse before sorting (every category opens its photos first), tap a photo to open it everywhere, hidden GF mode | Done |
 | Extras 2 | Screenshots page and tidy-up, On this day, daily goal with streak and reminder, home screen widget, Arabic translation, exact duplicates (photos and videos), Recently sorted with Undo, save/restore sorting progress, share into the vault, smart categories, text search | Done |
 | Extras | WhatsApp's hidden media and a WhatsApp page, cleaner Home, hold and drag to select, Share everywhere, organize by year, moves that copy when Android refuses, View/Delete/Share/Move for faces and people, "Try again" for unsorted faces, photo checks on several cores, purple icon again | Done |

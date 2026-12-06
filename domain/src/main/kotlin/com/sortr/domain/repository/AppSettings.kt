@@ -59,6 +59,11 @@ interface AppSettings {
 
     suspend fun setGfModeActive(value: Boolean)
 
+    /** Rapid mode: swipes skip the card animation, so the next photo appears at once. */
+    val rapidMode: Flow<Boolean>
+
+    suspend fun setRapidMode(value: Boolean)
+
     /** Minutes after midnight for the daily goal reminder; null when it's off. */
     val goalReminderMinutes: Flow<Int?>
 

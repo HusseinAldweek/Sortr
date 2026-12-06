@@ -850,4 +850,12 @@
     <string name="settings_gf_footer">Photos you send to My GF or another album move together, with one confirmation from Android, when you finish or tap Move now. Tap the version 7 times to hide this again.</string>
     <string name="gf_unlocked">GF mode is now in Settings</string>
     <string name="gf_hidden">GF mode hidden</string>
+
+    <!-- Rapid mode -->
+    <string name="settings_rapid_mode">Rapid mode</string>
+    <string name="settings_rapid_mode_body">No card animation: a short flick sorts, and the next photo appears at once.</string>
+    <string name="swipe_rapid_turn_on">Turn on rapid mode</string>
+    <string name="swipe_rapid_turn_off">Turn off rapid mode</string>
+    <string name="swipe_rapid_on">Rapid mode on: flick to sort</string>
+    <string name="swipe_rapid_off">Rapid mode off</string>
 </resources>

@@ -104,6 +104,13 @@ class SwipeViewModel @Inject constructor(
         viewModelScope.launch { settings.setGfModeActive(mode.value != SwipeMode.GF) }
     }
 
+    /** Rapid mode: no card animation, the next photo appears at once. */
+    val rapid: StateFlow<Boolean> = settings.rapidMode.stateIn(viewModelScope, SharingStarted.Eagerly, false)
+
+    fun toggleRapid() {
+        viewModelScope.launch { settings.setRapidMode(!rapid.value) }
+    }
+
     /** Swiping up needs a vault PIN first. */
     val vaultReady: StateFlow<Boolean> =
         vaultAuth.isSetUp.stateIn(viewModelScope, SharingStarted.Eagerly, false)
@@ -235,6 +242,7 @@ class SwipeViewModel @Inject constructor(
 
     private companion object {
         const val TAG = "SwipeViewModel"
-        const val PRELOAD_COUNT = 3
+        // Enough that rapid mode never waits for a photo to load.
+        const val PRELOAD_COUNT = 5
     }
 }

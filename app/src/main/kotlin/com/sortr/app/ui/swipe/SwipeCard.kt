@@ -82,6 +82,9 @@ import kotlin.math.max
 private val CardShape = RoundedCornerShape(24.dp)
 private val CardBackground = Color(0xFF111111)
 private val FlingVelocity = 1200.dp // per second
+
+/** Rapid mode: a flick this long sorts the photo. */
+private val RapidFlickDistance = 40.dp
 private const val MAX_ROTATION_DEGREES = 12f
 
 /** Position of the top card. One instance per card, so a new card always starts centred. */
@@ -122,6 +125,22 @@ internal class SwipeCardState {
         offset.animateTo(target, tween(durationMillis = 220, easing = FastOutLinearInEasing))
         return true
     }
+
+    /** Rapid mode: the card leaves at once, with no animation. Returns false if it was already leaving. */
+    fun leaveNow(): Boolean {
+        if (isCommitting) return false
+        isCommitting = true
+        return true
+    }
+
+    /** Rapid mode: back to rest at once, with no spring. */
+    suspend fun reset() {
+        if (!isCommitting) offset.snapTo(Offset.Zero)
+    }
+
+    /** Takes the card off in [direction]: animated normally, instantly in rapid mode. */
+    suspend fun leave(direction: SwipeDirection, cardSize: IntSize, rapid: Boolean): Boolean =
+        if (rapid) leaveNow() else flyOut(direction, cardSize)
 }
 
 /**
@@ -135,6 +154,7 @@ internal fun SwipeStack(
     cardState: SwipeCardState,
     cardSize: IntSize,
     mode: SwipeMode,
+    rapid: Boolean,
     canCommit: (SwipeChoice) -> Boolean,
     onBlocked: (SwipeChoice) -> Unit,
     onCommit: (Photo, SwipeChoice) -> Unit,
@@ -147,6 +167,8 @@ internal fun SwipeStack(
         val loader = SingletonImageLoader.get(context)
         upcoming.forEach { loader.enqueue(cardImageRequest(context, it, cardSize)) }
     }
+    // Rapid mode has no card movement, so the next card waits at full size, ready to show.
+    val restingScale = if (rapid) 1f else 0.92f
 
     Box(modifier) {
         if (cardSize == IntSize.Zero) return@Box
@@ -156,13 +178,14 @@ internal fun SwipeStack(
                 PhotoCardContent(
                     photo = next,
                     cardSize = cardSize,
+                    instant = rapid,
                     modifier = Modifier.graphicsLayer {
                         val o = cardState.offset.value
                         val progress = max(
                             abs(o.x) / (cardSize.width * HORIZONTAL_COMMIT_FRACTION),
                             abs(o.y) / (cardSize.height * VERTICAL_COMMIT_FRACTION),
                         ).coerceIn(0f, 1f)
-                        val scale = 0.92f + 0.08f * progress
+                        val scale = restingScale + (1f - restingScale) * progress
                         scaleX = scale
                         scaleY = scale
                     },
@@ -175,6 +198,7 @@ internal fun SwipeStack(
                 state = cardState,
                 cardSize = cardSize,
                 mode = mode,
+                rapid = rapid,
                 canCommit = canCommit,
                 onBlocked = onBlocked,
                 onCommit = onCommit,
@@ -191,6 +215,7 @@ private fun SwipeCard(
     state: SwipeCardState,
     cardSize: IntSize,
     mode: SwipeMode,
+    rapid: Boolean,
     canCommit: (SwipeChoice) -> Boolean,
     onBlocked: (SwipeChoice) -> Unit,
     onCommit: (Photo, SwipeChoice) -> Unit,
@@ -198,27 +223,40 @@ private fun SwipeCard(
     modifier: Modifier = Modifier,
 ) {
     val scope = rememberCoroutineScope()
-    val flingVelocity = with(LocalDensity.current) { FlingVelocity.toPx() }
+    val density = LocalDensity.current
+    val flingVelocity = with(density) { FlingVelocity.toPx() }
+    val rapidDistance = with(density) { RapidFlickDistance.toPx() }
     val currentOnCommit by rememberUpdatedState(onCommit)
     val currentCanCommit by rememberUpdatedState(canCommit)
     val currentOnBlocked by rememberUpdatedState(onBlocked)
     val currentMode by rememberUpdatedState(mode)
+    val currentRapid by rememberUpdatedState(rapid)
     val directions = SwipeDirection.entries.toSet()
     val width = cardSize.width.toFloat()
     val height = cardSize.height.toFloat()
 
     val offset = state.offset.value
     val direction = dragDirection(offset.x, offset.y)
-    val progress = if (direction != null) dragProgress(offset.x, offset.y, width, height) else 0f
+    val progress = when {
+        direction == null -> 0f
+        rapid -> rapidProgress(offset.x, offset.y, rapidDistance)
+        else -> dragProgress(offset.x, offset.y, width, height)
+    }
 
+    val backToRest: () -> Unit = { scope.launch { if (currentRapid) state.reset() else state.settle() } }
     val commit: (SwipeDirection) -> Unit = { swiped ->
         val choice = currentMode.choiceFor(swiped)
         if (currentCanCommit(choice)) {
-            scope.launch {
-                if (state.flyOut(swiped, cardSize)) currentOnCommit(photo, choice)
+            if (currentRapid) {
+                // No animation to wait for: sorted the moment the finger lifts.
+                if (state.leaveNow()) currentOnCommit(photo, choice)
+            } else {
+                scope.launch {
+                    if (state.flyOut(swiped, cardSize)) currentOnCommit(photo, choice)
+                }
             }
         } else {
-            scope.launch { state.settle() }
+            backToRest()
             currentOnBlocked(choice)
         }
     }
@@ -261,14 +299,19 @@ private fun SwipeCard(
                             if (!change.pressed) break
                         }
                     } catch (e: CancellationException) {
-                        scope.launch { state.settle() }
+                        backToRest()
                         throw e
                     }
                     // No drag means a tap, which the card's click handler takes care of.
                     if (!dragging) return@awaitEachGesture
 
-                    val velocity = tracker.calculateVelocity()
                     val end = origin + moved
+                    if (currentRapid) {
+                        val swiped = resolveRapidSwipe(end.x, end.y, rapidDistance, directions)
+                        if (swiped != null) commit(swiped) else backToRest()
+                        return@awaitEachGesture
+                    }
+                    val velocity = tracker.calculateVelocity()
                     val swiped = resolveSwipe(
                         dx = end.x,
                         dy = end.y,
@@ -283,13 +326,16 @@ private fun SwipeCard(
                 }
             }
             .graphicsLayer {
-                translationX = offset.x
-                translationY = offset.y
-                rotationZ = if (width > 0f) offset.x / width * MAX_ROTATION_DEGREES else 0f
+                // Rapid mode: the card stays put; only the colour hint shows the direction.
+                if (!rapid) {
+                    translationX = offset.x
+                    translationY = offset.y
+                    rotationZ = if (width > 0f) offset.x / width * MAX_ROTATION_DEGREES else 0f
+                }
             }
             .semantics { customActions = accessibilityActions },
     ) {
-        PhotoCardContent(photo = photo, cardSize = cardSize, onClick = onOpen)
+        PhotoCardContent(photo = photo, cardSize = cardSize, instant = rapid, onClick = onOpen)
         if (direction != null && progress > 0f) {
             SwipeOverlay(mode.choiceFor(direction), progress)
         }
@@ -335,10 +381,11 @@ internal fun PhotoCardContent(
     photo: Photo,
     cardSize: IntSize,
     modifier: Modifier = Modifier,
+    instant: Boolean = false,
     onClick: (() -> Unit)? = null,
 ) {
     val context = LocalPlatformContext.current
-    val request = remember(photo.id, cardSize) { cardImageRequest(context, photo, cardSize) }
+    val request = remember(photo.id, cardSize, instant) { cardImageRequest(context, photo, cardSize, crossfade = !instant) }
     var loadState by remember(photo.id) { mutableStateOf<AsyncImagePainter.State>(AsyncImagePainter.State.Empty) }
     val clickModifier = if (onClick != null) {
         Modifier.clickable(onClickLabel = stringResource(R.string.swipe_open_full_screen), onClick = onClick)

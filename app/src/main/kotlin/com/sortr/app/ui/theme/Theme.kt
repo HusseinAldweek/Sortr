@@ -209,4 +209,7 @@ object SwipeColors {
     val Gf = Color(0xFFFF2D55)
     val General = Color(0xFF007AFF)
     val WhereTo = Color(0xFFAF52DE)
+
+    /** Rapid mode's lightning button. */
+    val Rapid = Color(0xFFFF9500)
 }

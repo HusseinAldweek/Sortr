@@ -77,6 +77,7 @@ fun SettingsScreen(
     onOpenVault: () -> Unit,
     viewModel: SettingsViewModel = hiltViewModel(),
     gfViewModel: GfModeViewModel = hiltViewModel(),
+    rapidViewModel: RapidModeViewModel = hiltViewModel(),
 ) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
@@ -197,6 +198,7 @@ fun SettingsScreen(
                 header = stringResource(R.string.settings_section_sorting),
                 footer = stringResource(R.string.settings_reset_reviewed_body),
             ) {
+                row { RapidModeRow(rapidViewModel) }
                 row {
                     ListRow(
                         title = stringResource(R.string.settings_reset_reviewed),
