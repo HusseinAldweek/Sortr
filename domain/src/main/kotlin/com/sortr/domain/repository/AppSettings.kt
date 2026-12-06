@@ -59,6 +59,16 @@ interface AppSettings {
 
     suspend fun setGfModeActive(value: Boolean)
 
+    /** The user's own swipe setups, in the order they were made. */
+    val swipeSetups: Flow<List<com.sortr.domain.model.SwipeSetup>>
+
+    suspend fun setSwipeSetups(value: List<com.sortr.domain.model.SwipeSetup>)
+
+    /** The setup sessions use (a [com.sortr.domain.model.SwipeSetup.id]); null for Normal. */
+    val activeSwipeSetup: Flow<Long?>
+
+    suspend fun setActiveSwipeSetup(value: Long?)
+
     /** Rapid mode: swipes skip the card animation, so the next photo appears at once. */
     val rapidMode: Flow<Boolean>
 

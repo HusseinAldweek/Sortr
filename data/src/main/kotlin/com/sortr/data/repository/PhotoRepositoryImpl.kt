@@ -28,6 +28,7 @@ class PhotoRepositoryImpl @Inject constructor(
     private val db: SortrDatabase,
     private val duplicates: DuplicateIndex,
     private val exactDuplicates: ExactDuplicateIndex,
+    private val quickClean: QuickCleanFinder,
 ) : PhotoRepository {
 
     private val photoDao = db.photoDao()
@@ -44,6 +45,7 @@ class PhotoRepositoryImpl @Inject constructor(
             .distinctUntilChanged()
 
     override suspend fun loadSessionIds(filter: SessionFilter): List<Long> {
+        if (filter == SessionFilter.QuickClean) return quickClean.candidates().map { it.photoId }
         if (filter == SessionFilter.Duplicates || filter == SessionFilter.ExactDuplicates) {
             // Every copy except the best one, group by group.
             val groups = if (filter == SessionFilter.Duplicates) duplicates.groups() else exactDuplicates.groups()

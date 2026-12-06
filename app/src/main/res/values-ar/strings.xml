@@ -1266,4 +1266,53 @@
         <item quantity="many">أُزيل %1$s مجلدًا فارغًا</item>
         <item quantity="other">أُزيل %1$s مجلد فارغ</item>
     </plurals>
+
+    <!-- Quick clean -->
+    <string name="quick_clean_title">تنظيف سريع</string>
+    <plurals name="quick_clean_body">
+        <item quantity="zero">لا صور تستحق الحذف</item>
+        <item quantity="one">صورة واحدة تستحق الحذف · نحو %2$s</item>
+        <item quantity="two">صورتان تستحقان الحذف · نحو %2$s</item>
+        <item quantity="few">%1$s صور تستحق الحذف · نحو %2$s</item>
+        <item quantity="many">%1$s صورة تستحق الحذف · نحو %2$s</item>
+        <item quantity="other">%1$s صورة تستحق الحذف · نحو %2$s</item>
+    </plurals>
+    <string name="clean_reason_copy">نسخة مطابقة</string>
+    <string name="clean_reason_blurry">ضبابية</string>
+    <string name="clean_reason_screenshot">لقطة شاشة قديمة</string>
+    <string name="clean_reason_video">فيديو بحجم %1$s</string>
+    <string name="clean_reason_similar">لقطة مشابهة</string>
+    <string name="clean_reason_whatsapp">وسائط واتساب قديمة</string>
+
+    <!-- Swipe setups -->
+    <string name="choice_favorite">مفضلة</string>
+    <string name="choice_move">نقل إلى ألبوم</string>
+    <string name="swipe_setup_switch">اختر ما تفعله السحبات</string>
+    <string name="swipe_setup_normal">عادي</string>
+    <string name="swipe_setup_edit">تعديل إعدادات السحب…</string>
+    <string name="setups_title">إعدادات السحب</string>
+    <string name="setups_row_body">اختر ما تفعله كل سحبة، مثل إرسال الصور مباشرة إلى ألبوم</string>
+    <string name="setups_intro">أنشئ مجموعة سحبات خاصة بك، ثم اخترها من زر المنزلقات أثناء الفرز. الصور المرسلة إلى الألبومات تُنقل معًا بتأكيد واحد.</string>
+    <string name="setups_max">يمكنك إنشاء %d إعدادات كحد أقصى.</string>
+    <string name="setups_new">إعداد جديد</string>
+    <string name="setups_edit">تعديل الإعداد</string>
+    <string name="setups_swipe_right">السحب لليمين</string>
+    <string name="setups_swipe_left">السحب لليسار</string>
+    <string name="setups_swipe_up">السحب للأعلى</string>
+    <string name="setups_swipe_down">السحب للأسفل</string>
+    <string name="setups_action_keep_body">إبقاؤها في مكانها</string>
+    <string name="setups_action_trash_body">إرسالها إلى سلة Sortr</string>
+    <string name="setups_action_vault_body">قفلها في الخزنة الخاصة</string>
+    <string name="setups_action_skip_body">القرار لاحقًا</string>
+    <string name="setups_action_favorite_body">إبقاؤها ووضع علامة مفضلة عليها</string>
+    <string name="setups_action_move_body">إبقاؤها ونقلها إلى ألبوم واحد</string>
+    <string name="setups_action_ask_body">إبقاؤها واختيار ألبوم في كل مرة</string>
+    <string name="setups_name">الاسم</string>
+    <string name="setups_name_hint">إيصالات، رحلة، عائلة…</string>
+    <string name="setups_album">الألبوم</string>
+    <string name="setups_choose_album">اختر ألبومًا</string>
+    <string name="setups_delete">حذف الإعداد</string>
+    <string name="setups_delete_title">حذف «%s»؟</string>
+    <string name="setups_delete_body">لن تُمس صورك وألبوماتك. تختفي مجموعة السحبات هذه فقط.</string>
+    <string name="setups_color">اللون %d</string>
 </resources>

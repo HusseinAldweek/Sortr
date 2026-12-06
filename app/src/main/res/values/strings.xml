@@ -959,4 +959,49 @@
         <item quantity="one">Removed %1$s empty folder</item>
         <item quantity="other">Removed %1$s empty folders</item>
     </plurals>
+
+    <!-- Quick clean -->
+    <string name="quick_clean_title">Quick clean</string>
+    <plurals name="quick_clean_body">
+        <item quantity="one">%1$s photo worth deleting · about %2$s</item>
+        <item quantity="other">%1$s photos worth deleting · about %2$s</item>
+    </plurals>
+    <string name="clean_reason_copy">Exact copy</string>
+    <string name="clean_reason_blurry">Blurry</string>
+    <string name="clean_reason_screenshot">Old screenshot</string>
+    <string name="clean_reason_video">%1$s video</string>
+    <string name="clean_reason_similar">Similar shot</string>
+    <string name="clean_reason_whatsapp">Old WhatsApp media</string>
+
+    <!-- Swipe setups -->
+    <string name="choice_favorite">Favorite</string>
+    <string name="choice_move">Move to album</string>
+    <string name="swipe_setup_switch">Choose what swipes do</string>
+    <string name="swipe_setup_normal">Normal</string>
+    <string name="swipe_setup_edit">Edit swipe setups…</string>
+    <string name="setups_title">Swipe setups</string>
+    <string name="setups_row_body">Choose what each swipe does, like sending photos straight into an album</string>
+    <string name="setups_intro">Make your own set of swipes, then pick it with the sliders button while sorting. Photos sent to albums move together, with one confirmation.</string>
+    <string name="setups_max">You can have up to %d setups.</string>
+    <string name="setups_new">New setup</string>
+    <string name="setups_edit">Edit setup</string>
+    <string name="setups_swipe_right">Swipe right</string>
+    <string name="setups_swipe_left">Swipe left</string>
+    <string name="setups_swipe_up">Swipe up</string>
+    <string name="setups_swipe_down">Swipe down</string>
+    <string name="setups_action_keep_body">Keep it where it is</string>
+    <string name="setups_action_trash_body">Send it to Sortr\'s Trash</string>
+    <string name="setups_action_vault_body">Lock it in the private vault</string>
+    <string name="setups_action_skip_body">Decide later</string>
+    <string name="setups_action_favorite_body">Keep it and mark it as a favorite</string>
+    <string name="setups_action_move_body">Keep it and move it into one album</string>
+    <string name="setups_action_ask_body">Keep it and pick an album each time</string>
+    <string name="setups_name">Name</string>
+    <string name="setups_name_hint">Receipts, Trip, Family…</string>
+    <string name="setups_album">Album</string>
+    <string name="setups_choose_album">Choose album</string>
+    <string name="setups_delete">Delete setup</string>
+    <string name="setups_delete_title">Delete “%s”?</string>
+    <string name="setups_delete_body">Your photos and albums aren\'t touched. Only this set of swipes goes away.</string>
+    <string name="setups_color">Colour %d</string>
 </resources>

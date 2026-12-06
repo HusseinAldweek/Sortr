@@ -6,6 +6,7 @@ import com.sortr.data.db.toDomain
 import com.sortr.data.media.MediaMover
 import com.sortr.data.util.throttleLatest
 import com.sortr.domain.analysis.BlurMeter
+import com.sortr.domain.analysis.CleanCandidate
 import com.sortr.domain.analysis.SmartCategory
 import com.sortr.domain.analysis.TextSearchQuery
 import com.sortr.domain.model.Album
@@ -41,6 +42,7 @@ class LibraryRepositoryImpl @Inject constructor(
     private val duplicates: DuplicateIndex,
     private val exactDuplicates: ExactDuplicateIndex,
     private val mover: MediaMover,
+    private val quickClean: QuickCleanFinder,
 ) : LibraryRepository {
 
     private val libraryDao = db.libraryDao()
@@ -118,8 +120,12 @@ class LibraryRepositoryImpl @Inject constructor(
 
     override fun observeExactCheckPending(): Flow<Int> = libraryDao.observeUnfingerprinted().distinctUntilChanged()
 
+    override suspend fun quickCleanCandidates(): List<CleanCandidate> = quickClean.candidates()
+
     override suspend fun countToReview(filter: SessionFilter): Int =
-        if (filter == SessionFilter.Duplicates || filter == SessionFilter.ExactDuplicates) {
+        if (filter == SessionFilter.QuickClean) {
+            quickClean.candidates().size
+        } else if (filter == SessionFilter.Duplicates || filter == SessionFilter.ExactDuplicates) {
             val groups = if (filter == SessionFilter.Duplicates) duplicates.groups() else exactDuplicates.groups()
             groups.sumOf { group -> group.photos.count { it.id != group.bestId && it.status in TO_REVIEW } }
         } else {

@@ -56,6 +56,9 @@ interface LibraryRepository {
     /** True when [filter]'s photos come newest first, so a page can group them by year. */
     fun isDateOrdered(filter: SessionFilter): Boolean
 
+    /** Quick clean's photos, best first, each with why it's suggested. */
+    suspend fun quickCleanCandidates(): List<com.sortr.domain.analysis.CleanCandidate>
+
     /** Photos and videos a session with [filter] would show. */
     suspend fun countToReview(filter: SessionFilter): Int
 

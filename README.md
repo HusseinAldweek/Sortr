@@ -13,7 +13,9 @@ cloud services.
 | Up | **Private.** Moves the photo into the encrypted vault. Photos only, not videos. |
 | Down | **Skip.** No decision. It comes back in the next session. |
 
-A hidden **GF mode** swaps these for a second set; see [GF mode](#gf-mode).
+You can make your own sets of swipes (like "right → Receipts album, up → Favorite"); see
+[Swipe setups](#swipe-setups). A hidden **GF mode** swaps these for a second set; see
+[GF mode](#gf-mode).
 
 **Rapid mode** (the lightning button while sorting, or Settings → Sorting) drops the card
 animation: the card stays still, a short flick of about a fingertip's width sorts it, the next
@@ -33,6 +35,7 @@ work the same, and the next five photos are loaded ahead so nothing waits.
 | Final plan 2 | Version numbers, problem reports kept on the phone, weekly automatic progress backup with people's names, vault backup reminder | Done |
 | Final plan 3 | Checklist for testing on the phone (`TESTING.md`), speed with 30,000+ photos | Done |
 | Final plan 4 | Phone's Trash with a Recently deleted page, Favorites, restored photos count as kept, limited access keeps decisions, tidy empty folders, vault stays open while picking a backup file | Done |
+| Final plan 5 | Quick clean (the photos most worth deleting, from everywhere, best first), your own swipe setups | Done |
 | Extras 3 | Browse before sorting (every category opens its photos first), tap a photo to open it everywhere, hidden GF mode | Done |
 | Extras 2 | Screenshots page and tidy-up, On this day, daily goal with streak and reminder, home screen widget, Arabic translation, exact duplicates (photos and videos), Recently sorted with Undo, save/restore sorting progress, share into the vault, smart categories, text search | Done |
 | Extras | WhatsApp's hidden media and a WhatsApp page, cleaner Home, hold and drag to select, Share everywhere, organize by year, moves that copy when Android refuses, View/Delete/Share/Move for faces and people, "Try again" for unsorted faces, photo checks on several cores, purple icon again | Done |
@@ -290,8 +293,8 @@ sort; tapping it opens a session.
 ### GF mode
 
 A hidden second way to sort. **Settings → About**: tap the version row 7 times and a **GF mode**
-section appears (7 more taps hide it again and turn it off). Switch it on, and every sorting
-session gets a heart button in its top bar that swaps the swipes:
+section appears (7 more taps hide it again and turn it off). Switch it on, and the swipe-setup
+button (sliders) in every sorting session's top bar offers **GF**, which swaps the swipes:
 
 | Swipe | GF mode |
 |---|---|
@@ -305,6 +308,27 @@ Android asks before each move, so moves wait instead of interrupting every swipe
 (photos in other apps' folders, like WhatsApp's, are copied and their originals removed after a
 second confirmation, as with any move). Anything still waiting shows on Home. Undo takes a
 photo's move back too. The mode you used last is remembered.
+
+### Quick clean
+
+**Home → Quick clean** starts a session with up to 200 photos most worth deleting, from every
+source at once: extra copies of exact duplicates, the blurriest photos, screenshots older than
+30 days, videos of 20 MB or more, the weaker shots of similar groups, and WhatsApp media older
+than 30 days. They're ordered by space saved times how sure Sortr is (an exact copy is surest),
+and each card shows a small chip saying why it's there. The Home row shows roughly how much
+space they take. Anything you already decided on is left out.
+
+### Swipe setups
+
+**Settings → Swipe setups** lets you make up to 8 of your own sets of swipes. Give each a name
+and a colour, then pick what right, left, up and down do: Keep, Delete, Private, Skip,
+**Favorite** (keep and mark as a favorite in Android), **Move to album** (one album you choose,
+or a new one) or **Where to…** (pick an album each time). A new setup is used straight away. In
+a session, the sliders button in the top bar switches between Normal, your setups and GF mode
+(if it's on); the setup's name shows under the title in its colour, and the buttons under the
+card are labelled with the album names. Moves wait in the "N waiting to move" bar and go
+together with one Android confirmation, like GF mode's. Undo takes back a move or a favorite.
+Setups are kept in the app's settings; deleting one doesn't touch any photo or album.
 
 ### Home screen widget
 

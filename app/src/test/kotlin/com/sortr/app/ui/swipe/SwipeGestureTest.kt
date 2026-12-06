@@ -1,9 +1,14 @@
 package com.sortr.app.ui.swipe
 
+import com.sortr.domain.model.SetupAction
+import com.sortr.domain.model.SetupStep
 import com.sortr.domain.model.SwipeAction
+import com.sortr.domain.model.SwipeSetup
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
 import kotlin.test.assertNull
+import kotlin.test.assertTrue
 
 class SwipeGestureTest {
 
@@ -127,5 +132,31 @@ class SwipeGestureTest {
         assertEquals(0f, rapidProgress(0f, 0f, 40f), 0.001f)
         assertEquals(0.5f, rapidProgress(-20f, 5f, 40f), 0.001f)
         assertEquals(1f, rapidProgress(0f, 120f, 40f), 0.001f)
+    }
+
+    @Test
+    fun `a custom setup sends each direction where it was told`() {
+        val setup = SwipeSetup(
+            id = 1,
+            name = "Receipts",
+            color = 0,
+            right = SetupStep(SetupAction.MOVE, "Pictures/Receipts/"),
+            left = SetupStep(SetupAction.TRASH),
+            up = SetupStep(SetupAction.FAVORITE),
+            down = SetupStep(SetupAction.ASK),
+        )
+        val mode = SwipeMode.from(setup)
+        assertEquals(SwipeChoice.MOVE_RIGHT, mode.choiceFor(SwipeDirection.RIGHT))
+        assertEquals("Pictures/Receipts/", mode.albumFor(SwipeChoice.MOVE_RIGHT))
+        assertEquals(SwipeChoice.DELETE, mode.choiceFor(SwipeDirection.LEFT))
+        assertEquals(SwipeChoice.FAVORITE, mode.choiceFor(SwipeDirection.UP))
+        assertEquals(SwipeChoice.WHERE_TO, mode.choiceFor(SwipeDirection.DOWN))
+        assertEquals(SwipeDirection.DOWN, mode.directionOf(SwipeChoice.WHERE_TO))
+        assertNull(mode.albumFor(SwipeChoice.DELETE))
+        assertEquals(SwipeAction.KEEP, SwipeChoice.MOVE_RIGHT.action)
+        assertEquals(SwipeAction.KEEP, SwipeChoice.FAVORITE.action)
+        assertTrue(mode.moves)
+        assertFalse(SwipeMode.NORMAL.moves)
+        assertEquals(GF_ALBUM, SwipeMode.GF.albumFor(SwipeChoice.GF))
     }
 }

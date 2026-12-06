@@ -29,6 +29,8 @@ import com.sortr.app.ui.permission.MediaAccess
 import com.sortr.app.ui.recent.RecentlySortedScreen
 import com.sortr.app.ui.screenshots.ScreenshotsScreen
 import com.sortr.app.ui.settings.SettingsScreen
+import com.sortr.app.ui.setups.SwipeSetupEditScreen
+import com.sortr.app.ui.setups.SwipeSetupsScreen
 import com.sortr.app.ui.smart.CategoriesScreen
 import com.sortr.app.ui.smart.SearchScreen
 import com.sortr.app.ui.swipe.SwipeScreen
@@ -103,6 +105,13 @@ data object SearchRoute
 /** [startBackup] opens Settings straight into exporting a vault backup. */
 @Serializable
 data class SettingsRoute(val startBackup: Boolean = false)
+
+@Serializable
+data object SwipeSetupsRoute
+
+/** [id] 0 makes a new setup. */
+@Serializable
+data class SwipeSetupEditRoute(val id: Long)
 
 private val PushSpec = tween<IntOffset>(durationMillis = 350, easing = FastOutSlowInEasing)
 
@@ -242,6 +251,7 @@ fun SortrNavHost(
                     navController.navigate(TrashRoute) { popUpTo(HomeRoute) }
                 },
                 onOpenVault = dropUnlessResumed { navController.navigate(VaultRoute) },
+                onEditSetups = dropUnlessResumed { navController.navigate(SwipeSetupsRoute) },
             )
         }
         composable<PeopleRoute> { entry ->
@@ -283,6 +293,19 @@ fun SortrNavHost(
                 startBackup = entry.toRoute<SettingsRoute>().startBackup,
                 onBack = dropUnlessResumed { navController.popBackStack() },
                 onOpenVault = dropUnlessResumed { navController.navigate(VaultRoute) },
+                onOpenSwipeSetups = dropUnlessResumed { navController.navigate(SwipeSetupsRoute) },
+            )
+        }
+        composable<SwipeSetupsRoute> {
+            SwipeSetupsScreen(
+                onBack = dropUnlessResumed { navController.popBackStack() },
+                onEdit = { id -> navController.navigate(SwipeSetupEditRoute(id)) },
+            )
+        }
+        composable<SwipeSetupEditRoute> { entry ->
+            SwipeSetupEditScreen(
+                id = entry.toRoute<SwipeSetupEditRoute>().id,
+                onDone = dropUnlessResumed { navController.popBackStack() },
             )
         }
     }

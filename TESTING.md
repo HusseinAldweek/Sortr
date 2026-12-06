@@ -45,6 +45,15 @@ You don't have to do it all at once. Each section stands on its own.
   Do 20 fast flicks, then check Recent: 20 decisions, none missed and none doubled.
 - [ ] **B11** Tap the lightning button again → back to normal cards. Settings → Sorting →
   Rapid mode shows the same on/off state.
+- [ ] **B13** Home → **Quick clean** → each card has a small chip (Exact copy, Blurry, Old
+  screenshot, Big video, Similar shot, Old WhatsApp). Swipe 20 cards, then check the Trash.
+- [ ] **B14** Settings → Sorting → **Swipe setups** → **New setup**. Name "Test A", right →
+  Move to album → New album "Test A", up → Favorite. Save.
+- [ ] **B15** Start sorting → the title shows "Test A" in its colour and the right button is
+  labelled "Test A". Swipe 5 photos right → "5 waiting to move" → **Move now** → one Android
+  dialog → the 5 photos are in album Test A.
+- [ ] **B16** Swipe one photo up (Favorite) → it's a favorite on Home. **Undo** → not a favorite
+  any more. The sliders button → **Normal** → back to Keep/Delete/Private/Skip.
 - [ ] **B12** A **motion photo** (Samsung's "Motion photo" setting) → shows as a normal photo,
   and keeping or deleting it works.
 

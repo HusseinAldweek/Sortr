@@ -76,6 +76,7 @@ fun SettingsScreen(
     startBackup: Boolean,
     onBack: () -> Unit,
     onOpenVault: () -> Unit,
+    onOpenSwipeSetups: () -> Unit,
     viewModel: SettingsViewModel = hiltViewModel(),
     gfViewModel: GfModeViewModel = hiltViewModel(),
     rapidViewModel: RapidModeViewModel = hiltViewModel(),
@@ -211,6 +212,15 @@ fun SettingsScreen(
                 footer = stringResource(R.string.settings_reset_reviewed_body),
             ) {
                 row { RapidModeRow(rapidViewModel) }
+                row {
+                    ListRow(
+                        title = stringResource(R.string.setups_title),
+                        subtitle = stringResource(R.string.setups_row_body),
+                        icon = Icons.Rounded.Tune,
+                        iconColor = palette.purple,
+                        onClick = onOpenSwipeSetups,
+                    )
+                }
                 row {
                     ListRow(
                         title = stringResource(R.string.settings_reset_reviewed),

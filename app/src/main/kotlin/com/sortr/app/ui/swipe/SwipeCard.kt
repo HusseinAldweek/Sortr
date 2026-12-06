@@ -61,6 +61,7 @@ import androidx.compose.ui.semantics.CustomAccessibilityAction
 import androidx.compose.ui.semantics.customActions
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
 import coil3.SingletonImageLoader
@@ -72,6 +73,8 @@ import com.sortr.app.image.cardImageRequest
 import com.sortr.app.ui.common.formatBytes
 import com.sortr.app.ui.common.formatDate
 import com.sortr.app.ui.common.formatDuration
+import com.sortr.domain.analysis.CleanCandidate
+import com.sortr.domain.analysis.CleanReason
 import com.sortr.domain.model.Photo
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.launch
@@ -160,6 +163,8 @@ internal fun SwipeStack(
     onCommit: (Photo, SwipeChoice) -> Unit,
     onOpen: (Photo) -> Unit,
     modifier: Modifier = Modifier,
+    /** Quick clean: why a photo is suggested, shown as a chip on its card. */
+    reasonOf: (Photo) -> CleanCandidate? = { null },
 ) {
     val context = LocalPlatformContext.current
     LaunchedEffect(upcoming.map { it.id }, cardSize) {
@@ -179,6 +184,7 @@ internal fun SwipeStack(
                     photo = next,
                     cardSize = cardSize,
                     instant = rapid,
+                    reason = reasonOf(next),
                     modifier = Modifier.graphicsLayer {
                         val o = cardState.offset.value
                         val progress = max(
@@ -203,6 +209,7 @@ internal fun SwipeStack(
                 onBlocked = onBlocked,
                 onCommit = onCommit,
                 onOpen = { onOpen(current) },
+                reason = reasonOf(current),
                 modifier = Modifier.fillMaxSize(),
             )
         }
@@ -220,6 +227,7 @@ private fun SwipeCard(
     onBlocked: (SwipeChoice) -> Unit,
     onCommit: (Photo, SwipeChoice) -> Unit,
     onOpen: () -> Unit,
+    reason: CleanCandidate?,
     modifier: Modifier = Modifier,
 ) {
     val scope = rememberCoroutineScope()
@@ -261,7 +269,7 @@ private fun SwipeCard(
         }
     }
     val accessibilityActions = ButtonOrder.map { swiped ->
-        CustomAccessibilityAction(stringResource(mode.choiceFor(swiped).labelRes)) {
+        CustomAccessibilityAction(mode.labelOf(mode.choiceFor(swiped))) {
             commit(swiped)
             true
         }
@@ -335,15 +343,16 @@ private fun SwipeCard(
             }
             .semantics { customActions = accessibilityActions },
     ) {
-        PhotoCardContent(photo = photo, cardSize = cardSize, instant = rapid, onClick = onOpen)
+        PhotoCardContent(photo = photo, cardSize = cardSize, instant = rapid, onClick = onOpen, reason = reason)
         if (direction != null && progress > 0f) {
-            SwipeOverlay(mode.choiceFor(direction), progress)
+            val choice = mode.choiceFor(direction)
+            SwipeOverlay(choice, mode.labelOf(choice), progress)
         }
     }
 }
 
 @Composable
-private fun BoxScope.SwipeOverlay(action: SwipeChoice, progress: Float) {
+private fun BoxScope.SwipeOverlay(action: SwipeChoice, label: String, progress: Float) {
     Box(
         Modifier
             .matchParentSize()
@@ -367,7 +376,9 @@ private fun BoxScope.SwipeOverlay(action: SwipeChoice, progress: Float) {
         Icon(action.icon, contentDescription = null, tint = Color.White, modifier = Modifier.size(32.dp))
         Spacer(Modifier.width(8.dp))
         Text(
-            text = stringResource(action.labelRes).uppercase(Locale.getDefault()),
+            text = label.uppercase(Locale.getDefault()),
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
             color = Color.White,
             style = MaterialTheme.typography.headlineMedium,
             fontWeight = FontWeight.Bold,
@@ -383,6 +394,7 @@ internal fun PhotoCardContent(
     modifier: Modifier = Modifier,
     instant: Boolean = false,
     onClick: (() -> Unit)? = null,
+    reason: CleanCandidate? = null,
 ) {
     val context = LocalPlatformContext.current
     val request = remember(photo.id, cardSize, instant) { cardImageRequest(context, photo, cardSize, crossfade = !instant) }
@@ -444,8 +456,31 @@ internal fun PhotoCardContent(
                 else -> Unit
             }
             CardDetails(photo, Modifier.align(Alignment.BottomCenter))
+            if (reason != null) ReasonChip(reason, Modifier.align(Alignment.TopStart).padding(14.dp))
         }
     }
+}
+
+/** Why Quick clean suggests this photo: "Blurry", "Exact copy", "1.2 GB video"… */
+@Composable
+private fun ReasonChip(reason: CleanCandidate, modifier: Modifier = Modifier) {
+    val context = LocalContext.current
+    val text = when (reason.reason) {
+        CleanReason.EXACT_COPY -> stringResource(R.string.clean_reason_copy)
+        CleanReason.BLURRY -> stringResource(R.string.clean_reason_blurry)
+        CleanReason.OLD_SCREENSHOT -> stringResource(R.string.clean_reason_screenshot)
+        CleanReason.BIG_VIDEO -> stringResource(R.string.clean_reason_video, formatBytes(context, reason.sizeBytes))
+        CleanReason.SIMILAR -> stringResource(R.string.clean_reason_similar)
+        CleanReason.OLD_WHATSAPP -> stringResource(R.string.clean_reason_whatsapp)
+    }
+    Text(
+        text = text,
+        color = Color.White,
+        style = MaterialTheme.typography.labelLarge,
+        modifier = modifier
+            .background(Color.Black.copy(alpha = 0.55f), CircleShape)
+            .padding(horizontal = 12.dp, vertical = 6.dp),
+    )
 }
 
 @Composable

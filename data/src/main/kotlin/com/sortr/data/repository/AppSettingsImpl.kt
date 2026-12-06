@@ -10,6 +10,7 @@ import androidx.datastore.preferences.core.longPreferencesKey
 import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.core.stringSetPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
+import com.sortr.domain.model.SwipeSetup
 import com.sortr.domain.faces.FaceClusterer
 import com.sortr.domain.repository.AppSettings
 import dagger.hilt.android.qualifiers.ApplicationContext
@@ -119,6 +120,23 @@ class AppSettingsImpl @Inject constructor(
         store.edit { it[GF_ACTIVE] = value }
     }
 
+    override val swipeSetups: Flow<List<SwipeSetup>> =
+        preferences.map { it[SWIPE_SETUPS] }.distinctUntilChanged().map { SwipeSetup.decode(it) }
+
+    override suspend fun setSwipeSetups(value: List<SwipeSetup>) {
+        store.edit { prefs ->
+            prefs[SWIPE_SETUPS] = SwipeSetup.encode(value.take(SwipeSetup.MAX))
+            // A deleted setup can't stay in use.
+            if (prefs[ACTIVE_SETUP]?.let { id -> value.none { it.id == id } } == true) prefs.remove(ACTIVE_SETUP)
+        }
+    }
+
+    override val activeSwipeSetup: Flow<Long?> = preferences.map { it[ACTIVE_SETUP] }.distinctUntilChanged()
+
+    override suspend fun setActiveSwipeSetup(value: Long?) {
+        store.edit { if (value == null) it.remove(ACTIVE_SETUP) else it[ACTIVE_SETUP] = value }
+    }
+
     override val rapidMode: Flow<Boolean> = preferences.map { it[RAPID_MODE] ?: false }.distinctUntilChanged()
 
     override suspend fun setRapidMode(value: Boolean) {
@@ -166,6 +184,8 @@ class AppSettingsImpl @Inject constructor(
         val GF_ENABLED = booleanPreferencesKey("gf_mode_enabled")
         val GF_ACTIVE = booleanPreferencesKey("gf_mode_active")
         val RAPID_MODE = booleanPreferencesKey("rapid_mode")
+        val SWIPE_SETUPS = stringPreferencesKey("swipe_setups")
+        val ACTIVE_SETUP = longPreferencesKey("active_swipe_setup")
         val AUTO_BACKUP_FOLDER = stringPreferencesKey("auto_backup_folder")
         val LAST_AUTO_BACKUP_AT = longPreferencesKey("last_auto_backup_at")
         val VAULT_REMINDER_DISMISSED_AT = longPreferencesKey("vault_reminder_dismissed_at")

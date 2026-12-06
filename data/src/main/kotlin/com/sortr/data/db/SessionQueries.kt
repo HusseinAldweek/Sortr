@@ -55,6 +55,19 @@ internal object SessionQueries {
         )
     }
 
+    /**
+     * Up to [limit] photos still to be sorted that [filter] matches, in [order] (the filter's own
+     * order if null). Quick clean draws its candidates from these.
+     */
+    fun toReview(filter: SessionFilter, limit: Int, order: String? = null): SimpleSQLiteQuery {
+        val clause = clause(filter)
+        return SimpleSQLiteQuery(
+            "SELECT * FROM photos WHERE status IN ('UNREVIEWED', 'SKIPPED') AND (${clause.sql}) " +
+                "ORDER BY ${order ?: clause.order} LIMIT ?",
+            (clause.args + limit).toTypedArray(),
+        )
+    }
+
     /** True when [filter] lists photos newest first, so they can be grouped by year. */
     fun isDateOrdered(filter: SessionFilter): Boolean = clause(filter).order == NEWEST_FIRST
 
@@ -98,8 +111,8 @@ internal object SessionQueries {
             order = "blurScore ASC, mediaStoreId DESC",
         )
         SessionFilter.Largest -> Clause("size >= ?", listOf(SessionFilter.LARGE_FILE_BYTES), order = "size DESC, mediaStoreId DESC")
-        SessionFilter.Duplicates, SessionFilter.ExactDuplicates ->
-            throw IllegalArgumentException("Duplicate sessions are built from the duplicate indexes")
+        SessionFilter.Duplicates, SessionFilter.ExactDuplicates, SessionFilter.QuickClean ->
+            throw IllegalArgumentException("Duplicate and Quick clean sessions are built in code")
         is SessionFilter.Custom -> custom(filter)
         is SessionFilter.Screenshots -> screenshots(filter.olderThanDays)
         SessionFilter.OnThisDay -> onThisDay()

@@ -336,7 +336,7 @@ certificate as the build on your phone). Builds still sign with the original on 
 
 ## Phase 8: Faster sorting
 
-### 8.1 Quick clean: M–L
+### 8.1 Quick clean: M–L · ✅ done
 
 - **What:** One tap on Home → **Quick clean** starts a session with the photos most worth
   deleting, from every source at once, best first:
@@ -360,7 +360,7 @@ certificate as the build on your phone). Builds still sign with the original on 
 - **Test on your phone:** Home → Quick clean. Swipe 20 cards, then check the Trash and that the
   reasons make sense.
 
-### 8.2 Your own swipe setups: L
+### 8.2 Your own swipe setups: L · ✅ done (setups are stored in the app's settings file rather than Room: they're tiny, and no database upgrade was needed)
 
 - **What:** In Settings → **Swipe setups** you can make your own sets of swipes. For each of the
   four directions, pick an action:
@@ -1028,8 +1028,8 @@ Tick these off as we go.
 - [x] 7.6 Vault stays unlocked during backup picking
 
 **Phase 8: Faster sorting**
-- [ ] 8.1 Quick clean
-- [ ] 8.2 Your own swipe setups (GF mode rebuilt on top)
+- [x] 8.1 Quick clean
+- [x] 8.2 Your own swipe setups (GF mode rebuilt on top)
 
 **Phase 9: Videos**
 - [ ] 9.1 Better video player

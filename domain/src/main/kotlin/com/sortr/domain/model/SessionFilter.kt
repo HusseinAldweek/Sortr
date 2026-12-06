@@ -76,6 +76,11 @@ sealed interface SessionFilter {
         override val key = "on-this-day"
     }
 
+    /** The photos most worth deleting, from every source, best first (see QuickClean). */
+    data object QuickClean : SessionFilter {
+        override val key = "quick-clean"
+    }
+
     /** Photos and videos marked as favorites in Android. */
     data object Favorites : SessionFilter {
         override val key = "favorites"
@@ -128,6 +133,7 @@ sealed interface SessionFilter {
                 "largest" -> Largest
                 "on-this-day" -> OnThisDay
                 "favorites" -> Favorites
+                "quick-clean" -> QuickClean
                 "screenshots" -> Screenshots(value.toIntOrNull()?.takeIf { it > 0 })
                 "category" -> Category(SmartCategory.valueOf(value))
                 "search" -> TextSearch(decode(value))

@@ -24,6 +24,7 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.Chat
 import androidx.compose.material.icons.automirrored.rounded.DriveFileMove
+import androidx.compose.material.icons.rounded.AutoAwesome
 import androidx.compose.material.icons.rounded.BarChart
 import androidx.compose.material.icons.rounded.BlurOn
 import androidx.compose.material.icons.rounded.CalendarMonth
@@ -506,10 +507,27 @@ private fun LazyListScope.peopleSection(state: HomeUiState, actions: HomeActions
 private fun LazyListScope.todaySection(state: HomeUiState, actions: HomeActions) {
     val goal = state.goal
     val favorites = state.browse.counts.favorites
-    if (!goal.enabled && state.onThisDay == 0 && favorites == 0) return
+    val quickClean = state.quickClean
+    if (!goal.enabled && state.onThisDay == 0 && favorites == 0 && quickClean.count == 0) return
     item {
         val palette = MaterialTheme.palette
         GroupedSection {
+            if (quickClean.count > 0) {
+                row {
+                    ListRow(
+                        title = stringResource(R.string.quick_clean_title),
+                        subtitle = pluralStringResource(
+                            R.plurals.quick_clean_body,
+                            quickClean.count,
+                            formatCount(quickClean.count),
+                            formatBytes(LocalContext.current, quickClean.bytes),
+                        ),
+                        icon = Icons.Rounded.AutoAwesome,
+                        iconColor = palette.purple,
+                        onClick = { actions.startSession(SessionFilter.QuickClean.key) },
+                    )
+                }
+            }
             if (goal.enabled) {
                 row {
                     ListRow(

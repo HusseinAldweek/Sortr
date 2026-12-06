@@ -63,6 +63,7 @@ data class HomeUiState(
     val goal: GoalProgress = GoalProgress(),
     /** Photos to sort that were taken on today's date in earlier years. */
     val onThisDay: Int = 0,
+    val quickClean: QuickCleanEstimate = QuickCleanEstimate(),
     /** Photos read for categories and text search. */
     val smart: AnalysisProgress = AnalysisProgress(0, 0),
     /** Photos in a category that are still to be sorted. */
@@ -70,11 +71,14 @@ data class HomeUiState(
     val loaded: Boolean = false,
 )
 
+/** What Quick clean would offer: how many photos, and roughly how much space. */
+data class QuickCleanEstimate(val count: Int = 0, val bytes: Long = 0)
+
 /** The smaller things Home shows, bundled to stay within combine's limit. */
 private data class HomeExtras(
     val notificationAsked: Boolean,
     val goal: GoalProgress,
-    val onThisDay: Int,
+    val today: Pair<Int, QuickCleanEstimate>,
     val smart: AnalysisProgress,
     val categoriesToReview: Int,
 )
@@ -124,6 +128,17 @@ class HomeViewModel @Inject constructor(
         .onStart { emit(null) }
         .distinctUntilChanged()
 
+    // Gathers from every source, including the duplicate groups, so it's throttled like them.
+    private val quickClean = combine(photos.observeSummary(), library.observeAnalysisProgress(), ::Pair)
+        .conflate()
+        .transform<Pair<LibrarySummary, AnalysisProgress>, QuickCleanEstimate> {
+            val candidates = library.quickCleanCandidates()
+            emit(QuickCleanEstimate(candidates.size, candidates.sumOf { it.sizeBytes }))
+            delay(SIMILAR_THROTTLE_MS)
+        }
+        .onStart { emit(QuickCleanEstimate()) }
+        .distinctUntilChanged()
+
     // Recounted whenever the library changes; cheap, and the date only matters once a day.
     private val onThisDay = photos.observeSummary()
         .conflate()
@@ -134,7 +149,7 @@ class HomeViewModel @Inject constructor(
     private val extras = combine(
         settings.notificationPermissionAsked,
         goals.progress,
-        onThisDay,
+        combine(onThisDay, quickClean, ::Pair),
         library.observeSmartProgress(),
         // A photo can be in two categories; this counts it once per category, which is fine for a tile.
         library.observeCategories().map { categories -> categories.sumOf { it.toReview } },
@@ -167,7 +182,8 @@ class HomeViewModel @Inject constructor(
             browse = browse,
             notificationAsked = extras.notificationAsked,
             goal = extras.goal,
-            onThisDay = extras.onThisDay,
+            onThisDay = extras.today.first,
+            quickClean = extras.today.second,
             smart = extras.smart,
             categoriesToReview = extras.categoriesToReview,
             loaded = true,

@@ -6,10 +6,12 @@ import androidx.lifecycle.viewModelScope
 import androidx.navigation.toRoute
 import com.sortr.app.diagnostics.ProblemLog
 import com.sortr.app.ui.navigation.SwipeRoute
+import com.sortr.domain.analysis.CleanCandidate
 import com.sortr.domain.model.Album
 import com.sortr.domain.model.Photo
 import com.sortr.domain.model.SessionFilter
 import com.sortr.domain.model.SwipeAction
+import com.sortr.domain.model.SwipeSetup
 import com.sortr.domain.repository.AppSettings
 import com.sortr.domain.repository.GallerySync
 import com.sortr.domain.repository.LibraryRepository
@@ -44,16 +46,17 @@ data class SessionCounts(
     val vaulted: Int = 0,
     /** GF mode: sorted into My GF. */
     val gf: Int = 0,
-    /** GF mode: sorted into another album. */
+    /** Sorted into another album (GF mode's "Where to…" or a custom setup's moves). */
     val elsewhere: Int = 0,
 ) {
     fun adjust(choice: SwipeChoice, delta: Int) = when (choice) {
-        SwipeChoice.KEEP, SwipeChoice.GENERAL -> copy(kept = kept + delta)
+        SwipeChoice.KEEP, SwipeChoice.GENERAL, SwipeChoice.FAVORITE -> copy(kept = kept + delta)
         SwipeChoice.DELETE -> copy(trashed = trashed + delta)
         SwipeChoice.SKIP -> copy(skipped = skipped + delta)
         SwipeChoice.PRIVATE -> copy(vaulted = vaulted + delta)
         SwipeChoice.GF -> copy(gf = gf + delta)
-        SwipeChoice.WHERE_TO -> copy(elsewhere = elsewhere + delta)
+        SwipeChoice.WHERE_TO, SwipeChoice.MOVE_RIGHT, SwipeChoice.MOVE_LEFT, SwipeChoice.MOVE_UP, SwipeChoice.MOVE_DOWN ->
+            copy(elsewhere = elsewhere + delta)
     }
 }
 
@@ -72,6 +75,9 @@ sealed interface SwipeUiState {
     ) : SwipeUiState
 }
 
+/** Mark [photo] as a favorite in Android, or unmark it. */
+data class FavoriteRequest(val photo: Photo, val favorite: Boolean)
+
 enum class SwipeMessage { SAVE_FAILED, VAULT_FAILED, UNDO_BLOCKED }
 
 @HiltViewModel
@@ -82,7 +88,7 @@ class SwipeViewModel @Inject constructor(
     private val gallerySync: GallerySync,
     vaultAuth: VaultAuth,
     people: PeopleRepository,
-    library: LibraryRepository,
+    private val library: LibraryRepository,
     private val settings: AppSettings,
 ) : ViewModel() {
 
@@ -92,17 +98,43 @@ class SwipeViewModel @Inject constructor(
     val gfAvailable: StateFlow<Boolean> = settings.gfModeEnabled.stateIn(viewModelScope, SharingStarted.Eagerly, false)
 
     /** What each swipe direction does right now. */
-    val mode: StateFlow<SwipeMode> = combine(settings.gfModeEnabled, settings.gfModeActive) { enabled, active ->
-        if (enabled && active) SwipeMode.GF else SwipeMode.NORMAL
+    val mode: StateFlow<SwipeMode> = combine(
+        settings.gfModeEnabled,
+        settings.gfModeActive,
+        settings.swipeSetups,
+        settings.activeSwipeSetup,
+    ) { enabled, active, setups, activeSetup ->
+        when {
+            enabled && active -> SwipeMode.GF
+            else -> setups.firstOrNull { it.id == activeSetup && it.isComplete }?.let(SwipeMode::from) ?: SwipeMode.NORMAL
+        }
     }.stateIn(viewModelScope, SharingStarted.Eagerly, SwipeMode.NORMAL)
+
+    /** The user's own swipe setups, for the switcher in the top bar. */
+    val setups: StateFlow<List<SwipeSetup>> = settings.swipeSetups
+        .map { list -> list.filter { it.isComplete } }
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
+
+    /** Switches to Normal (null) or one of the user's setups. */
+    fun useSetup(id: Long?) {
+        viewModelScope.launch {
+            settings.setGfModeActive(false)
+            settings.setActiveSwipeSetup(id)
+        }
+    }
+
+    fun useGf() {
+        viewModelScope.launch { settings.setGfModeActive(true) }
+    }
+
+    private val _favorites = Channel<FavoriteRequest>(Channel.BUFFERED)
+
+    /** A swipe that marks a favorite (or an undo of one): the screen asks Android to do it. */
+    val favorites: Flow<FavoriteRequest> = _favorites.receiveAsFlow()
 
     /** Albums for GF mode's "Where to…". */
     val albums: StateFlow<List<Album>> = library.observeAlbums()
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
-
-    fun toggleMode() {
-        viewModelScope.launch { settings.setGfModeActive(mode.value != SwipeMode.GF) }
-    }
 
     /** Rapid mode: no card animation, the next photo appears at once. */
     val rapid: StateFlow<Boolean> = settings.rapidMode.stateIn(viewModelScope, SharingStarted.Eagerly, false)
@@ -130,6 +162,10 @@ class SwipeViewModel @Inject constructor(
     private var counts = SessionCounts()
     private var revision = 0
 
+    /** Quick clean: why each photo is suggested, by id. Empty for other sessions. */
+    private val _reasons = MutableStateFlow<Map<Long, CleanCandidate>>(emptyMap())
+    val reasons: StateFlow<Map<Long, CleanCandidate>> = _reasons.asStateFlow()
+
     private val _state = MutableStateFlow<SwipeUiState>(SwipeUiState.Loading)
     val state: StateFlow<SwipeUiState> = _state.asStateFlow()
 
@@ -140,7 +176,13 @@ class SwipeViewModel @Inject constructor(
         viewModelScope.launch {
             // Ids are cheap even for a whole library; full details come in parts, so the
             // first card shows at once and the rest fills in behind it.
-            val ids = photos.loadSessionIds(filter)
+            val ids = if (filter == SessionFilter.QuickClean) {
+                val candidates = library.quickCleanCandidates()
+                _reasons.value = candidates.associateBy { it.photoId }
+                candidates.map { it.photoId }
+            } else {
+                photos.loadSessionIds(filter)
+            }
             mutex.withLock {
                 deck = SwipeDeck(photos.photosByIds(ids.take(FIRST_PART)), expectedTotal = ids.size)
                 publish()
@@ -169,9 +211,8 @@ class SwipeViewModel @Inject constructor(
     fun onSwipe(swiped: Photo, choice: SwipeChoice, target: String? = null) {
         if (!canCommit(swiped, choice)) return
         val moveTo = when (choice) {
-            SwipeChoice.GF -> GF_ALBUM
             SwipeChoice.WHERE_TO -> target ?: return
-            else -> null
+            else -> mode.value.albumFor(choice)
         }
         viewModelScope.launch {
             mutex.withLock {
@@ -184,6 +225,7 @@ class SwipeViewModel @Inject constructor(
                     if (choices.size > SwipeDeck.DEFAULT_UNDO_CAPACITY) choices.removeFirst()
                     counts = counts.adjust(choice, +1)
                     if (choice.action == SwipeAction.PRIVATE) vault.enqueue(photo)
+                    if (choice == SwipeChoice.FAVORITE && !photo.isFavorite) _favorites.send(FavoriteRequest(photo, favorite = true))
                 }
                 publish()
             }
@@ -209,6 +251,9 @@ class SwipeViewModel @Inject constructor(
                     deck.undoLast()
                     val choice = choices.removeLastOrNull() ?: SwipeChoice.entries.first { it.action == decision.action }
                     counts = counts.adjust(choice, -1)
+                    if (choice == SwipeChoice.FAVORITE && !decision.photo.isFavorite) {
+                        _favorites.send(FavoriteRequest(decision.photo, favorite = false))
+                    }
                     // After the status is restored, so a queued encryption skips the photo.
                     if (decision.action == SwipeAction.PRIVATE) vault.cancel(photoId)
                 }

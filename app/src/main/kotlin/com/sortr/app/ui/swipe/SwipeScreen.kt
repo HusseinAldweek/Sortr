@@ -1,6 +1,9 @@
 package com.sortr.app.ui.swipe
 
 import android.view.HapticFeedbackConstants
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.IntentSenderRequest
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
@@ -15,6 +18,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.DriveFileMove
@@ -23,13 +27,17 @@ import androidx.compose.material.icons.outlined.Bolt
 import androidx.compose.material.icons.rounded.Bolt
 import androidx.compose.material.icons.rounded.Check
 import androidx.compose.material.icons.rounded.CheckCircle
+import androidx.compose.material.icons.rounded.Edit
 import androidx.compose.material.icons.rounded.Favorite
-import androidx.compose.material.icons.rounded.FavoriteBorder
 import androidx.compose.material.icons.rounded.Lock
+import androidx.compose.material.icons.rounded.Tune
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.CenterAlignedTopAppBar
 import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -71,6 +79,7 @@ import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.sortr.app.R
+import com.sortr.app.media.Favorites
 import com.sortr.app.ui.albums.AlbumNameDialog
 import com.sortr.app.ui.albums.AlbumPickerSheet
 import com.sortr.app.ui.albums.MoveEffects
@@ -87,10 +96,12 @@ import com.sortr.app.ui.theme.SwipeColors
 import com.sortr.app.ui.theme.palette
 import com.sortr.app.ui.vault.RemoveOriginalsCard
 import com.sortr.app.ui.viewer.FullScreenViewer
+import com.sortr.domain.analysis.CleanCandidate
 import com.sortr.domain.model.Album
 import com.sortr.domain.model.AlbumPaths
 import com.sortr.domain.model.Photo
 import com.sortr.domain.model.SwipeAction
+import com.sortr.domain.model.SwipeSetup
 import kotlinx.coroutines.launch
 
 @Composable
@@ -98,6 +109,7 @@ fun SwipeScreen(
     onBack: () -> Unit,
     onOpenTrash: () -> Unit,
     onOpenVault: () -> Unit,
+    onEditSetups: () -> Unit,
     viewModel: SwipeViewModel = hiltViewModel(),
     pendingMoves: PendingMovesViewModel = hiltViewModel(),
 ) {
@@ -105,7 +117,9 @@ fun SwipeScreen(
     val personName by viewModel.personName.collectAsStateWithLifecycle()
     val mode by viewModel.mode.collectAsStateWithLifecycle()
     val gfAvailable by viewModel.gfAvailable.collectAsStateWithLifecycle()
+    val setups by viewModel.setups.collectAsStateWithLifecycle()
     val rapid by viewModel.rapid.collectAsStateWithLifecycle()
+    val reasons by viewModel.reasons.collectAsStateWithLifecycle()
     val albums by viewModel.albums.collectAsStateWithLifecycle()
     val pendingCount by pendingMoves.count.collectAsStateWithLifecycle()
     val movingPending by pendingMoves.moving.collectAsStateWithLifecycle()
@@ -127,6 +141,15 @@ fun SwipeScreen(
         }
     }
 
+    // Favorites live in Android, so marking one goes through its (usually silent) request.
+    val favoriteLauncher = rememberLauncherForActivityResult(ActivityResultContracts.StartIntentSenderForResult()) { }
+    LaunchedEffect(viewModel) {
+        viewModel.favorites.collect { request ->
+            val sender = runCatching { Favorites.request(context, listOf(request.photo), request.favorite) }.getOrNull()
+            if (sender != null) favoriteLauncher.launch(IntentSenderRequest.Builder(sender).build())
+        }
+    }
+
     LaunchedEffect(viewModel) {
         viewModel.messages.collect { message ->
             val text = when (message) {
@@ -145,8 +168,11 @@ fun SwipeScreen(
                 state = ready,
                 mode = mode,
                 gfAvailable = gfAvailable,
+                setups = setups,
                 rapid = rapid,
-                onToggleMode = viewModel::toggleMode,
+                onUseSetup = viewModel::useSetup,
+                onUseGf = viewModel::useGf,
+                onEditSetups = onEditSetups,
                 onToggleRapid = {
                     viewModel.toggleRapid()
                     val text = if (rapid) R.string.swipe_rapid_off else R.string.swipe_rapid_on
@@ -167,7 +193,16 @@ fun SwipeScreen(
                 .fillMaxSize(),
         ) {
             if (pendingCount > 0 || movingPending) {
-                PendingMovesBar(count = pendingCount, moving = movingPending, onMoveNow = pendingMoves::moveAll)
+                PendingMovesBar(
+                    count = pendingCount,
+                    moving = movingPending,
+                    color = when {
+                        mode == SwipeMode.GF -> SwipeColors.Gf
+                        mode.setup != null -> setupColor(mode.setup.color)
+                        else -> SwipeColors.WhereTo
+                    },
+                    onMoveNow = pendingMoves::moveAll,
+                )
             }
             Box(
                 Modifier
@@ -191,6 +226,7 @@ fun SwipeScreen(
                         mode = mode,
                         rapid = rapid,
                         albums = albums,
+                        reasons = reasons,
                         canCommit = { choice -> viewModel.canCommit(current, choice) },
                         onBlocked = {
                             if (current.isVideo) {
@@ -239,8 +275,11 @@ private fun SwipeTopBar(
     state: SwipeUiState.Ready?,
     mode: SwipeMode,
     gfAvailable: Boolean,
+    setups: List<SwipeSetup>,
     rapid: Boolean,
-    onToggleMode: () -> Unit,
+    onUseSetup: (Long?) -> Unit,
+    onUseGf: () -> Unit,
+    onEditSetups: () -> Unit,
     onToggleRapid: () -> Unit,
     onBack: () -> Unit,
     onUndo: () -> Unit,
@@ -252,10 +291,20 @@ private fun SwipeTopBar(
                 if (state != null && state.total > 0) {
                     val shown = (state.position + 1).coerceAtMost(state.total)
                     val progress = stringResource(R.string.swipe_progress, formatCount(shown), formatCount(state.total))
+                    val modeName = when {
+                        mode == SwipeMode.GF -> stringResource(R.string.swipe_gf_label)
+                        else -> mode.setup?.name
+                    }
                     Text(
-                        text = if (mode == SwipeMode.GF) stringResource(R.string.count_with_review, stringResource(R.string.swipe_gf_label), progress) else progress,
+                        text = if (modeName != null) stringResource(R.string.count_with_review, modeName, progress) else progress,
                         style = MaterialTheme.typography.bodySmall,
-                        color = if (mode == SwipeMode.GF) SwipeColors.Gf else MaterialTheme.colorScheme.onSurfaceVariant,
+                        color = when {
+                            mode == SwipeMode.GF -> SwipeColors.Gf
+                            mode.setup != null -> setupColor(mode.setup.color)
+                            else -> MaterialTheme.colorScheme.onSurfaceVariant
+                        },
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
                     )
                 }
             }
@@ -269,16 +318,14 @@ private fun SwipeTopBar(
                     tint = if (rapid) SwipeColors.Rapid else MaterialTheme.colorScheme.onSurfaceVariant,
                 )
             }
-            if (gfAvailable) {
-                val gf = mode == SwipeMode.GF
-                IconButton(onClick = onToggleMode) {
-                    Icon(
-                        if (gf) Icons.Rounded.Favorite else Icons.Rounded.FavoriteBorder,
-                        contentDescription = stringResource(if (gf) R.string.swipe_gf_mode_off else R.string.swipe_gf_mode_on),
-                        tint = if (gf) SwipeColors.Gf else MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
-                }
-            }
+            SetupSwitcher(
+                mode = mode,
+                gfAvailable = gfAvailable,
+                setups = setups,
+                onUseSetup = onUseSetup,
+                onUseGf = onUseGf,
+                onEditSetups = onEditSetups,
+            )
             TextButton(onClick = onUndo, enabled = state?.canUndo == true) {
                 Icon(Icons.AutoMirrored.Rounded.Undo, contentDescription = null, modifier = Modifier.size(20.dp))
                 Spacer(Modifier.width(4.dp))
@@ -296,6 +343,7 @@ private fun SwipeContent(
     mode: SwipeMode,
     rapid: Boolean,
     albums: List<Album>,
+    reasons: Map<Long, CleanCandidate>,
     canCommit: (SwipeChoice) -> Boolean,
     onBlocked: (SwipeChoice) -> Unit,
     onCommit: (Photo, SwipeChoice, target: String?) -> Unit,
@@ -315,14 +363,15 @@ private fun SwipeContent(
         view.performHapticFeedback(
             if (choice.action == SwipeAction.DELETE) HapticFeedbackConstants.REJECT else HapticFeedbackConstants.CONFIRM,
         )
-        if (rapid) flash = RapidFlash(choice, (flash?.id ?: 0) + 1)
+        if (rapid) flash = RapidFlash(choice, mode.albumFor(choice)?.takeIf { choice.isMove }?.let(AlbumPaths::displayName), (flash?.id ?: 0) + 1)
         onCommit(photo, choice, target)
     }
     val sendTo: (String) -> Unit = { target ->
         choosingAlbum = false
         namingAlbum = false
         scope.launch {
-            if (cardState.leave(SwipeDirection.DOWN, cardSize, rapid)) commitWithHaptics(current, SwipeChoice.WHERE_TO, target)
+            val direction = mode.directionOf(SwipeChoice.WHERE_TO) ?: SwipeDirection.DOWN
+            if (cardState.leave(direction, cardSize, rapid)) commitWithHaptics(current, SwipeChoice.WHERE_TO, target)
         }
     }
     // "Where to…" never flies straight off: it settles back and opens the album list.
@@ -348,11 +397,12 @@ private fun SwipeContent(
                 onBlocked = blocked,
                 onCommit = { photo, choice -> commitWithHaptics(photo, choice, null) },
                 onOpen = onOpen,
+                reasonOf = { reasons[it.id] },
                 modifier = Modifier.fillMaxSize(),
             )
             if (rapid) {
                 flash?.let { shown ->
-                    key(shown.id) { RapidFlashBadge(shown.choice, Modifier.align(Alignment.TopCenter).padding(top = 16.dp)) }
+                    key(shown.id) { RapidFlashBadge(shown.choice, shown.album, Modifier.align(Alignment.TopCenter).padding(top = 16.dp)) }
                 }
             }
         }
@@ -392,12 +442,67 @@ private fun SwipeContent(
     }
 }
 
+/** Picks what the swipes do: Normal, one of the user's setups, or GF mode. */
+@Composable
+private fun SetupSwitcher(
+    mode: SwipeMode,
+    gfAvailable: Boolean,
+    setups: List<SwipeSetup>,
+    onUseSetup: (Long?) -> Unit,
+    onUseGf: () -> Unit,
+    onEditSetups: () -> Unit,
+) {
+    var open by remember { mutableStateOf(false) }
+    val tint = when {
+        mode == SwipeMode.GF -> SwipeColors.Gf
+        mode.setup != null -> setupColor(mode.setup.color)
+        else -> MaterialTheme.colorScheme.onSurfaceVariant
+    }
+    Box {
+        IconButton(onClick = { open = true }) {
+            Icon(
+                if (mode == SwipeMode.GF) Icons.Rounded.Favorite else Icons.Rounded.Tune,
+                contentDescription = stringResource(R.string.swipe_setup_switch),
+                tint = tint,
+            )
+        }
+        DropdownMenu(expanded = open, onDismissRequest = { open = false }) {
+            @Composable
+            fun option(label: String, color: Color, selected: Boolean, onClick: () -> Unit) = DropdownMenuItem(
+                text = { Text(label, maxLines = 1, overflow = TextOverflow.Ellipsis) },
+                leadingIcon = { Box(Modifier.size(12.dp).background(color, CircleShape)) },
+                trailingIcon = { if (selected) Icon(Icons.Rounded.Check, contentDescription = null) },
+                onClick = {
+                    open = false
+                    onClick()
+                },
+            )
+            option(stringResource(R.string.swipe_setup_normal), SwipeColors.Keep, mode == SwipeMode.NORMAL) { onUseSetup(null) }
+            setups.forEach { setup ->
+                option(setup.name, setupColor(setup.color), mode.setup?.id == setup.id) { onUseSetup(setup.id) }
+            }
+            if (gfAvailable) {
+                option(stringResource(R.string.swipe_gf_label), SwipeColors.Gf, mode == SwipeMode.GF, onUseGf)
+            }
+            HorizontalDivider()
+            DropdownMenuItem(
+                text = { Text(stringResource(R.string.swipe_setup_edit)) },
+                leadingIcon = { Icon(Icons.Rounded.Edit, contentDescription = null) },
+                onClick = {
+                    open = false
+                    onEditSetups()
+                },
+            )
+        }
+    }
+}
+
 /** The last rapid-mode decision; [id] restarts the flash for repeated choices. */
-private data class RapidFlash(val choice: SwipeChoice, val id: Int)
+private data class RapidFlash(val choice: SwipeChoice, val album: String?, val id: Int)
 
 /** "Keep" in its colour, fading out quickly. It never blocks the next flick. */
 @Composable
-private fun RapidFlashBadge(choice: SwipeChoice, modifier: Modifier = Modifier) {
+private fun RapidFlashBadge(choice: SwipeChoice, album: String?, modifier: Modifier = Modifier) {
     val alpha = remember { Animatable(1f) }
     LaunchedEffect(Unit) { alpha.animateTo(0f, tween(durationMillis = 350, delayMillis = 200)) }
     Row(
@@ -409,22 +514,22 @@ private fun RapidFlashBadge(choice: SwipeChoice, modifier: Modifier = Modifier) 
     ) {
         Icon(choice.icon, contentDescription = null, tint = Color.White, modifier = Modifier.size(18.dp))
         Spacer(Modifier.width(6.dp))
-        Text(stringResource(choice.labelRes), color = Color.White, style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.SemiBold)
+        Text(album ?: stringResource(choice.labelRes), color = Color.White, style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.SemiBold)
     }
 }
 
-/** "5 waiting to move · Move now": GF mode's album moves, done together with one confirmation. */
+/** "5 waiting to move · Move now": album moves from GF mode or a swipe setup, done together with one confirmation. */
 @Composable
-private fun PendingMovesBar(count: Int, moving: Boolean, onMoveNow: () -> Unit) {
+private fun PendingMovesBar(count: Int, moving: Boolean, color: Color, onMoveNow: () -> Unit) {
     Surface(
-        color = SwipeColors.Gf.copy(alpha = 0.12f),
+        color = color.copy(alpha = 0.12f),
         shape = MaterialTheme.shapes.medium,
         modifier = Modifier
             .fillMaxWidth()
             .padding(horizontal = 16.dp, vertical = 4.dp),
     ) {
         Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(start = 14.dp, end = 4.dp)) {
-            Icon(Icons.AutoMirrored.Rounded.DriveFileMove, contentDescription = null, tint = SwipeColors.Gf, modifier = Modifier.size(20.dp))
+            Icon(Icons.AutoMirrored.Rounded.DriveFileMove, contentDescription = null, tint = color, modifier = Modifier.size(20.dp))
             Spacer(Modifier.width(10.dp))
             Text(
                 text = pluralStringResource(R.plurals.pending_moves_bar, count, formatCount(count)),
@@ -456,7 +561,7 @@ private fun SwipeButtons(
         ) {
             ButtonOrder.forEach { direction ->
                 val action = mode.choiceFor(direction)
-                val label = stringResource(action.labelRes)
+                val label = mode.labelOf(action)
                 Column(horizontalAlignment = Alignment.CenterHorizontally) {
                     Surface(
                         onClick = { onAction(direction) },
@@ -476,7 +581,11 @@ private fun SwipeButtons(
                         text = label,
                         style = MaterialTheme.typography.labelMedium,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        modifier = Modifier.clearAndSetSemantics { },
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                        modifier = Modifier
+                            .widthIn(max = 80.dp)
+                            .clearAndSetSemantics { },
                     )
                 }
             }
