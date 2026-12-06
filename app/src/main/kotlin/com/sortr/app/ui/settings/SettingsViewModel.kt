@@ -6,6 +6,7 @@ import android.provider.DocumentsContract
 import android.util.Log
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.sortr.app.diagnostics.ProblemLog
 import com.sortr.app.faces.FaceScanScheduler
 import com.sortr.app.ui.vault.PinFeedback
 import com.sortr.app.vault.VaultLock
@@ -178,7 +179,7 @@ class SettingsViewModel @Inject constructor(
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
-                Log.w(TAG, "Backup export failed", e)
+                ProblemLog.warn(TAG, "Backup export failed", e)
                 // Don't leave a half-written backup that looks usable.
                 withContext(Dispatchers.IO) { runCatching { DocumentsContract.deleteDocument(context.contentResolver, uri) } }
                 _events.send(SettingsEvent.ExportFailed)
@@ -207,7 +208,7 @@ class SettingsViewModel @Inject constructor(
                 Log.w(TAG, "Backup import failed: ${e.reason}", e)
                 _events.send(SettingsEvent.ImportFailed(e.reason))
             } catch (e: Exception) {
-                Log.w(TAG, "Backup import failed", e)
+                ProblemLog.warn(TAG, "Backup import failed", e)
                 _events.send(SettingsEvent.ImportFailed(null))
             } finally {
                 password.fill('\u0000')

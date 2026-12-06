@@ -1125,4 +1125,52 @@
     <string name="swipe_rapid_turn_off">إيقاف الوضع السريع</string>
     <string name="swipe_rapid_on">الوضع السريع يعمل: اسحب سحبة قصيرة للفرز</string>
     <string name="swipe_rapid_off">تم إيقاف الوضع السريع</string>
+
+    <!-- Problem reports -->
+    <string name="problems_title">تقارير المشكلات</string>
+    <string name="problems_none">لا يوجد</string>
+    <string name="problems_empty">لم يواجه Sortr أي مشكلات. إذا أُغلق من تلقاء نفسه أو فشل شيء ما، يُحفظ تقرير قصير هنا، على هذا الهاتف فقط.</string>
+    <plurals name="problems_count">
+        <item quantity="zero">لم تُسجّل أي مشكلة.</item>
+        <item quantity="one">سُجّلت مشكلة واحدة.</item>
+        <item quantity="two">سُجّلت مشكلتان.</item>
+        <item quantity="few">سُجّلت %1$s مشكلات.</item>
+        <item quantity="many">سُجّلت %1$s مشكلة.</item>
+        <item quantity="other">سُجّلت %1$s مشكلة.</item>
+    </plurals>
+    <string name="problems_newest_crash">الأحدث: أُغلق Sortr، %1$s</string>
+    <string name="problems_newest_error">الأحدث: فشل شيء ما، %1$s</string>
+    <string name="problems_body">تبقى التقارير على هذا الهاتف. تحتوي على إصدار التطبيق وأندرويد ومكان حدوث الخطأ. لا صور أبدًا، وتُخفى مسارات الملفات وأسماؤها. شاركها للإبلاغ عن مشكلة.</string>
+    <string name="problems_delete">حذف</string>
+    <string name="problems_share_subject">تقرير مشكلة في Sortr</string>
+
+    <!-- Automatic backup and vault reminder -->
+    <string name="progress_auto">النسخ الاحتياطي التلقائي</string>
+    <string name="progress_auto_off">مرة كل أسبوع، إلى مجلد تختاره. يحفظ أسماء الأشخاص أيضًا.</string>
+    <string name="progress_auto_on">أسبوعيًا إلى %1$s</string>
+    <string name="progress_auto_last">أسبوعيًا إلى %1$s · آخر نسخة %2$s</string>
+    <string name="progress_auto_lost">لم يعد بإمكان Sortr الوصول إلى المجلد. اضغط لاختياره مجددًا.</string>
+    <string name="progress_auto_now">انسخ الآن</string>
+    <string name="progress_auto_turned_off">تم إيقاف النسخ الاحتياطي التلقائي. النسخ المحفوظة سابقًا تبقى في المجلد.</string>
+    <plurals name="progress_people_restored">
+        <item quantity="zero">لم يُستعد أي اسم.</item>
+        <item quantity="one">استُعيد اسم شخص واحد.</item>
+        <item quantity="two">استُعيد اسما شخصين.</item>
+        <item quantity="few">استُعيدت أسماء %1$s أشخاص.</item>
+        <item quantity="many">استُعيدت أسماء %1$s شخصًا.</item>
+        <item quantity="other">استُعيدت أسماء %1$s شخص.</item>
+    </plurals>
+    <plurals name="progress_people_waiting">
+        <item quantity="zero">لا أحد بالانتظار.</item>
+        <item quantity="one">سيُسمّى شخص آخر عندما يصل فحص الوجوه إلى صوره.</item>
+        <item quantity="two">سيُسمّى شخصان آخران عندما يصل فحص الوجوه إلى صورهما.</item>
+        <item quantity="few">سيُسمّى %1$s أشخاص آخرين عندما يصل فحص الوجوه إلى صورهم.</item>
+        <item quantity="many">سيُسمّى %1$s شخصًا آخر عندما يصل فحص الوجوه إلى صورهم.</item>
+        <item quantity="other">سيُسمّى %1$s شخص آخر عندما يصل فحص الوجوه إلى صورهم.</item>
+    </plurals>
+    <string name="vault_reminder_title">انسخ الخزنة احتياطيًا</string>
+    <string name="vault_reminder_never">لم تُنسخ احتياطيًا أبدًا. حذف Sortr سيحذفها.</string>
+    <string name="vault_reminder_old">مضى أكثر من شهر على آخر نسخة احتياطية.</string>
+
+    <string name="time_just_now">الآن</string>
 </resources>

@@ -1,9 +1,9 @@
 package com.sortr.app.ui.trash
 
 import android.content.IntentSender
-import android.util.Log
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.sortr.app.diagnostics.ProblemLog
 import com.sortr.app.media.DeleteRequestFactory
 import com.sortr.data.media.MediaLocator
 import com.sortr.domain.model.Photo
@@ -135,7 +135,7 @@ class TrashViewModel @Inject constructor(
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
-                Log.w(TAG, "Couldn't start the delete request", e)
+                ProblemLog.warn(TAG, "Couldn't start the delete request", e)
                 awaitingConfirmation = emptyList()
                 awaitingHidden = emptyList()
                 busy.value = false
@@ -170,7 +170,7 @@ class TrashViewModel @Inject constructor(
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
-                Log.w(TAG, "Couldn't record the deletion", e)
+                ProblemLog.warn(TAG, "Couldn't record the deletion", e)
                 gallerySync.requestSync()
                 _events.send(TrashEvent.DeletionFailed)
             } finally {
@@ -197,7 +197,7 @@ class TrashViewModel @Inject constructor(
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
-                Log.w(TAG, "Couldn't delete hidden files", e)
+                ProblemLog.warn(TAG, "Couldn't delete hidden files", e)
                 _events.send(TrashEvent.DeletionFailed)
             } finally {
                 freedSoFar = 0

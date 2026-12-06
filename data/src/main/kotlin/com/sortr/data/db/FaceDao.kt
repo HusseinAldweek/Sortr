@@ -55,6 +55,29 @@ interface FaceDao {
     @Query("SELECT * FROM people WHERE id = :id")
     suspend fun person(id: Long): PersonEntity?
 
+    // Saving and restoring people with the progress file.
+
+    /** Every face of a named person, and every face the user said isn't them, with its photo. */
+    @Query(
+        """
+        SELECT p.id AS personId, p.name AS name, p.hidden AS hidden,
+            f.`left` AS `left`, f.top AS top, f.`right` AS `right`, f.bottom AS bottom,
+            ph.relativePath AS relativePath, ph.displayName AS displayName, ph.size AS size,
+            (f.rejectedPersonId = p.id) AS rejected
+        FROM people p
+        JOIN faces f ON f.personId = p.id OR f.rejectedPersonId = p.id
+        JOIN photos ph ON ph.mediaStoreId = f.photoId
+        WHERE p.name IS NOT NULL
+        """,
+    )
+    suspend fun namedPeopleFaces(): List<NamedFaceRow>
+
+    @Query("SELECT id, photoId, `left`, top, `right`, bottom, personId FROM faces WHERE photoId IN (:photoIds)")
+    suspend fun facesInPhotos(photoIds: List<Long>): List<FaceBoxRow>
+
+    @Query("UPDATE faces SET rejectedPersonId = :personId WHERE id IN (:ids) AND (personId IS NULL OR personId != :personId)")
+    suspend fun reject(ids: List<Long>, personId: Long)
+
     @Query("UPDATE people SET averageEmbedding = :mean, faceCount = :count WHERE id = :id")
     suspend fun updateCentroid(id: Long, mean: ByteArray, count: Int)
 
@@ -167,6 +190,30 @@ data class FaceRefRow(
     val faceId: Long,
     val photoId: Long,
     val photoUri: String,
+    val left: Int,
+    val top: Int,
+    val right: Int,
+    val bottom: Int,
+    val personId: Long?,
+)
+
+data class NamedFaceRow(
+    val personId: Long,
+    val name: String,
+    val hidden: Boolean,
+    val left: Int,
+    val top: Int,
+    val right: Int,
+    val bottom: Int,
+    val relativePath: String?,
+    val displayName: String,
+    val size: Long,
+    val rejected: Boolean,
+)
+
+data class FaceBoxRow(
+    val id: Long,
+    val photoId: Long,
     val left: Int,
     val top: Int,
     val right: Int,

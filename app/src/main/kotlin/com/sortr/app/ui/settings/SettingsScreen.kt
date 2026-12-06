@@ -51,6 +51,7 @@ import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.sortr.app.R
+import com.sortr.app.diagnostics.ProblemLog
 import com.sortr.app.goal.GoalSettingsSection
 import com.sortr.app.ui.common.formatCount
 import com.sortr.app.ui.common.formatDate
@@ -110,8 +111,16 @@ fun SettingsScreen(
         }
     }
 
+    // Read when Settings opens and after deleting; they only change when something goes wrong.
+    var problemReports by remember { mutableStateOf(ProblemLog.reports(context)) }
+    var showProblems by remember { mutableStateOf(false) }
+
+    // "0.9.0 (2)": the name, then the build number, which goes up with every build.
     val versionName = remember {
-        runCatching { context.packageManager.getPackageInfo(context.packageName, 0).versionName }.getOrNull().orEmpty()
+        runCatching {
+            val info = context.packageManager.getPackageInfo(context.packageName, 0)
+            "${info.versionName} (${info.longVersionCode})"
+        }.getOrNull().orEmpty()
     }
 
     val createBackupFile = rememberLauncherForActivityResult(
@@ -288,8 +297,22 @@ fun SettingsScreen(
                         onClick = ::onVersionTapped,
                     )
                 }
+                row {
+                    ProblemReportsRow(count = problemReports.size, onClick = {
+                        problemReports = ProblemLog.reports(context)
+                        showProblems = true
+                    })
+                }
             }
         }
+    }
+
+    if (showProblems) {
+        ProblemReportsDialog(
+            reports = problemReports,
+            onCleared = { problemReports = emptyList() },
+            onDismiss = { showProblems = false },
+        )
     }
 
     if (confirmReset) {

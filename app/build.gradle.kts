@@ -18,8 +18,9 @@ android {
         applicationId = "com.sortr.app"
         minSdk = 30
         targetSdk = 35
-        versionCode = 1
-        versionName = "0.1.0"
+        // Set in gradle.properties, so there's one place to bump.
+        versionCode = providers.gradleProperty("sortr.versionCode").get().toInt()
+        versionName = providers.gradleProperty("sortr.versionName").get()
     }
 
     // One APK per processor type, since ML Kit's native code is about 35 MB per type: most phones

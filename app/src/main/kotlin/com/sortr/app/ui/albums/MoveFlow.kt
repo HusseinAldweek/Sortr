@@ -2,7 +2,6 @@ package com.sortr.app.ui.albums
 
 import android.app.Activity
 import android.content.IntentSender
-import android.util.Log
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.IntentSenderRequest
 import androidx.activity.result.contract.ActivityResultContracts
@@ -17,6 +16,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.sortr.app.R
+import com.sortr.app.diagnostics.ProblemLog
 import com.sortr.app.media.DeleteRequestFactory
 import com.sortr.app.media.WriteRequestFactory
 import com.sortr.app.ui.common.formatCount
@@ -126,7 +126,7 @@ abstract class MovingViewModel(
                 } catch (e: CancellationException) {
                     throw e
                 } catch (e: Exception) {
-                    Log.w(TAG, "Move failed", e)
+                    ProblemLog.warn(TAG, "Move failed", e)
                     failed += items.size
                 }
             }
@@ -149,7 +149,7 @@ abstract class MovingViewModel(
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
-                Log.w(TAG, "Couldn't create the write request", e)
+                ProblemLog.warn(TAG, "Couldn't create the write request", e)
                 failed += pending.sumOf { it.size }
                 pending.clear()
                 removeOriginals()
@@ -162,7 +162,7 @@ abstract class MovingViewModel(
         val (hidden, gallery) = copies.partition { it.original.fromHiddenFolder }
         hiddenCopies = hidden
         val request = runCatching { deleteRequests.create(gallery.map { it.original }) }
-            .onFailure { Log.w(TAG, "Couldn't ask to remove originals", it) }
+            .onFailure { ProblemLog.warn(TAG, "Couldn't ask to remove originals", it) }
             .getOrNull()
         if (request != null) _originalRemovals.trySend(request) else askAboutHidden()
     }
@@ -192,7 +192,7 @@ abstract class MovingViewModel(
         viewModelScope.launch {
             val total = copies.size
             val kept = runCatching { library.completeCopies(copies.toList()) }
-                .onFailure { Log.w(TAG, "Couldn't finish copied items", it) }
+                .onFailure { ProblemLog.warn(TAG, "Couldn't finish copied items", it) }
                 .getOrDefault(0)
             moved += kept
             failed += total - kept

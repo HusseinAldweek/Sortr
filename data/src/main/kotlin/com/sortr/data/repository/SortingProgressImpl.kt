@@ -6,10 +6,12 @@ import androidx.room.withTransaction
 import com.sortr.data.db.SQL_CHUNK
 import com.sortr.data.db.SortrDatabase
 import com.sortr.domain.model.PhotoStatus
+import com.sortr.domain.repository.AppSettings
 import com.sortr.domain.repository.ProgressFileException
 import com.sortr.domain.repository.ProgressImportResult
 import com.sortr.domain.repository.SortingProgress
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.withContext
 import java.io.InputStream
 import java.io.OutputStream
@@ -18,11 +20,16 @@ import javax.inject.Singleton
 
 /**
  * The progress file is plain JSON:
- * `{"format":"sortr-progress","version":1,"exportedAt":…,"items":[{"path":…,"name":…,"size":…,"status":…}]}`.
- * It holds file names and decisions, never photos.
+ * `{"format":"sortr-progress","version":2,"exportedAt":…,"items":[{"path":…,"name":…,"size":…,"status":…}],
+ * "people":[…],"settings":{…}}`. It holds file names, decisions, people's names and where their
+ * faces are, never photos. Version 1 files (no people or settings) still import.
  */
 @Singleton
-class SortingProgressImpl @Inject constructor(private val db: SortrDatabase) : SortingProgress {
+class SortingProgressImpl @Inject constructor(
+    private val db: SortrDatabase,
+    private val peopleBackup: PeopleBackup,
+    private val settings: AppSettings,
+) : SortingProgress {
 
     private val photoDao = db.photoDao()
 
@@ -43,19 +50,26 @@ class SortingProgressImpl @Inject constructor(private val db: SortrDatabase) : S
                 json.endObject()
             }
             json.endArray()
+            peopleBackup.write(json)
+            json.name("settings").beginObject()
+            json.name("dailyGoal").value(settings.dailyGoal.first())
+            settings.goalReminderMinutes.first()?.let { json.name("reminderMinutes").value(it) }
+            json.name("rapidMode").value(settings.rapidMode.first())
+            json.endObject()
             json.endObject()
         }
         rows.size
     }
 
     override suspend fun import(input: InputStream): ProgressImportResult = withContext(Dispatchers.IO) {
-        val saved = try {
+        val file = try {
             read(input)
         } catch (e: ProgressFileException) {
             throw e
         } catch (e: Exception) {
             throw ProgressFileException("Couldn't read the progress file", e)
         }
+        val saved = file.items
         val rows = photoDao.progressRows()
         val byPath = rows.associateBy { key(it.relativePath.orEmpty(), it.displayName, it.size) }
         // Albums can be renamed or moved between phones; a unique name and size still matches.
@@ -78,13 +92,34 @@ class SortingProgressImpl @Inject constructor(private val db: SortrDatabase) : S
         db.withTransaction {
             updates.forEach { (status, ids) -> ids.chunked(SQL_CHUNK).forEach { photoDao.updateStatuses(it, status, now) } }
         }
-        ProgressImportResult(restored = updates.values.sumOf { it.size }, alreadySorted = alreadySorted, notFound = notFound)
+        restoreSettings(file.settings)
+        val people = peopleBackup.restore(file.people)
+        ProgressImportResult(
+            restored = updates.values.sumOf { it.size },
+            alreadySorted = alreadySorted,
+            notFound = notFound,
+            people = people,
+            peopleWaiting = file.people.size - people,
+        )
     }
+
+    /** Only fills in what's unset here, so restoring on the same phone changes nothing. */
+    private suspend fun restoreSettings(saved: SavedSettings) {
+        if (saved.dailyGoal != null && settings.dailyGoal.first() == 0) settings.setDailyGoal(saved.dailyGoal)
+        if (saved.reminderMinutes != null && settings.goalReminderMinutes.first() == null) settings.setGoalReminderMinutes(saved.reminderMinutes)
+        if (saved.rapidMode == true && !settings.rapidMode.first()) settings.setRapidMode(true)
+    }
+
+    private class SavedSettings(val dailyGoal: Int? = null, val reminderMinutes: Int? = null, val rapidMode: Boolean? = null)
+
+    private class SavedFile(val items: List<SavedItem>, val people: List<SavedPerson>, val settings: SavedSettings)
 
     private class SavedItem(val path: String, val name: String, val size: Long, val status: PhotoStatus)
 
-    private fun read(input: InputStream): List<SavedItem> {
+    private fun read(input: InputStream): SavedFile {
         val items = mutableListOf<SavedItem>()
+        var people = emptyList<SavedPerson>()
+        var savedSettings = SavedSettings()
         var format: String? = null
         JsonReader(input.bufferedReader()).use { json ->
             json.beginObject()
@@ -97,13 +132,32 @@ class SortingProgressImpl @Inject constructor(private val db: SortrDatabase) : S
                         while (json.hasNext()) readItem(json)?.let(items::add)
                         json.endArray()
                     }
+                    "people" -> people = peopleBackup.read(json)
+                    "settings" -> savedSettings = readSettings(json)
                     else -> json.skipValue()
                 }
             }
             json.endObject()
         }
         if (format != FORMAT) throw ProgressFileException("Not a Sortr progress file")
-        return items
+        return SavedFile(items, people, savedSettings)
+    }
+
+    private fun readSettings(json: JsonReader): SavedSettings {
+        var goal: Int? = null
+        var reminder: Int? = null
+        var rapid: Boolean? = null
+        json.beginObject()
+        while (json.hasNext()) {
+            when (json.nextName()) {
+                "dailyGoal" -> goal = json.nextInt()
+                "reminderMinutes" -> reminder = json.nextInt()
+                "rapidMode" -> rapid = json.nextBoolean()
+                else -> json.skipValue()
+            }
+        }
+        json.endObject()
+        return SavedSettings(goal, reminder, rapid)
     }
 
     private fun readItem(json: JsonReader): SavedItem? {
@@ -129,7 +183,7 @@ class SortingProgressImpl @Inject constructor(private val db: SortrDatabase) : S
 
     private companion object {
         const val FORMAT = "sortr-progress"
-        const val VERSION = 1
+        const val VERSION = 2
 
         /** The vault isn't included: its photos are encrypted with keys that stay on the phone. */
         val SAVED = setOf(PhotoStatus.KEPT, PhotoStatus.SKIPPED, PhotoStatus.TRASHED)

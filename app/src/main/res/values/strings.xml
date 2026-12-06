@@ -858,4 +858,40 @@
     <string name="swipe_rapid_turn_off">Turn off rapid mode</string>
     <string name="swipe_rapid_on">Rapid mode on: flick to sort</string>
     <string name="swipe_rapid_off">Rapid mode off</string>
+
+    <!-- Problem reports -->
+    <string name="problems_title">Problem reports</string>
+    <string name="problems_none">None</string>
+    <string name="problems_empty">Sortr hasn\'t run into any problems. If it ever closes by itself or something fails, a short report is kept here, on this phone only.</string>
+    <plurals name="problems_count">
+        <item quantity="one">%1$s problem recorded.</item>
+        <item quantity="other">%1$s problems recorded.</item>
+    </plurals>
+    <string name="problems_newest_crash">Newest: Sortr closed, %1$s</string>
+    <string name="problems_newest_error">Newest: something failed, %1$s</string>
+    <string name="problems_body">Reports stay on this phone. They hold the app and Android versions and where things went wrong. Never photos, and file paths and names are blanked out. Share them to report a problem.</string>
+    <string name="problems_delete">Delete</string>
+    <string name="problems_share_subject">Sortr problem report</string>
+
+    <!-- Automatic backup and vault reminder -->
+    <string name="progress_auto">Automatic backup</string>
+    <string name="progress_auto_off">Once a week, to a folder you choose. Keeps people\'s names too.</string>
+    <string name="progress_auto_on">Weekly to %1$s</string>
+    <string name="progress_auto_last">Weekly to %1$s · last %2$s</string>
+    <string name="progress_auto_lost">Sortr can\'t reach the folder any more. Tap to choose it again.</string>
+    <string name="progress_auto_now">Back up now</string>
+    <string name="progress_auto_turned_off">Automatic backup is off. Copies already saved stay in the folder.</string>
+    <plurals name="progress_people_restored">
+        <item quantity="one">%1$s person named again.</item>
+        <item quantity="other">%1$s people named again.</item>
+    </plurals>
+    <plurals name="progress_people_waiting">
+        <item quantity="one">%1$s more will be named once the face scan reaches their photos.</item>
+        <item quantity="other">%1$s more will be named once the face scan reaches their photos.</item>
+    </plurals>
+    <string name="vault_reminder_title">Back up your vault</string>
+    <string name="vault_reminder_never">It has never been backed up. Uninstalling Sortr would delete it.</string>
+    <string name="vault_reminder_old">The last backup is over a month old.</string>
+
+    <string name="time_just_now">just now</string>
 </resources>

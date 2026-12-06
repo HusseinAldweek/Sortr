@@ -1,9 +1,9 @@
 package com.sortr.app.ui.vault
 
-import android.util.Log
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import coil3.ImageLoader
+import com.sortr.app.diagnostics.ProblemLog
 import com.sortr.app.vault.VaultImages
 import com.sortr.app.vault.VaultLock
 import com.sortr.domain.model.VaultItem
@@ -144,7 +144,7 @@ class VaultViewModel @Inject constructor(
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
-                Log.w(TAG, "Vault action failed", e)
+                ProblemLog.warn(TAG, "Vault action failed", e)
                 failure
             }
             _events.send(event)

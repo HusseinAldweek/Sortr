@@ -64,6 +64,21 @@ interface AppSettings {
 
     suspend fun setRapidMode(value: Boolean)
 
+    /** The folder (a document tree address) the weekly progress backup goes to; null when off. */
+    val autoBackupFolder: Flow<String?>
+
+    suspend fun setAutoBackupFolder(value: String?)
+
+    /** When the last automatic progress backup was written. */
+    val lastAutoBackupAt: Flow<Long?>
+
+    suspend fun setLastAutoBackupAt(value: Long)
+
+    /** When Home's "back up your vault" reminder was last dismissed. */
+    val vaultReminderDismissedAt: Flow<Long?>
+
+    suspend fun setVaultReminderDismissedAt(value: Long)
+
     /** Minutes after midnight for the daily goal reminder; null when it's off. */
     val goalReminderMinutes: Flow<Int?>
 

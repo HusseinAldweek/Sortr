@@ -21,11 +21,13 @@ import androidx.work.WorkManager
 import androidx.work.WorkerParameters
 import com.sortr.app.MainActivity
 import com.sortr.app.R
+import com.sortr.app.diagnostics.ProblemLog
 import com.sortr.app.ui.common.formatCount
 import com.sortr.data.analysis.ExactDuplicateIndexer
 import com.sortr.data.analysis.PhotoAnalysisIndexer
 import com.sortr.data.analysis.SmartIndexer
 import com.sortr.data.faces.FaceIndexer
+import com.sortr.data.repository.PeopleBackup
 import com.sortr.domain.model.FaceModelState
 import com.sortr.domain.repository.AppSettings
 import com.sortr.domain.repository.PeopleRepository
@@ -105,6 +107,7 @@ class FaceScanWorker @AssistedInject constructor(
     private val smart: SmartIndexer,
     private val indexer: FaceIndexer,
     private val people: PeopleRepository,
+    private val peopleBackup: PeopleBackup,
 ) : CoroutineWorker(context, params) {
 
     private var inForeground = false
@@ -117,7 +120,10 @@ class FaceScanWorker @AssistedInject constructor(
         val faces = if (facesEnabled) indexer.progress() else null
         val exactPending = exactDuplicates.pending()
         val smartDone = smart.progress().isComplete
-        if (analysed.isComplete && exactPending == 0 && smartDone && (faces == null || faces.isComplete)) return Result.success()
+        if (analysed.isComplete && exactPending == 0 && smartDone && (faces == null || faces.isComplete)) {
+            if (faces != null) restorePeople(final = true)
+            return Result.success()
+        }
 
         inForeground = try {
             setForeground(foregroundInfo(currentStage()))
@@ -139,11 +145,23 @@ class FaceScanWorker @AssistedInject constructor(
                 return if (people.modelState.value == FaceModelState.UNSUPPORTED) Result.failure() else faceResult
             }
             indexer.cleanUp()
+            restorePeople(final = true)
         }
         // Categories and text search last: the slowest step, and the least needed for sorting.
         val smartResult = runBatches(ScanStage.Kind.SMART) { smart.indexNextBatch() }
         if (smartResult != null) return smartResult
         return Result.success()
+    }
+
+    /** Names people restored from a progress file, now that their faces have been found. */
+    private suspend fun restorePeople(final: Boolean) {
+        try {
+            peopleBackup.applyPending(final)
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            ProblemLog.warn(TAG, "Restoring people failed", e)
+        }
     }
 
     /** Runs [batch] until it reports nothing left. Returns a result only if it has to stop early. */
@@ -154,7 +172,7 @@ class FaceScanWorker @AssistedInject constructor(
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
-                Log.w(TAG, "Scan batch failed ($kind)", e)
+                ProblemLog.warn(TAG, "Scan batch failed ($kind)", e)
                 return Result.retry()
             }
             if (handled == 0) return null

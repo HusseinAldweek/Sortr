@@ -42,6 +42,19 @@ object Sharing {
         }
     }
 
+    /** Shares plain text, like a problem report, through the share sheet. */
+    fun shareText(context: Context, subject: String, text: String) {
+        val intent = Intent(Intent.ACTION_SEND)
+            .setType("text/plain")
+            .putExtra(Intent.EXTRA_SUBJECT, subject)
+            .putExtra(Intent.EXTRA_TEXT, text)
+        try {
+            context.startActivity(Intent.createChooser(intent, null))
+        } catch (e: Exception) {
+            Log.w("Sharing", "No app to share with", e)
+        }
+    }
+
     fun shareUris(context: Context, uris: List<String>, mimeType: String = "image/*") =
         share(context, uris.map { ShareItem(it.toUri(), mimeType) })
 

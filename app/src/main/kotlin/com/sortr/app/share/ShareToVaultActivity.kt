@@ -5,7 +5,6 @@ import android.content.Intent
 import android.net.Uri
 import android.os.Bundle
 import android.provider.OpenableColumns
-import android.util.Log
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.viewModels
@@ -47,6 +46,7 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewModelScope
 import com.sortr.app.R
+import com.sortr.app.diagnostics.ProblemLog
 import com.sortr.app.launch.LaunchRequests
 import com.sortr.app.ui.common.formatCount
 import com.sortr.app.ui.design.IconBadge
@@ -112,7 +112,7 @@ class ShareToVaultViewModel @Inject constructor(
                 } catch (e: CancellationException) {
                     throw e
                 } catch (e: Exception) {
-                    Log.w(TAG, "Couldn't add a shared photo to the vault", e)
+                    ProblemLog.warn(TAG, "Couldn't add a shared photo to the vault", e)
                     failed++
                 }
             }

@@ -6,6 +6,7 @@ import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.emptyPreferences
 import androidx.datastore.preferences.core.floatPreferencesKey
 import androidx.datastore.preferences.core.intPreferencesKey
+import androidx.datastore.preferences.core.longPreferencesKey
 import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.core.stringSetPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
@@ -124,6 +125,24 @@ class AppSettingsImpl @Inject constructor(
         store.edit { it[RAPID_MODE] = value }
     }
 
+    override val autoBackupFolder: Flow<String?> = preferences.map { it[AUTO_BACKUP_FOLDER] }.distinctUntilChanged()
+
+    override suspend fun setAutoBackupFolder(value: String?) {
+        store.edit { if (value == null) it.remove(AUTO_BACKUP_FOLDER) else it[AUTO_BACKUP_FOLDER] = value }
+    }
+
+    override val lastAutoBackupAt: Flow<Long?> = preferences.map { it[LAST_AUTO_BACKUP_AT] }.distinctUntilChanged()
+
+    override suspend fun setLastAutoBackupAt(value: Long) {
+        store.edit { it[LAST_AUTO_BACKUP_AT] = value }
+    }
+
+    override val vaultReminderDismissedAt: Flow<Long?> = preferences.map { it[VAULT_REMINDER_DISMISSED_AT] }.distinctUntilChanged()
+
+    override suspend fun setVaultReminderDismissedAt(value: Long) {
+        store.edit { it[VAULT_REMINDER_DISMISSED_AT] = value }
+    }
+
     override val goalReminderMinutes: Flow<Int?> =
         preferences.map { prefs -> prefs[GOAL_REMINDER_MINUTES]?.takeIf { it in 0 until 24 * 60 } }.distinctUntilChanged()
 
@@ -147,5 +166,8 @@ class AppSettingsImpl @Inject constructor(
         val GF_ENABLED = booleanPreferencesKey("gf_mode_enabled")
         val GF_ACTIVE = booleanPreferencesKey("gf_mode_active")
         val RAPID_MODE = booleanPreferencesKey("rapid_mode")
+        val AUTO_BACKUP_FOLDER = stringPreferencesKey("auto_backup_folder")
+        val LAST_AUTO_BACKUP_AT = longPreferencesKey("last_auto_backup_at")
+        val VAULT_REMINDER_DISMISSED_AT = longPreferencesKey("vault_reminder_dismissed_at")
     }
 }

@@ -2,7 +2,6 @@ package com.sortr.app.ui.vault
 
 import android.app.Activity
 import android.content.IntentSender
-import android.util.Log
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.IntentSenderRequest
 import androidx.activity.result.contract.ActivityResultContracts
@@ -38,6 +37,7 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewModelScope
 import com.sortr.app.R
+import com.sortr.app.diagnostics.ProblemLog
 import com.sortr.app.media.DeleteRequestFactory
 import com.sortr.app.ui.common.formatCount
 import com.sortr.app.ui.design.GroupedCard
@@ -133,7 +133,7 @@ class RemoveOriginalsViewModel @Inject constructor(
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
-                Log.w(TAG, "Couldn't start removing originals", e)
+                ProblemLog.warn(TAG, "Couldn't start removing originals", e)
                 awaitingConfirmation = emptyList()
                 busy.value = false
                 _events.send(RemoveOriginalsEvent.Failed)
@@ -166,7 +166,7 @@ class RemoveOriginalsViewModel @Inject constructor(
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
-                Log.w(TAG, "Couldn't record removed originals", e)
+                ProblemLog.warn(TAG, "Couldn't record removed originals", e)
                 _events.send(RemoveOriginalsEvent.Failed)
             } finally {
                 if (!waitingForHidden) busy.value = false
@@ -193,7 +193,7 @@ class RemoveOriginalsViewModel @Inject constructor(
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
-                Log.w(TAG, "Couldn't remove hidden originals", e)
+                ProblemLog.warn(TAG, "Couldn't remove hidden originals", e)
                 _events.send(RemoveOriginalsEvent.Failed)
             } finally {
                 removedSoFar = 0

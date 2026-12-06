@@ -143,7 +143,7 @@ certificate as the build on your phone). Builds still sign with the original on 
      Sorting progress → Save. Then uninstall Sortr, install the new APK, and import both files.
      People names come back once 6.4 is done, so with a new key we do 6.4 before 6.1.
 
-### 6.2 Proper version numbers: S
+### 6.2 Proper version numbers: S · ✅ done
 
 - **What:** Every build I send you gets a higher version number, shown in Settings → About.
 - **Why:** So you (and I) always know which build is on your phone. Android also refuses to
@@ -153,7 +153,7 @@ certificate as the build on your phone). Builds still sign with the original on 
 - **Done when:** Settings → About shows e.g. "0.9.1 (12)".
 - **Test on your phone:** Open Settings → About and check the number matches the one I give you.
 
-### 6.3 Crash safety and a local problem report: M
+### 6.3 Crash safety and a local problem report: M · ✅ done
 
 - **What:** When something goes wrong, Sortr shows a clear message instead of closing. If it
   does crash, it writes a short report **on the phone**. Settings → About → **Problem report**
@@ -173,7 +173,7 @@ certificate as the build on your phone). Builds still sign with the original on 
 - **Test on your phone:** Settings → About → Problem report should say "No problems recorded".
   If Sortr ever closes by itself, open that screen and share the report with me.
 
-### 6.4 Automatic backup of your progress: M
+### 6.4 Automatic backup of your progress: M · ✅ done
 
 - **What:** Sortr saves your sorting progress **and your people's names** to a folder you pick
   (for example Documents, or a USB-OTG stick) once a week. It also reminds you monthly to
@@ -1013,9 +1013,9 @@ Tick these off as we go.
 **Phase 6: Protect what you have**
 - [x] 6.0 Rapid mode (added on request)
 - [ ] 6.1 Back up the signing key (skipped for now)
-- [ ] 6.2 Version numbers
-- [ ] 6.3 Crash safety and problem report
-- [ ] 6.4 Automatic progress backup
+- [x] 6.2 Version numbers
+- [x] 6.3 Crash safety and problem report
+- [x] 6.4 Automatic progress backup
 - [ ] 6.5 Full test on the A35
 - [ ] 6.6 Speed with a big library
 

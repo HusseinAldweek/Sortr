@@ -30,6 +30,7 @@ work the same, and the next five photos are loaded ahead so nothing waits.
 | 4 | Videos, similar and blurry photos, sessions by year/month/album/app/size, albums (merge, rename, move), custom sessions, stats, new look | Done |
 | 5 | Apple-style look everywhere, faster face pictures, big-gallery tuning, swipe-down viewer, restore to original album, Arabic-ready layout | Done |
 | Final plan 1 | Rapid mode (no card animation, flick to sort) | Done |
+| Final plan 2 | Version numbers, problem reports kept on the phone, weekly automatic progress backup with people's names, vault backup reminder | Done |
 | Extras 3 | Browse before sorting (every category opens its photos first), tap a photo to open it everywhere, hidden GF mode | Done |
 | Extras 2 | Screenshots page and tidy-up, On this day, daily goal with streak and reminder, home screen widget, Arabic translation, exact duplicates (photos and videos), Recently sorted with Undo, save/restore sorting progress, share into the vault, smart categories, text search | Done |
 | Extras | WhatsApp's hidden media and a WhatsApp page, cleaner Home, hold and drag to select, Share everywhere, organize by year, moves that copy when Android refuses, View/Delete/Share/Move for faces and people, "Try again" for unsorted faces, photo checks on several cores, purple icon again | Done |
@@ -315,6 +316,33 @@ skipped or put in the Trash, matched by album, file name and size (gallery ids d
 reinstall). **Restore** applies it to photos that are still waiting to be sorted; decisions you
 already made on this phone win. The vault isn't part of this file; it has its own encrypted
 backup.
+
+The file also holds **named people** and a few settings (daily goal, reminder time, rapid mode).
+Each face is saved as its photo plus the centre of the face box, since face ids don't survive a
+reinstall. After a restore, every face the scan has already found is given its name again at
+once. People whose photos aren't scanned yet wait in a small file, and are named as the face
+scan reaches them. Settings that are already set on this phone aren't overwritten. Files saved
+by older versions still restore.
+
+**Automatic backup** (the switch under Sorting progress) asks for a folder, writes the first
+copy straight away, then writes a new one once a week while charging. Only the 4 newest
+`sortr-progress-auto-<date>.json` files are kept; files you saved by hand are never touched.
+**Back up now** writes today's copy at once. If the folder is deleted or the permission is lost,
+the row says so; tap it to choose the folder again.
+
+Home shows **Back up your vault** when the vault has photos and its last backup is more than a
+month old (or there's none). Tapping it opens the vault backup; the × hides it for a month.
+
+### Problem reports
+
+If Sortr closes by itself, or something fails in the background, a short report is written to
+the app's private storage: app and Android version, phone model and where it failed. File paths
+and names are blanked out and nothing from a photo is included. The newest 10 are kept.
+**Settings → About → Problem reports** shows the count and the newest one, and lets you
+**Share** them (through any app you pick) or **Delete** them. Nothing is sent on its own.
+
+The version in Settings → About comes from `sortr.versionName` and `sortr.versionCode` in
+`gradle.properties`; the code goes up by one for every build sent to the phone.
 
 ### Similar and blurry photos
 

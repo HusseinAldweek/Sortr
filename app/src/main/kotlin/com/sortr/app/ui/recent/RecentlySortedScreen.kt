@@ -1,6 +1,5 @@
 package com.sortr.app.ui.recent
 
-import android.util.Log
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
@@ -46,6 +45,7 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewModelScope
 import com.sortr.app.R
+import com.sortr.app.diagnostics.ProblemLog
 import com.sortr.app.ui.common.formatCount
 import com.sortr.app.ui.common.formatDate
 import com.sortr.app.ui.design.BarTextButton
@@ -155,7 +155,7 @@ class RecentlySortedViewModel @Inject constructor(
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
-                Log.w(TAG, "Undo failed", e)
+                ProblemLog.warn(TAG, "Undo failed", e)
             }
         }
     }

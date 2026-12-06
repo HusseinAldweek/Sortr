@@ -1,6 +1,8 @@
 package com.sortr.app
 
 import android.app.Application
+import android.content.pm.ApplicationInfo
+import android.os.StrictMode
 import androidx.hilt.work.HiltWorkerFactory
 import androidx.lifecycle.ProcessLifecycleOwner
 import androidx.work.Configuration
@@ -9,6 +11,7 @@ import coil3.PlatformContext
 import coil3.SingletonImageLoader
 import coil3.memory.MemoryCache
 import coil3.request.crossfade
+import com.sortr.app.diagnostics.ProblemLog
 import com.sortr.app.faces.ScanNotifications
 import com.sortr.app.goal.GoalNotifications
 import com.sortr.app.image.FaceCropFetcher
@@ -40,7 +43,14 @@ class SortrApplication : Application(), SingletonImageLoader.Factory, Configurat
         get() = Configuration.Builder().setWorkerFactory(workerFactory).build()
 
     override fun onCreate() {
+        // First, so even a crash during start-up leaves a report (kept on the phone only).
+        ProblemLog.install(this)
         super.onCreate()
+        if (applicationInfo.flags and ApplicationInfo.FLAG_DEBUGGABLE != 0) {
+            // Test builds only: note slow disk or network work on the main thread in the log.
+            StrictMode.setThreadPolicy(StrictMode.ThreadPolicy.Builder().detectAll().penaltyLog().build())
+            StrictMode.setVmPolicy(StrictMode.VmPolicy.Builder().detectLeakedClosableObjects().detectLeakedSqlLiteObjects().penaltyLog().build())
+        }
         // Lock the vault whenever the app leaves the screen.
         ProcessLifecycleOwner.get().lifecycle.addObserver(vaultLock)
         ScanNotifications.createChannel(this)

@@ -119,6 +119,8 @@ class HomeActions(
     val openTrash: () -> Unit,
     val openVault: () -> Unit,
     val openSettings: () -> Unit,
+    /** Settings, straight into exporting a vault backup. */
+    val backUpVault: () -> Unit,
     val openDates: () -> Unit,
     val openAlbums: () -> Unit,
     val openDuplicates: () -> Unit,
@@ -149,8 +151,10 @@ fun HomeScreen(
     originalsViewModel: RemoveOriginalsViewModel = hiltViewModel(),
     whatsAppViewModel: WhatsAppAccessViewModel = hiltViewModel(),
     pendingMoves: PendingMovesViewModel = hiltViewModel(),
+    vaultReminderViewModel: VaultBackupReminderViewModel = hiltViewModel(),
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
+    val vaultReminder by vaultReminderViewModel.reminder.collectAsStateWithLifecycle()
     val originals by originalsViewModel.state.collectAsStateWithLifecycle()
     val whatsApp by whatsAppViewModel.state.collectAsStateWithLifecycle()
     val summary = state.summary
@@ -232,6 +236,9 @@ fun HomeScreen(
                     },
                 )
             }
+        }
+        if (vaultReminder != VaultReminder.NONE) {
+            add { VaultBackupReminderRow(vaultReminder, onBackUp = actions.backUpVault, onDismiss = vaultReminderViewModel::dismiss) }
         }
         if (whatsAppApp != null) {
             add {

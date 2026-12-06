@@ -23,6 +23,10 @@ data class ProgressImportResult(
     val alreadySorted: Int,
     /** No longer on the phone, or renamed. */
     val notFound: Int,
+    /** Named people found again. */
+    val people: Int = 0,
+    /** Named people whose photos haven't been scanned for faces yet; they follow when the scan gets there. */
+    val peopleWaiting: Int = 0,
 )
 
 /** The file isn't a Sortr progress file, or is damaged. */

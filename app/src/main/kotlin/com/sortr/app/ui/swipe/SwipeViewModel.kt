@@ -1,10 +1,10 @@
 package com.sortr.app.ui.swipe
 
-import android.util.Log
 import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import androidx.navigation.toRoute
+import com.sortr.app.diagnostics.ProblemLog
 import com.sortr.app.ui.navigation.SwipeRoute
 import com.sortr.domain.model.Album
 import com.sortr.domain.model.Photo
@@ -221,7 +221,7 @@ class SwipeViewModel @Inject constructor(
         } catch (e: CancellationException) {
             throw e
         } catch (e: Exception) {
-            Log.w(TAG, "Saving a decision failed", e)
+            ProblemLog.warn(TAG, "Saving a decision failed", e)
             _messages.send(SwipeMessage.SAVE_FAILED)
         }
     }

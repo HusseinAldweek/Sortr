@@ -1,6 +1,5 @@
 package com.sortr.app.ui.library
 
-import android.util.Log
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -67,6 +66,7 @@ import androidx.lifecycle.viewModelScope
 import androidx.navigation.toRoute
 import coil3.compose.AsyncImage
 import com.sortr.app.R
+import com.sortr.app.diagnostics.ProblemLog
 import com.sortr.app.image.MediaThumbnail
 import com.sortr.app.ui.common.formatBytes
 import com.sortr.app.ui.common.formatCount
@@ -193,7 +193,7 @@ class DuplicatesViewModel @Inject constructor(
             mutex.withLock {
                 val decisions = lastDecisions
                 lastDecisions = emptyList()
-                runCatching { photos.undoDecisions(decisions) }.onFailure { Log.w(TAG, "Undo failed", it) }
+                runCatching { photos.undoDecisions(decisions) }.onFailure { ProblemLog.warn(TAG, "Undo failed", it) }
             }
         }
     }
@@ -217,7 +217,7 @@ class DuplicatesViewModel @Inject constructor(
                 } catch (e: CancellationException) {
                     throw e
                 } catch (e: Exception) {
-                    Log.w(TAG, "Saving decisions failed", e)
+                    ProblemLog.warn(TAG, "Saving decisions failed", e)
                     _messages.send(DuplicatesMessage.Failed)
                     emptyList()
                 }

@@ -145,6 +145,7 @@ fun SortrNavHost(
                     openTrash = { entry.go(TrashRoute) },
                     openVault = { entry.go(VaultRoute) },
                     openSettings = { entry.go(SettingsRoute()) },
+                    backUpVault = { entry.go(SettingsRoute(startBackup = true)) },
                     openDates = { entry.go(DatesRoute) },
                     openAlbums = { entry.go(AlbumsRoute) },
                     openDuplicates = { entry.go(DuplicatesRoute()) },
