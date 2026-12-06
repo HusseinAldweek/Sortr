@@ -62,6 +62,27 @@ data class PhotoEntity(
      */
     @ColumnInfo(defaultValue = "NULL")
     val pendingMovePath: String? = null,
+    /** Android's own favorite flag, read during sync and set through its dialog. */
+    @ColumnInfo(defaultValue = "0")
+    val isFavorite: Boolean = false,
+)
+
+/**
+ * A decision on a photo that dropped out of "Select photos" access. If the photo is selected
+ * again (same id, or the same album, name and size), the decision is put back. Kept 90 days.
+ */
+@Entity(
+    tableName = "remembered_decisions",
+    indices = [Index("rememberedAt")],
+)
+data class RememberedDecisionEntity(
+    @PrimaryKey val mediaStoreId: Long,
+    val relativePath: String?,
+    val displayName: String,
+    val size: Long,
+    val status: PhotoStatus,
+    val statusChangedAt: Long,
+    val rememberedAt: Long,
 )
 
 /** Text read from photos, for searching. Rows of photos that went into the vault are deleted. */

@@ -15,7 +15,7 @@ enum class ActionType {
     PRIVATE,
     SKIP,
 
-    /** Taken back out of the in-app Trash. */
+    /** Taken back out of the in-app Trash (older versions; restoring now logs [KEEP]). */
     RESTORE,
 
     /** Deleted from the device after the system confirmation. */

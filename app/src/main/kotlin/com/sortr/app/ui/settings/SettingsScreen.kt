@@ -134,7 +134,10 @@ fun SettingsScreen(
     fun proceed(action: VaultAction) {
         when (action) {
             VaultAction.EXPORT -> askExportPassword = true
-            VaultAction.IMPORT -> openBackupFile.launch(arrayOf("*/*"))
+            VaultAction.IMPORT -> {
+                viewModel.expectPickerTrip()
+                openBackupFile.launch(arrayOf("*/*"))
+            }
         }
     }
 
@@ -369,6 +372,7 @@ fun SettingsScreen(
             onSubmit = { password ->
                 askExportPassword = false
                 viewModel.setExportPassword(password)
+                viewModel.expectPickerTrip()
                 createBackupFile.launch("sortr-vault-${LocalDate.now()}.sortrvault")
             },
             onDismiss = { askExportPassword = false },

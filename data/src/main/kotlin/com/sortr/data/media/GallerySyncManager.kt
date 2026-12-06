@@ -10,6 +10,7 @@ import androidx.room.withTransaction
 import com.sortr.data.db.PhotoEntity
 import com.sortr.data.db.PhotoMetadataUpdate
 import com.sortr.data.db.PhotoSyncKey
+import com.sortr.data.db.RememberedDecisionEntity
 import com.sortr.data.db.SQL_CHUNK
 import com.sortr.data.db.SortrDatabase
 import com.sortr.data.di.ApplicationScope
@@ -147,17 +148,37 @@ class GallerySyncManager @Inject constructor(
         val inserts = ArrayList<PhotoEntity>()
         val updates = ArrayList<PhotoMetadataUpdate>()
         val moves = ArrayList<MediaItem>()
+        val favorites = HashMap<Boolean, MutableList<Long>>()
+        // Decisions on photos that dropped out of "Select photos" access, to put back if they return.
+        photoDao.forgetDecisionsBefore(wallClock - REMEMBER_MS)
+        val remembered = RememberedDecisions(photoDao.rememberedDecisions())
 
         for (item in items) {
             val existing = known[item.id]
             when {
-                existing == null -> inserts += item.toNewEntity(now, kept = returning.remove(item.id))
+                existing == null -> {
+                    val kept = returning.remove(item.id)
+                    val earlier = if (kept) null else remembered.match(item.id, item.relativePath, item.displayName, item.size)
+                    inserts += item.toNewEntity(now, kept).let { entity ->
+                        if (earlier == null) entity else entity.copy(status = earlier.status, statusChangedAt = earlier.statusChangedAt)
+                    }
+                }
                 existing.dateModified != item.dateModified || existing.size != item.size ->
                     updates += item.toMetadataUpdate()
                 existing.relativePath != item.relativePath -> moves += item
             }
+            if (existing != null && existing.isFavorite != item.isFavorite) favorites.getOrPut(item.isFavorite) { ArrayList() } += item.id
         }
         val removed = readableIds.filterNot(seen::contains)
+        if (access.endsWith(":selected") && removed.isNotEmpty()) {
+            val decided = removed.chunked(SQL_CHUNK).flatMap { photoDao.decidedOf(it) }
+            photoDao.remember(
+                decided.map {
+                    RememberedDecisionEntity(it.mediaStoreId, it.relativePath, it.displayName, it.size, it.status, it.statusChangedAt, wallClock)
+                },
+            )
+        }
+        remembered.used.chunked(SQL_CHUNK).forEach { photoDao.forgetDecisions(it) }
 
         inserts.chunked(SQL_CHUNK).forEach { db.withTransaction { photoDao.insertAll(it) } }
         updates.chunked(SQL_CHUNK).forEach { chunk ->
@@ -173,6 +194,7 @@ class GallerySyncManager @Inject constructor(
             group.map { it.id }.chunked(SQL_CHUNK).forEach { photoDao.setLocation(it, path, bucket) }
         }
         removed.chunked(SQL_CHUNK).forEach { photoDao.deleteByIds(it) }
+        favorites.forEach { (favorite, ids) -> ids.chunked(SQL_CHUNK).forEach { photoDao.setFavorite(it, favorite) } }
 
         if (marks != null) {
             syncState.save(GallerySyncPoint(marks, access, fullSyncAt = if (readChanges) previous!!.fullSyncAt else wallClock))
@@ -289,6 +311,7 @@ class GallerySyncManager @Inject constructor(
         statusChangedAt = now,
         mediaType = mediaType,
         durationMs = durationMs,
+        isFavorite = isFavorite,
     )
 
     private fun MediaItem.toMetadataUpdate() = PhotoMetadataUpdate(
@@ -311,5 +334,6 @@ class GallerySyncManager @Inject constructor(
         const val TAG = "GallerySync"
         const val CHANGE_DEBOUNCE_MS = 1_500L
         val FULL_SYNC_EVERY_MS = java.util.concurrent.TimeUnit.DAYS.toMillis(1)
+        val REMEMBER_MS = java.util.concurrent.TimeUnit.DAYS.toMillis(90)
     }
 }

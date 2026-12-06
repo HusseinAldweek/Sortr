@@ -138,6 +138,9 @@ class SettingsViewModel @Inject constructor(
 
     val isVaultUnlocked: Boolean get() = vaultLock.isUnlocked
 
+    /** The backup file picker is another app; coming straight back shouldn't lock the vault. */
+    fun expectPickerTrip() = vaultLock.expectLeave()
+
     fun resetReviewed() {
         viewModelScope.launch {
             photos.resetReviewed()

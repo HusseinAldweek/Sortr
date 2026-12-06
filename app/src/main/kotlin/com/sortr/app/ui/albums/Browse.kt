@@ -1,6 +1,10 @@
 package com.sortr.app.ui.albums
 
+import android.app.Activity
 import androidx.activity.compose.BackHandler
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.IntentSenderRequest
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -20,6 +24,8 @@ import androidx.compose.foundation.lazy.grid.rememberLazyGridState
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.DriveFileMove
 import androidx.compose.material.icons.rounded.Delete
+import androidx.compose.material.icons.rounded.FavoriteBorder
+import androidx.compose.material.icons.rounded.HeartBroken
 import androidx.compose.material.icons.rounded.Share
 import androidx.compose.material.icons.rounded.Style
 import androidx.compose.material3.CircularProgressIndicator
@@ -50,6 +56,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewModelScope
 import com.sortr.app.R
 import com.sortr.app.media.DeleteRequestFactory
+import com.sortr.app.media.Favorites
 import com.sortr.app.media.ShareItem
 import com.sortr.app.media.Sharing
 import com.sortr.app.media.WriteRequestFactory
@@ -172,6 +179,12 @@ fun PhotoBrowser(
     }
     BackHandler(enabled = selecting) { stopSelecting() }
     val selectedPhotos = items.filter { it.id in selected }
+    val markable = selectedPhotos.filter(Favorites::canMark)
+    // Every selected photo is a favorite already: the button takes them out instead.
+    val unfavorite = markable.isNotEmpty() && markable.all { it.isFavorite }
+    val favoriteLauncher = rememberLauncherForActivityResult(ActivityResultContracts.StartIntentSenderForResult()) { result ->
+        if (result.resultCode == Activity.RESULT_OK) stopSelecting()
+    }
     // Already in display order, so grouping keeps the newest year first.
     val groups = remember(items, byYear) { if (byYear) items.groupBy { yearOf(it.dateTaken) }.toList() else listOf(null to items) }
 
@@ -196,6 +209,15 @@ fun PhotoBrowser(
                         ToolbarItem(Icons.Rounded.Share, stringResource(R.string.action_share), {
                             Sharing.share(context, selectedPhotos.map { ShareItem(it.uri.toUri(), it.mimeType) })
                         }, enabled = selected.isNotEmpty()),
+                        ToolbarItem(
+                            if (unfavorite) Icons.Rounded.HeartBroken else Icons.Rounded.FavoriteBorder,
+                            stringResource(if (unfavorite) R.string.favorite_remove_short else R.string.favorite_add_short),
+                            {
+                                runCatching { Favorites.request(context, markable, !unfavorite) }.getOrNull()
+                                    ?.let { favoriteLauncher.launch(IntentSenderRequest.Builder(it).build()) }
+                            },
+                            enabled = markable.isNotEmpty(),
+                        ),
                         ToolbarItem(
                             Icons.AutoMirrored.Rounded.DriveFileMove,
                             stringResource(R.string.album_move_to),

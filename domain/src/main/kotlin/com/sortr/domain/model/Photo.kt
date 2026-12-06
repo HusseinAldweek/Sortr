@@ -24,6 +24,8 @@ data class Photo(
      * move dialogs don't cover these files.
      */
     val fromHiddenFolder: Boolean = false,
+    /** Marked as a favorite in Android, so gallery apps show it as one too. */
+    val isFavorite: Boolean = false,
 ) {
     val isVideo: Boolean get() = mediaType == MediaType.VIDEO
 }

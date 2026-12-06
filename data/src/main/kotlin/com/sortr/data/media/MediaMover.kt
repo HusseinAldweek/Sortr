@@ -37,6 +37,7 @@ class MediaMover @Inject constructor(
     private val db: SortrDatabase,
     private val sync: GallerySync,
     private val locator: MediaLocator,
+    private val emptyFolders: EmptyFolders,
 ) {
     private val photoDao = db.photoDao()
 
@@ -45,6 +46,7 @@ class MediaMover @Inject constructor(
         var moved = 0
         var failed = 0
         val copies = ArrayList<MovedCopy>()
+        val leftFrom = HashSet<String?>()
         for (photo in photos) {
             if (photo.relativePath == relativePath) continue
             val uri = locator.mediaStoreUri(photo.uri.toUri())
@@ -52,6 +54,7 @@ class MediaMover @Inject constructor(
                 // Record the new location and modified time so the next sync doesn't mistake
                 // the move for an edit and scan the photo again.
                 photoDao.setMoved(photo.id, relativePath, bucketName, dateModified(uri) ?: 0L)
+                leftFrom += photo.relativePath
                 moved++
                 continue
             }
@@ -59,6 +62,7 @@ class MediaMover @Inject constructor(
             if (copy != null) copies += copy else failed++
         }
         if (moved > 0 || copies.isNotEmpty()) sync.requestSync()
+        emptyFolders.noteMovedOut(leftFrom)
         MoveResult(moved = moved, failed = failed, copies = copies)
     }
 
@@ -72,6 +76,7 @@ class MediaMover @Inject constructor(
         val (kept, undone) = copies.partition { it.original.id !in stillThere }
         // The originals' rows go (their faces with them); the copies carry the review status.
         kept.map { it.original.id }.chunked(SQL_CHUNK).forEach { photoDao.deleteByIds(it) }
+        emptyFolders.noteMovedOut(kept.map { it.original.relativePath })
         for (copy in undone) {
             // Sortr created this file itself, so it may delete it without asking.
             runCatching { context.contentResolver.delete(copy.copyUri.toUri(), null, null) }

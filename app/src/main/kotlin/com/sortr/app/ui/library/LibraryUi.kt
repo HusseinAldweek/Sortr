@@ -106,6 +106,7 @@ fun sessionTitle(filter: SessionFilter, personName: String? = null): String = wh
     is SessionFilter.Screenshots ->
         stringResource(if (filter.olderThanDays == null) R.string.session_screenshots else R.string.session_old_screenshots)
     SessionFilter.OnThisDay -> stringResource(R.string.session_on_this_day)
+    SessionFilter.Favorites -> stringResource(R.string.session_favorites)
     is SessionFilter.Category -> stringResource(filter.category.labelRes)
     is SessionFilter.TextSearch -> stringResource(R.string.session_search, filter.query.trim())
 }

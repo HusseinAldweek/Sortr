@@ -1209,4 +1209,61 @@
         <item quantity="many">%1$s يومًا</item>
         <item quantity="other">%1$s يوم</item>
     </plurals>
+
+    <!-- Favorites -->
+    <string name="session_favorites">المفضلة</string>
+    <plurals name="favorites_count">
+        <item quantity="zero">لا صور مفضلة</item>
+        <item quantity="one">صورة مفضلة واحدة</item>
+        <item quantity="two">صورتان مفضلتان</item>
+        <item quantity="few">%1$s صور مفضلة</item>
+        <item quantity="many">%1$s صورة مفضلة</item>
+        <item quantity="other">%1$s صورة مفضلة</item>
+    </plurals>
+    <string name="favorite_add">إضافة إلى المفضلة</string>
+    <string name="favorite_remove">إزالة من المفضلة</string>
+    <string name="favorite_add_short">تفضيل</string>
+    <string name="favorite_remove_short">إلغاء التفضيل</string>
+
+    <!-- Tidy empty folders -->
+    <plurals name="tidy_banner_title">
+        <item quantity="zero">لا مجلدات فارغة</item>
+        <item quantity="one">بقي مجلد فارغ واحد</item>
+        <item quantity="two">بقي مجلدان فارغان</item>
+        <item quantity="few">بقيت %1$s مجلدات فارغة</item>
+        <item quantity="many">بقي %1$s مجلدًا فارغًا</item>
+        <item quantity="other">بقي %1$s مجلد فارغ</item>
+    </plurals>
+    <string name="tidy_banner_body">يحتفظ Android بالمجلدات بعد أن ينقل Sortr كل ما فيها. اضغط لإزالتها.</string>
+    <string name="tidy_not_now">ليس الآن</string>
+    <string name="tidy_nothing">لا توجد مجلدات فارغة لإزالتها.</string>
+    <string name="tidy_access_title">السماح بالوصول إلى المجلد</string>
+    <string name="tidy_access_body">لإزالة المجلدات الفارغة، يحتاج Sortr إلى الوصول إلى مجلد %1$s مرة واحدة. في الشاشة التالية، اضغط «استخدام هذا المجلد» ثم «سماح».</string>
+    <string name="tidy_wrong_folder">لم يكن هذا مجلد DCIM أو Pictures، فلم تُحذف أي مجلدات.</string>
+    <plurals name="tidy_confirm_title">
+        <item quantity="zero">إزالة المجلدات الفارغة؟</item>
+        <item quantity="one">إزالة مجلد فارغ واحد؟</item>
+        <item quantity="two">إزالة مجلدين فارغين؟</item>
+        <item quantity="few">إزالة %1$s مجلدات فارغة؟</item>
+        <item quantity="many">إزالة %1$s مجلدًا فارغًا؟</item>
+        <item quantity="other">إزالة %1$s مجلد فارغ؟</item>
+    </plurals>
+    <string name="tidy_confirm_body">تُزال فقط المجلدات التي لم يبقَ فيها أي شيء. لا تُمس صورك.</string>
+    <plurals name="tidy_more">
+        <item quantity="zero">ولا مزيد</item>
+        <item quantity="one">ومجلد آخر</item>
+        <item quantity="two">ومجلدان آخران</item>
+        <item quantity="few">و%1$s مجلدات أخرى</item>
+        <item quantity="many">و%1$s مجلدًا آخر</item>
+        <item quantity="other">و%1$s مجلد آخر</item>
+    </plurals>
+    <string name="tidy_remove">إزالة</string>
+    <plurals name="tidy_removed">
+        <item quantity="zero">لم يُزل أي مجلد</item>
+        <item quantity="one">أُزيل مجلد فارغ واحد</item>
+        <item quantity="two">أُزيل مجلدان فارغان</item>
+        <item quantity="few">أُزيلت %1$s مجلدات فارغة</item>
+        <item quantity="many">أُزيل %1$s مجلدًا فارغًا</item>
+        <item quantity="other">أُزيل %1$s مجلد فارغ</item>
+    </plurals>
 </resources>

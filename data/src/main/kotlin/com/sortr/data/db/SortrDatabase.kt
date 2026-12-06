@@ -13,8 +13,9 @@ import androidx.room.TypeConverters
         VaultItemEntity::class,
         ActionEntity::class,
         PhotoTextEntity::class,
+        RememberedDecisionEntity::class,
     ],
-    version = 9,
+    version = 10,
     exportSchema = true,
     autoMigrations = [
         // v2: vault content hash and dimensions.
@@ -33,6 +34,8 @@ import androidx.room.TypeConverters
         AutoMigration(from = 7, to = 8),
         // v9: albums photos are waiting to be moved to.
         AutoMigration(from = 8, to = 9),
+        // v10: favorites, and decisions remembered while a photo is out of "Select photos" access.
+        AutoMigration(from = 9, to = 10),
     ],
 )
 @TypeConverters(Converters::class)

@@ -92,6 +92,7 @@ data class QuickCounts(
     val largeToReview: Int = 0,
     val albums: Int = 0,
     val years: Int = 0,
+    val favorites: Int = 0,
 )
 
 data class AnalysisProgress(val analysed: Int, val total: Int) {

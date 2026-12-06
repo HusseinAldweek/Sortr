@@ -31,6 +31,8 @@ data class MediaItem(
     val bucketName: String?,
     val relativePath: String?,
     val durationMs: Long?,
+    /** Marked as a favorite in Android (shared with gallery apps). */
+    val isFavorite: Boolean = false,
 )
 
 /** Where MediaStore's change counter stands on one storage volume. */
@@ -150,6 +152,7 @@ class MediaStoreSource @Inject constructor(
         add(MediaStore.MediaColumns.ORIENTATION)
         add(MediaStore.MediaColumns.BUCKET_DISPLAY_NAME)
         add(MediaStore.MediaColumns.RELATIVE_PATH)
+        add(MediaStore.MediaColumns.IS_FAVORITE)
         if (type == MediaType.VIDEO) add(MediaStore.MediaColumns.DURATION)
     }.toTypedArray()
 
@@ -168,6 +171,7 @@ class MediaStoreSource @Inject constructor(
         val orientationCol = c.getColumnIndexOrThrow(MediaStore.MediaColumns.ORIENTATION)
         val bucketCol = c.getColumnIndexOrThrow(MediaStore.MediaColumns.BUCKET_DISPLAY_NAME)
         val pathCol = c.getColumnIndexOrThrow(MediaStore.MediaColumns.RELATIVE_PATH)
+        val favoriteCol = c.getColumnIndexOrThrow(MediaStore.MediaColumns.IS_FAVORITE)
         val durationCol = if (isVideo) c.getColumnIndexOrThrow(MediaStore.MediaColumns.DURATION) else -1
 
         val items = ArrayList<MediaItem>(c.count)
@@ -193,6 +197,7 @@ class MediaStoreSource @Inject constructor(
                 bucketName = c.getString(bucketCol),
                 relativePath = c.getString(pathCol),
                 durationMs = if (isVideo) c.getLong(durationCol).takeIf { it > 0 } else null,
+                isFavorite = c.getInt(favoriteCol) == 1,
             )
         }
         return items

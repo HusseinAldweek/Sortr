@@ -27,6 +27,7 @@ import androidx.compose.material.icons.automirrored.rounded.DriveFileMove
 import androidx.compose.material.icons.rounded.BarChart
 import androidx.compose.material.icons.rounded.BlurOn
 import androidx.compose.material.icons.rounded.CalendarMonth
+import androidx.compose.material.icons.rounded.Favorite
 import androidx.compose.material.icons.rounded.Category
 import androidx.compose.material.icons.rounded.Check
 import androidx.compose.material.icons.rounded.Close
@@ -501,10 +502,11 @@ private fun LazyListScope.peopleSection(state: HomeUiState, actions: HomeActions
     }
 }
 
-/** The daily goal and photos from this date in earlier years, when there's something to show. */
+/** The daily goal, photos from this date in earlier years and favorites, when there's something to show. */
 private fun LazyListScope.todaySection(state: HomeUiState, actions: HomeActions) {
     val goal = state.goal
-    if (!goal.enabled && state.onThisDay == 0) return
+    val favorites = state.browse.counts.favorites
+    if (!goal.enabled && state.onThisDay == 0 && favorites == 0) return
     item {
         val palette = MaterialTheme.palette
         GroupedSection {
@@ -545,6 +547,17 @@ private fun LazyListScope.todaySection(state: HomeUiState, actions: HomeActions)
                         icon = Icons.Rounded.History,
                         iconColor = palette.teal,
                         onClick = { actions.openFilter(SessionFilter.OnThisDay.key) },
+                    )
+                }
+            }
+            if (favorites > 0) {
+                row {
+                    ListRow(
+                        title = stringResource(R.string.session_favorites),
+                        subtitle = pluralStringResource(R.plurals.favorites_count, favorites, formatCount(favorites)),
+                        icon = Icons.Rounded.Favorite,
+                        iconColor = palette.pink,
+                        onClick = { actions.openFilter(SessionFilter.Favorites.key) },
                     )
                 }
             }

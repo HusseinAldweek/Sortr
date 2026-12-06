@@ -20,6 +20,7 @@ fun PhotoEntity.toDomain() = Photo(
     durationMs = durationMs,
     blurScore = blurScore,
     fromHiddenFolder = fromHiddenFolder,
+    isFavorite = isFavorite,
 )
 
 fun VaultItemEntity.toDomain() = VaultItem(

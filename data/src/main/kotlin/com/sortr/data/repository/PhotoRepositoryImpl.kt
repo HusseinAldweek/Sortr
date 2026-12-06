@@ -125,14 +125,15 @@ class PhotoRepositoryImpl @Inject constructor(
         actionDao.delete(decision.actionId)
     }
 
+    /** Taking a photo back out of the Trash is a choice to keep it, logged so Recent can undo it. */
     override suspend fun restoreFromTrash(ids: Collection<Long>) = db.withTransaction {
         val now = System.currentTimeMillis()
-        ids.chunked(SQL_CHUNK).forEach { photoDao.updateStatuses(it, PhotoStatus.UNREVIEWED, now) }
+        ids.chunked(SQL_CHUNK).forEach { photoDao.updateStatuses(it, PhotoStatus.KEPT, now) }
         actionDao.insertAll(
             ids.map {
                 ActionEntity(
                     photoId = it,
-                    action = ActionType.RESTORE,
+                    action = ActionType.KEEP,
                     previousStatus = PhotoStatus.TRASHED,
                     sizeBytes = 0,
                     timestamp = now,

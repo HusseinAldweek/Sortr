@@ -15,6 +15,7 @@ class SessionFilterTest {
             SessionFilter.Screenshots(),
             SessionFilter.Screenshots(olderThanDays = 30),
             SessionFilter.OnThisDay,
+            SessionFilter.Favorites,
             SessionFilter.Category(SmartCategory.RECEIPTS),
             SessionFilter.TextSearch("wifi password: 1234 & more"),
             SessionFilter.Year(2019),

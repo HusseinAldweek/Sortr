@@ -1,7 +1,11 @@
 package com.sortr.app.ui.viewer
 
+import android.app.Activity
 import android.net.Uri
 import android.widget.VideoView
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.IntentSenderRequest
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.animate
 import androidx.compose.animation.core.spring
@@ -18,11 +22,14 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Close
+import androidx.compose.material.icons.rounded.Favorite
+import androidx.compose.material.icons.rounded.FavoriteBorder
 import androidx.compose.material.icons.rounded.PlayArrow
 import androidx.compose.material.icons.rounded.Share
 import androidx.compose.material3.Icon
@@ -34,6 +41,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
@@ -69,12 +77,15 @@ import coil3.compose.LocalPlatformContext
 import com.sortr.app.R
 import com.sortr.app.image.MediaThumbnail
 import com.sortr.app.image.viewerImageRequest
+import com.sortr.app.media.Favorites
 import com.sortr.app.media.ShareItem
 import com.sortr.app.media.Sharing
 import com.sortr.app.ui.common.formatBytes
 import com.sortr.app.ui.common.formatCount
 import com.sortr.app.ui.common.formatDate
+import com.sortr.app.ui.theme.palette
 import com.sortr.domain.model.Photo
+import com.sortr.domain.model.PhotoStatus
 import kotlinx.coroutines.delay
 import kotlin.math.abs
 import kotlin.math.max
@@ -108,6 +119,15 @@ fun FullScreenViewer(photos: List<Photo>, initialIndex: Int, onDismiss: () -> Un
         // Fades out while the photo is dragged down to close.
         var dismissProgress by remember { mutableFloatStateOf(0f) }
         val current = photos[pager.currentPage.coerceIn(0, photos.lastIndex)]
+        // Favorites changed here show at once; the gallery sync catches up in the background.
+        val favoriteChanges = remember { mutableStateMapOf<Long, Boolean>() }
+        var pendingFavorite by remember { mutableStateOf<Pair<Long, Boolean>?>(null) }
+        val favoriteLauncher = rememberLauncherForActivityResult(ActivityResultContracts.StartIntentSenderForResult()) { result ->
+            val pending = pendingFavorite
+            pendingFavorite = null
+            if (result.resultCode == Activity.RESULT_OK && pending != null) favoriteChanges[pending.first] = pending.second
+        }
+        val isFavorite = favoriteChanges[current.id] ?: current.isFavorite
 
         Box(
             Modifier
@@ -169,6 +189,25 @@ fun FullScreenViewer(photos: List<Photo>, initialIndex: Int, onDismiss: () -> Un
                             .padding(horizontal = 12.dp, vertical = 6.dp),
                     )
                     Spacer(Modifier.weight(1f))
+                }
+                if (Favorites.canMark(current) && current.status != PhotoStatus.TRASHED) {
+                    IconButton(
+                        onClick = {
+                            val request = runCatching { Favorites.request(context, listOf(current), !isFavorite) }.getOrNull()
+                            if (request != null) {
+                                pendingFavorite = current.id to !isFavorite
+                                favoriteLauncher.launch(IntentSenderRequest.Builder(request).build())
+                            }
+                        },
+                        modifier = Modifier.background(Color.Black.copy(alpha = 0.5f), CircleShape),
+                    ) {
+                        Icon(
+                            imageVector = if (isFavorite) Icons.Rounded.Favorite else Icons.Rounded.FavoriteBorder,
+                            contentDescription = stringResource(if (isFavorite) R.string.favorite_remove else R.string.favorite_add),
+                            tint = if (isFavorite) MaterialTheme.palette.pink else Color.White,
+                        )
+                    }
+                    Spacer(Modifier.width(8.dp))
                 }
                 IconButton(
                     onClick = { Sharing.share(context, listOf(ShareItem(current.uri.toUri(), current.mimeType))) },

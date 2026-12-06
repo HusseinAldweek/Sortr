@@ -42,7 +42,8 @@ interface LibraryDao {
             "COALESCE(SUM(CASE WHEN mediaType = 'VIDEO' THEN 1 ELSE 0 END), 0) AS videos, " +
             "COALESCE(SUM(CASE WHEN mediaType = 'IMAGE' AND blurScore >= 0 AND blurScore < :blurThreshold AND $TO_REVIEW " +
             "THEN 1 ELSE 0 END), 0) AS blurryToReview, " +
-            "COALESCE(SUM(CASE WHEN size >= :largeBytes AND $TO_REVIEW THEN 1 ELSE 0 END), 0) AS largeToReview " +
+            "COALESCE(SUM(CASE WHEN size >= :largeBytes AND $TO_REVIEW THEN 1 ELSE 0 END), 0) AS largeToReview, " +
+            "COALESCE(SUM(isFavorite), 0) AS favorites " +
             "FROM photos WHERE $IN_LIBRARY",
     )
     fun observeQuickCounts(blurThreshold: Double, largeBytes: Long): Flow<QuickCountsRow>
@@ -189,7 +190,7 @@ data class AlbumRow(
 
 data class DateBucketRow(val year: Int, val month: Int, val count: Int, val sizeBytes: Long, val toReview: Int)
 
-data class QuickCountsRow(val videosToReview: Int, val videos: Int, val blurryToReview: Int, val largeToReview: Int)
+data class QuickCountsRow(val videosToReview: Int, val videos: Int, val blurryToReview: Int, val largeToReview: Int, val favorites: Int)
 
 data class StatsRow(
     val kept: Int,

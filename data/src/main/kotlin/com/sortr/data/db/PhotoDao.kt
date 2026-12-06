@@ -13,17 +13,39 @@ import kotlinx.coroutines.flow.Flow
 @Dao
 interface PhotoDao {
 
-    @Query("SELECT mediaStoreId, dateModified, size, relativePath FROM photos")
+    @Query("SELECT mediaStoreId, dateModified, size, relativePath, isFavorite FROM photos")
     suspend fun syncKeys(): List<PhotoSyncKey>
 
-    @Query("SELECT mediaStoreId, dateModified, size, relativePath FROM photos WHERE mediaStoreId IN (:ids)")
+    @Query("SELECT mediaStoreId, dateModified, size, relativePath, isFavorite FROM photos WHERE mediaStoreId IN (:ids)")
     suspend fun syncKeysOf(ids: List<Long>): List<PhotoSyncKey>
+
+    @Query("SELECT COUNT(*) FROM photos WHERE relativePath = :relativePath")
+    suspend fun countInFolder(relativePath: String): Int
+
+    @Query("UPDATE photos SET isFavorite = :favorite WHERE mediaStoreId IN (:ids)")
+    suspend fun setFavorite(ids: List<Long>, favorite: Boolean)
+
+    /** Rows of [ids] with a decision worth remembering if they drop out of reach. */
+    @Query("SELECT * FROM photos WHERE mediaStoreId IN (:ids) AND status IN ('KEPT', 'SKIPPED', 'TRASHED', 'VAULTED')")
+    suspend fun decidedOf(ids: List<Long>): List<PhotoEntity>
+
+    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    suspend fun remember(decisions: List<RememberedDecisionEntity>)
+
+    @Query("SELECT * FROM remembered_decisions")
+    suspend fun rememberedDecisions(): List<RememberedDecisionEntity>
+
+    @Query("DELETE FROM remembered_decisions WHERE mediaStoreId IN (:ids)")
+    suspend fun forgetDecisions(ids: List<Long>)
+
+    @Query("DELETE FROM remembered_decisions WHERE rememberedAt < :before")
+    suspend fun forgetDecisionsBefore(before: Long)
 
     /** Ids of MediaStore items of these types; rows from hidden folders are synced separately. */
     @Query("SELECT mediaStoreId FROM photos WHERE mediaType IN (:typeNames) AND fromHiddenFolder = 0")
     suspend fun idsOfTypeNames(typeNames: List<String>): List<Long>
 
-    @Query("SELECT mediaStoreId, dateModified, size, relativePath FROM photos WHERE fromHiddenFolder = 1")
+    @Query("SELECT mediaStoreId, dateModified, size, relativePath, isFavorite FROM photos WHERE fromHiddenFolder = 1")
     suspend fun hiddenFolderKeys(): List<PhotoSyncKey>
 
     @Query("SELECT mediaStoreId, uri FROM photos WHERE mediaStoreId IN (:ids)")
@@ -152,6 +174,7 @@ data class PhotoSyncKey(
     val dateModified: Long,
     val size: Long,
     val relativePath: String?,
+    val isFavorite: Boolean = false,
 )
 
 /**

@@ -922,4 +922,41 @@
         <item quantity="one">%1$s day</item>
         <item quantity="other">%1$s days</item>
     </plurals>
+
+    <!-- Favorites -->
+    <string name="session_favorites">Favorites</string>
+    <plurals name="favorites_count">
+        <item quantity="one">%1$s photo you love</item>
+        <item quantity="other">%1$s photos you love</item>
+    </plurals>
+    <string name="favorite_add">Add to Favorites</string>
+    <string name="favorite_remove">Remove from Favorites</string>
+    <string name="favorite_add_short">Favorite</string>
+    <string name="favorite_remove_short">Unfavorite</string>
+
+    <!-- Tidy empty folders -->
+    <plurals name="tidy_banner_title">
+        <item quantity="one">%1$s empty folder left behind</item>
+        <item quantity="other">%1$s empty folders left behind</item>
+    </plurals>
+    <string name="tidy_banner_body">Android keeps folders after Sortr moves everything out. Tap to remove them.</string>
+    <string name="tidy_not_now">Not now</string>
+    <string name="tidy_nothing">No empty folders to remove.</string>
+    <string name="tidy_access_title">Allow folder access</string>
+    <string name="tidy_access_body">To remove empty folders, Sortr needs access to your %1$s folder, once. On the next screen, tap \"Use this folder\", then \"Allow\".</string>
+    <string name="tidy_wrong_folder">That wasn\'t the DCIM or Pictures folder, so nothing was removed.</string>
+    <plurals name="tidy_confirm_title">
+        <item quantity="one">Remove %1$s empty folder?</item>
+        <item quantity="other">Remove %1$s empty folders?</item>
+    </plurals>
+    <string name="tidy_confirm_body">Only folders with nothing at all left in them are removed. Your photos aren\'t touched.</string>
+    <plurals name="tidy_more">
+        <item quantity="one">and %1$s more</item>
+        <item quantity="other">and %1$s more</item>
+    </plurals>
+    <string name="tidy_remove">Remove</string>
+    <plurals name="tidy_removed">
+        <item quantity="one">Removed %1$s empty folder</item>
+        <item quantity="other">Removed %1$s empty folders</item>
+    </plurals>
 </resources>

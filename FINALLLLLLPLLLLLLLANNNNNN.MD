@@ -1021,11 +1021,11 @@ Tick these off as we go.
 
 **Phase 7: Safer deleting and small fixes**
 - [x] 7.1 Phone's Trash
-- [ ] 7.2 Favorites
-- [ ] 7.3 Restored photos count as kept
-- [ ] 7.4 Limited access keeps reviews
-- [ ] 7.5 Tidy empty folders
-- [ ] 7.6 Vault stays unlocked during backup picking
+- [x] 7.2 Favorites
+- [x] 7.3 Restored photos count as kept
+- [x] 7.4 Limited access keeps reviews
+- [x] 7.5 Tidy empty folders
+- [x] 7.6 Vault stays unlocked during backup picking
 
 **Phase 8: Faster sorting**
 - [ ] 8.1 Quick clean

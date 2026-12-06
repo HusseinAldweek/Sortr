@@ -76,6 +76,11 @@ sealed interface SessionFilter {
         override val key = "on-this-day"
     }
 
+    /** Photos and videos marked as favorites in Android. */
+    data object Favorites : SessionFilter {
+        override val key = "favorites"
+    }
+
     /** Photos Sortr recognised as [category], e.g. receipts or pets. */
     data class Category(val category: SmartCategory) : SessionFilter {
         override val key = "category:${category.name}"
@@ -122,6 +127,7 @@ sealed interface SessionFilter {
                 "exact-duplicates" -> ExactDuplicates
                 "largest" -> Largest
                 "on-this-day" -> OnThisDay
+                "favorites" -> Favorites
                 "screenshots" -> Screenshots(value.toIntOrNull()?.takeIf { it > 0 })
                 "category" -> Category(SmartCategory.valueOf(value))
                 "search" -> TextSearch(decode(value))

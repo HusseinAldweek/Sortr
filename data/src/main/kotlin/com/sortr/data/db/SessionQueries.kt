@@ -103,6 +103,7 @@ internal object SessionQueries {
         is SessionFilter.Custom -> custom(filter)
         is SessionFilter.Screenshots -> screenshots(filter.olderThanDays)
         SessionFilter.OnThisDay -> onThisDay()
+        SessionFilter.Favorites -> Clause("isFavorite = 1")
         is SessionFilter.Category -> Clause("(smartCategories & ?) != 0", listOf(filter.category.bit))
         // A query with nothing searchable matches nothing.
         is SessionFilter.TextSearch -> TextSearchQuery.build(filter.query)

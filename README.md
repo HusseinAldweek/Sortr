@@ -32,6 +32,7 @@ work the same, and the next five photos are loaded ahead so nothing waits.
 | Final plan 1 | Rapid mode (no card animation, flick to sort) | Done |
 | Final plan 2 | Version numbers, problem reports kept on the phone, weekly automatic progress backup with people's names, vault backup reminder | Done |
 | Final plan 3 | Checklist for testing on the phone (`TESTING.md`), speed with 30,000+ photos | Done |
+| Final plan 4 | Phone's Trash with a Recently deleted page, Favorites, restored photos count as kept, limited access keeps decisions, tidy empty folders, vault stays open while picking a backup file | Done |
 | Extras 3 | Browse before sorting (every category opens its photos first), tap a photo to open it everywhere, hidden GF mode | Done |
 | Extras 2 | Screenshots page and tidy-up, On this day, daily goal with streak and reminder, home screen widget, Arabic translation, exact duplicates (photos and videos), Recently sorted with Undo, save/restore sorting progress, share into the vault, smart categories, text search | Done |
 | Extras | WhatsApp's hidden media and a WhatsApp page, cleaner Home, hold and drag to select, Share everywhere, organize by year, moves that copy when Android refuses, View/Delete/Share/Move for faces and people, "Try again" for unsorted faces, photo checks on several cores, purple icon again | Done |
@@ -124,7 +125,8 @@ Swiping up moves a photo into an encrypted vault inside the app.
   is stored only as an HMAC made with another Keystore key. After 5 wrong PINs there is a wait,
   starting at 30 seconds and doubling up to 15 minutes.
 - **Privacy on screen.** Vault screens block screenshots and screen recording, and Sortr's
-  preview in the recent apps list goes blank. The vault locks whenever Sortr leaves the screen.
+  preview in the recent apps list goes blank. The vault locks whenever Sortr leaves the screen,
+  except for a trip to the file picker for a vault backup when you're back within 2 minutes.
 - **Memory only.** Photos are decrypted into memory for viewing, through a separate image
   loader with no disk cache, which is cleared when the vault locks. Nothing decrypted is
   written to disk.
@@ -403,6 +405,16 @@ notification and the charging setting with the face scan, and runs even without 
   share sheet and gives the chosen app temporary read access to just those items. Vault photos
   can't be shared, because that would mean writing a decrypted copy to disk.
 - The full-screen viewer shows "3 / 12" at the top; swipe sideways for the next photo.
+- **Favorites.** The heart in the viewer, or **Favorite** in a browse selection, marks photos as
+  favorites in Android itself, so gallery apps see them too (Android may ask first). Favorites
+  get a small heart in grids and their own page, opened from Home. **Unfavorite** appears when
+  everything selected is already a favorite.
+- **Tidy empty folders.** Android keeps a folder after everything is moved out of it. When
+  Sortr has emptied folders (moving, merging or renaming albums), Albums shows **"N empty
+  folders left behind"**. Tapping it asks once for access to `Pictures` or `DCIM` through
+  Android's folder picker, lists the folders and asks before removing them. Only folders Sortr
+  emptied itself, and only ones with nothing at all left in them (not even a hidden file), are
+  removed; Camera and Screenshots folders always stay.
 - On a person's page or in Unsorted faces, selected faces can be grouped (**Not them**, **Add
   to person**, **New person**), their photos moved with **Move to…** (an existing album or a new
   one), opened with **View**, shared, or sent to the Trash with **Delete** (with Undo).
@@ -540,6 +552,8 @@ losing data.
   Sortr's Trash. Sortr can't delete a gallery photo without that system confirmation. Hidden
   WhatsApp files are the one exception, since Android's dialog refuses them and its Trash can't
   hold them: they get Sortr's own confirmation and are deleted for good.
+- **Restoring from Sortr's Trash** counts as keeping the photo: it won't come back in a session,
+  and the decision shows in **Recent**, where Undo puts it back in the Trash.
 - **Recently deleted.** Trash → **Recently deleted on this phone** lists everything in the
   phone's Trash (from any app), with the days left for each. **Restore** puts photos back in
   their albums and counts them as kept; **Delete permanently** removes them now. Both go through
@@ -563,11 +577,9 @@ losing data.
   and thumbnails themselves are encrypted.
 - Vault photos imported from a backup are restored to `Pictures/Sortr`, since the backup doesn't
   record their album.
-- Opening the file picker for a backup sends Sortr to the background, so the vault locks.
-  That's expected: you'll be asked for the PIN again next time.
-- Photos restored from the Trash come back as unreviewed.
 - With "Select photos" access (Android 14+), Sortr only knows about the photos you selected.
-  If you later deselect a photo, Sortr forgets whether you had reviewed it.
+  If you deselect a photo, Sortr remembers your decision on it for 90 days, and puts it back if
+  you select the photo again.
 - Uninstalling Sortr deletes its review history and the vault. Export a vault backup first.
 - Face grouping is only as good as the model. Very similar-looking people, babies, and photos
   years apart can be grouped wrongly or split. Use merge and "Not them" to correct it.

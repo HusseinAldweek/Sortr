@@ -41,7 +41,8 @@ class GallerySyncState @Inject constructor(
     }
 
     companion object {
-        private const val FILE = "gallery_sync"
+        // Bumped when sync starts reading a new column (v2: favorites), so the next sync reads everything.
+        private const val FILE = "gallery_sync_v2"
         private const val KEY_VOLUMES = "volumes"
         private const val KEY_ACCESS = "access"
         private const val KEY_FULL_AT = "full_at"

@@ -1,6 +1,9 @@
 package com.sortr.app.ui.albums
 
+import android.net.Uri
 import androidx.activity.compose.BackHandler
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -21,7 +24,10 @@ import androidx.compose.foundation.selection.toggleable
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.Sort
 import androidx.compose.material.icons.rounded.Check
+import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material.icons.rounded.Collections
+import androidx.compose.material.icons.rounded.FolderDelete
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
@@ -33,6 +39,7 @@ import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -42,6 +49,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
@@ -58,23 +66,29 @@ import com.sortr.app.ui.common.formatYear
 import com.sortr.app.ui.common.yearOf
 import com.sortr.app.ui.design.BarTextButton
 import com.sortr.app.ui.design.EmptyState
+import com.sortr.app.ui.design.GroupedCard
 import com.sortr.app.ui.design.LargeTitleScaffold
+import com.sortr.app.ui.design.ListRow
 import com.sortr.app.ui.design.PillButton
 import com.sortr.app.ui.design.ScreenPadding
 import com.sortr.app.ui.design.SelectionMark
 import com.sortr.app.ui.design.dragToSelect
 import com.sortr.app.ui.theme.palette
+import com.sortr.data.media.EmptyFolders
 import com.sortr.data.media.MediaLocator
 import com.sortr.domain.model.Album
 import com.sortr.domain.model.AlbumPaths
 import com.sortr.domain.repository.AppSettings
 import com.sortr.domain.repository.LibraryRepository
 import dagger.hilt.android.lifecycle.HiltViewModel
+import kotlinx.coroutines.channels.Channel
+import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import java.text.Collator
@@ -90,7 +104,49 @@ class AlbumsViewModel @Inject constructor(
     writeRequests: WriteRequestFactory,
     deleteRequests: DeleteRequestFactory,
     locator: MediaLocator,
+    private val emptyFolders: EmptyFolders,
 ) : MovingViewModel(library, writeRequests, deleteRequests, locator) {
+
+    /** Folders Sortr moved everything out of, which Android leaves behind. */
+    val emptyFolderCount: StateFlow<Int> = emptyFolders.count
+
+    private val _tidyEvents = Channel<TidyEvent>(Channel.BUFFERED)
+    val tidyEvents: Flow<TidyEvent> = _tidyEvents.receiveAsFlow()
+
+    init {
+        emptyFolders.refresh()
+    }
+
+    /** Checks what's really empty, then asks for folder access or for confirmation. */
+    fun tidyFolders() {
+        viewModelScope.launch {
+            val candidates = emptyFolders.emptyCandidates()
+            val missing = emptyFolders.rootsNeedingAccess(candidates)
+            _tidyEvents.send(
+                when {
+                    candidates.isEmpty() -> TidyEvent.NothingToRemove
+                    missing.isNotEmpty() -> TidyEvent.AskAccess(missing.first(), emptyFolders.pickerStart(missing.first()))
+                    else -> TidyEvent.Confirm(candidates)
+                },
+            )
+        }
+    }
+
+    /** The folder the user picked in Android's folder picker, or null if they backed out. */
+    fun onFolderAccess(tree: Uri?) {
+        if (tree == null) return
+        if (emptyFolders.keepAccess(tree)) {
+            tidyFolders()
+        } else {
+            viewModelScope.launch { _tidyEvents.send(TidyEvent.WrongFolder) }
+        }
+    }
+
+    fun removeFolders(paths: List<String>) {
+        viewModelScope.launch { _tidyEvents.send(TidyEvent.Removed(emptyFolders.remove(paths))) }
+    }
+
+    fun dismissTidy() = emptyFolders.forget()
 
     /** Remembered between visits, like the Photos app. */
     val sort: StateFlow<AlbumSort> = settings.albumSort
@@ -120,6 +176,14 @@ class AlbumsViewModel @Inject constructor(
     }
 }
 
+sealed interface TidyEvent {
+    data object NothingToRemove : TidyEvent
+    data class AskAccess(val root: String, val start: Uri) : TidyEvent
+    data object WrongFolder : TidyEvent
+    data class Confirm(val paths: List<String>) : TidyEvent
+    data class Removed(val count: Int) : TidyEvent
+}
+
 @Composable
 fun AlbumsScreen(
     onBack: () -> Unit,
@@ -137,6 +201,24 @@ fun AlbumsScreen(
     var sortMenu by remember { mutableStateOf(false) }
 
     MoveEffects(viewModel, snackbarHostState)
+    val emptyFolderCount by viewModel.emptyFolderCount.collectAsStateWithLifecycle()
+    var askAccess by remember { mutableStateOf<TidyEvent.AskAccess?>(null) }
+    var confirmTidy by remember { mutableStateOf<List<String>?>(null) }
+    val context = LocalContext.current
+    val folderPicker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocumentTree()) { viewModel.onFolderAccess(it) }
+    LaunchedEffect(viewModel) {
+        viewModel.tidyEvents.collect { event ->
+            when (event) {
+                is TidyEvent.AskAccess -> askAccess = event
+                is TidyEvent.Confirm -> confirmTidy = event.paths
+                TidyEvent.NothingToRemove -> snackbarHostState.showSnackbar(context.getString(R.string.tidy_nothing))
+                TidyEvent.WrongFolder -> snackbarHostState.showSnackbar(context.getString(R.string.tidy_wrong_folder))
+                is TidyEvent.Removed -> snackbarHostState.showSnackbar(
+                    context.resources.getQuantityString(R.plurals.tidy_removed, event.count, formatCount(event.count)),
+                )
+            }
+        }
+    }
     fun stopSelecting() {
         selecting = false
         selected = emptySet()
@@ -205,6 +287,16 @@ fun AlbumsScreen(
         val list = albums
         Column(Modifier.padding(padding)) {
             if (moving) LinearProgressIndicator(Modifier.fillMaxWidth().height(2.dp))
+            // Above the grid rather than in it, so it shows even when the grid is scrolled.
+            if (emptyFolderCount > 0 && !selecting) {
+                TidyBanner(
+                    count = emptyFolderCount,
+                    enabled = !moving,
+                    onTidy = viewModel::tidyFolders,
+                    onDismiss = viewModel::dismissTidy,
+                    modifier = Modifier.padding(start = ScreenPadding, end = ScreenPadding, top = 8.dp, bottom = 4.dp),
+                )
+            }
             when {
                 list == null -> CircularProgressIndicator(Modifier.padding(32.dp))
                 list.isEmpty() -> EmptyState(
@@ -295,6 +387,63 @@ fun AlbumsScreen(
                 stopSelecting()
             },
             onDismiss = { naming = false },
+        )
+    }
+    askAccess?.let { ask ->
+        AlertDialog(
+            onDismissRequest = { askAccess = null },
+            title = { Text(stringResource(R.string.tidy_access_title)) },
+            text = { Text(stringResource(R.string.tidy_access_body, ask.root)) },
+            confirmButton = {
+                TextButton(onClick = {
+                    askAccess = null
+                    folderPicker.launch(ask.start)
+                }) { Text(stringResource(R.string.action_continue)) }
+            },
+            dismissButton = { TextButton(onClick = { askAccess = null }) { Text(stringResource(R.string.action_cancel)) } },
+        )
+    }
+    confirmTidy?.let { paths ->
+        AlertDialog(
+            onDismissRequest = { confirmTidy = null },
+            title = { Text(pluralStringResource(R.plurals.tidy_confirm_title, paths.size, formatCount(paths.size))) },
+            text = {
+                val shown = paths.take(TIDY_LIST_MAX).joinToString("\n") { it.trimEnd('/') }
+                val more = paths.size - TIDY_LIST_MAX
+                val tail = if (more > 0) "\n" + pluralStringResource(R.plurals.tidy_more, more, formatCount(more)) else ""
+                Text(
+                    stringResource(R.string.tidy_confirm_body) + "\n\n" + shown + tail,
+                )
+            },
+            confirmButton = {
+                TextButton(onClick = {
+                    confirmTidy = null
+                    viewModel.removeFolders(paths)
+                }) { Text(stringResource(R.string.tidy_remove), color = MaterialTheme.palette.red) }
+            },
+            dismissButton = { TextButton(onClick = { confirmTidy = null }) { Text(stringResource(R.string.action_cancel)) } },
+        )
+    }
+}
+
+private const val TIDY_LIST_MAX = 8
+
+/** Offer to remove folders Sortr emptied, at the top of the album grid. */
+@Composable
+private fun TidyBanner(count: Int, enabled: Boolean, onTidy: () -> Unit, onDismiss: () -> Unit, modifier: Modifier = Modifier) {
+    GroupedCard(modifier = modifier) {
+        ListRow(
+            title = pluralStringResource(R.plurals.tidy_banner_title, count, formatCount(count)),
+            subtitle = stringResource(R.string.tidy_banner_body),
+            icon = Icons.Rounded.FolderDelete,
+            iconColor = MaterialTheme.palette.orange,
+            showChevron = false,
+            onClick = if (enabled) onTidy else null,
+            trailing = {
+                IconButton(onClick = onDismiss) {
+                    Icon(Icons.Rounded.Close, contentDescription = stringResource(R.string.tidy_not_now), tint = MaterialTheme.colorScheme.onSurfaceVariant)
+                }
+            },
         )
     }
 }

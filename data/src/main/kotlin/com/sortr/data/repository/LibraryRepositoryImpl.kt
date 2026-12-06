@@ -93,6 +93,7 @@ class LibraryRepositoryImpl @Inject constructor(
             largeToReview = counts.largeToReview,
             albums = albums.size,
             years = buckets.map { it.year }.distinct().size,
+            favorites = counts.favorites,
         )
     }.distinctUntilChanged()
 

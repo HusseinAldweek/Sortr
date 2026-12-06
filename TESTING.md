@@ -51,12 +51,17 @@ You don't have to do it all at once. Each section stands on its own.
 ## C. Trash
 
 - [ ] **C1** Library → Trash → the photos you swiped left are there.
-- [ ] **C2** Select one → **Restore** → it's back in its album and shows up in sessions again.
-- [ ] **C3** **Empty Trash** → Android asks "Allow Sortr to delete…?" → tap **Allow** → the
-  photos are gone from Samsung Gallery too, and Sortr says how much space was freed.
+- [ ] **C2** Select one → **Restore** → it's back in its album, counts as kept, and doesn't show
+  up in sessions again. It's listed in **Recent**, where Undo puts it back in the Trash.
+- [ ] **C3** **Empty Trash** → Android asks "Allow Sortr to move … to trash?" → tap **Allow** →
+  the photos are gone from Samsung Gallery's albums, and Sortr says how much space will be freed.
 - [ ] **C4** Empty the Trash again but tap **Deny** → nothing is deleted.
-- [ ] **C5** Open Samsung Gallery → Recycle bin → tell me whether the photos Sortr deleted show
-  there. (This decides how the next version handles deleting.)
+- [ ] **C5** Trash → **Recently deleted on this phone** → the photos from C3 are there, each with
+  the days left. Select one → **Restore** → Android asks → it's back in its album.
+- [ ] **C6** Open Samsung Gallery → Recycle bin → tell me whether the photos from C3 show there
+  too.
+- [ ] **C7** Put 1 photo in the Trash → **Delete permanently instead** → Sortr warns, then Android
+  asks → the photo is gone for good (not in Recently deleted).
 
 ## D. Private vault
 
@@ -96,6 +101,8 @@ You don't have to do it all at once. Each section stands on its own.
   years.
 - [ ] **E10** **Screenshots** page → **Put them all in "Screenshots"** → one Android
   confirmation, then they're all in one album.
+- [ ] **E11** Open a photo → tap the **heart** → Home shows **Favorites** → it's there. Open
+  Samsung Gallery and tell me if it shows as a favorite there too.
 
 ## F. Albums and moving
 
@@ -107,6 +114,9 @@ You don't have to do it all at once. Each section stands on its own.
 - [ ] **F4** Albums → Select → two albums → **Merge** → all photos end up in one album.
 - [ ] **F5** Album **⋯ → Organize by year** → "Album 2023", "Album 2024"… appear.
 - [ ] **F6** **Share** from a selection → Android's share sheet opens with those photos.
+- [ ] **F7** After F4 (merge), Albums shows **"1 empty folder left behind"** → tap it → allow
+  access to the folder (first time only: tap **Use this folder**, then **Allow**) → **Remove**
+  → in My Files, the old folder is gone.
 
 ## G. People (faces)
 
