@@ -54,6 +54,7 @@ class GallerySyncManager @Inject constructor(
 ) : GallerySync {
 
     private val photoDao = db.photoDao()
+    private val returning = java.util.Collections.synchronizedSet(HashSet<Long>())
     private val requests = Channel<Unit>(Channel.CONFLATED)
     private val _isSyncing = MutableStateFlow(false)
 
@@ -74,6 +75,11 @@ class GallerySyncManager @Inject constructor(
                 }
             }
         }
+    }
+
+    override fun expectReturning(ids: Collection<Long>) {
+        returning += ids
+        requestSync()
     }
 
     override fun requestSync() {
@@ -145,7 +151,7 @@ class GallerySyncManager @Inject constructor(
         for (item in items) {
             val existing = known[item.id]
             when {
-                existing == null -> inserts += item.toNewEntity(now)
+                existing == null -> inserts += item.toNewEntity(now, kept = returning.remove(item.id))
                 existing.dateModified != item.dateModified || existing.size != item.size ->
                     updates += item.toMetadataUpdate()
                 existing.relativePath != item.relativePath -> moves += item
@@ -267,7 +273,7 @@ class GallerySyncManager @Inject constructor(
         durationMs = null,
     )
 
-    private fun MediaItem.toNewEntity(now: Long) = PhotoEntity(
+    private fun MediaItem.toNewEntity(now: Long, kept: Boolean = false) = PhotoEntity(
         mediaStoreId = id,
         uri = media.uriFor(id, mediaType).toString(),
         displayName = displayName,
@@ -279,7 +285,7 @@ class GallerySyncManager @Inject constructor(
         bucketName = bucketName,
         relativePath = relativePath,
         dateModified = dateModified,
-        status = PhotoStatus.UNREVIEWED,
+        status = if (kept) PhotoStatus.KEPT else PhotoStatus.UNREVIEWED,
         statusChangedAt = now,
         mediaType = mediaType,
         durationMs = durationMs,

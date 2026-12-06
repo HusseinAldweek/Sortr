@@ -1020,7 +1020,7 @@ Tick these off as we go.
 - [x] 6.6 Speed with a big library
 
 **Phase 7: Safer deleting and small fixes**
-- [ ] 7.1 Phone's Trash
+- [x] 7.1 Phone's Trash
 - [ ] 7.2 Favorites
 - [ ] 7.3 Restored photos count as kept
 - [ ] 7.4 Limited access keeps reviews

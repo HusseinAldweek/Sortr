@@ -40,7 +40,8 @@ sealed interface TrashEvent {
 
     /** The folder permission doesn't allow deleting (granted before Sortr asked for that). */
     data object HiddenNotDeleted : TrashEvent
-    data class Freed(val bytes: Long) : TrashEvent
+    /** [later]: moved to the phone's Trash, so the space comes free within 30 days. */
+    data class Freed(val bytes: Long, val later: Boolean = false) : TrashEvent
     data object DeletionCancelled : TrashEvent
     data object DeletionFailed : TrashEvent
     data class Restored(val count: Int) : TrashEvent
@@ -63,6 +64,9 @@ class TrashViewModel @Inject constructor(
     /** Hidden-folder photos waiting for Sortr's own confirmation, after the system dialog. */
     private var awaitingHidden: List<Photo> = emptyList()
     private var freedSoFar = 0L
+
+    /** Whether the current deletion goes to the phone's Trash (false: deleted for good). */
+    private var toPhoneTrash = true
 
     val state: StateFlow<TrashUiState> =
         combine(photos.observeTrash(), selected, busy) { items, selected, busy ->
@@ -105,13 +109,27 @@ class TrashViewModel @Inject constructor(
         }
     }
 
-    /** Asks Android to delete everything in the Trash, behind one system confirmation. */
-    fun emptyTrash() {
-        if (busy.value) return
+    /** Moves everything in Sortr's Trash to the phone's Trash, behind one system confirmation. */
+    fun emptyTrash() = delete(state.value.items, permanently = false)
+
+    /** Deletes everything for good, freeing the space at once. */
+    fun deleteAllPermanently() = delete(state.value.items, permanently = true)
+
+    fun deleteSelected(permanently: Boolean) =
+        delete(state.value.items.filter { it.id in state.value.selected }, permanently)
+
+    /**
+     * Gallery photos go to the phone's Trash (restorable for 30 days) or, with [permanently],
+     * are deleted for good. Either way Android asks first. Hidden WhatsApp files can't go in
+     * the phone's Trash, so they're always deleted for good, after Sortr's own question.
+     */
+    private fun delete(chosen: List<Photo>, permanently: Boolean) {
+        if (busy.value || chosen.isEmpty()) return
         busy.value = true
+        toPhoneTrash = !permanently
         viewModelScope.launch {
             try {
-                val items = state.value.items
+                val items = chosen
                 // Photos already deleted by another app would make the request fail.
                 val existing = gallerySync.existingIds(items.map { it.id })
                 val toDelete = items.filter { it.id in existing }
@@ -129,7 +147,8 @@ class TrashViewModel @Inject constructor(
                     _events.send(TrashEvent.ConfirmHiddenDeletion(hidden.size))
                     return@launch
                 }
-                val request = deleteRequests.create(gallery) ?: throw IllegalStateException("Nothing can be deleted")
+                val request = (if (permanently) deleteRequests.create(gallery) else deleteRequests.trash(gallery))
+                    ?: throw IllegalStateException("Nothing can be deleted")
                 awaitingConfirmation = gallery
                 _events.send(TrashEvent.ConfirmDeletion(request))
             } catch (e: CancellationException) {
@@ -165,7 +184,7 @@ class TrashViewModel @Inject constructor(
                     waitingForHidden = true
                     _events.send(TrashEvent.ConfirmHiddenDeletion(awaitingHidden.size))
                 } else {
-                    _events.send(TrashEvent.Freed(freedSoFar))
+                    _events.send(TrashEvent.Freed(freedSoFar, later = toPhoneTrash))
                 }
             } catch (e: CancellationException) {
                 throw e
@@ -186,13 +205,14 @@ class TrashViewModel @Inject constructor(
         viewModelScope.launch {
             try {
                 if (!accepted || requested.isEmpty()) {
-                    _events.send(if (freedSoFar > 0) TrashEvent.Freed(freedSoFar) else TrashEvent.DeletionCancelled)
+                    _events.send(if (freedSoFar > 0) TrashEvent.Freed(freedSoFar, later = toPhoneTrash) else TrashEvent.DeletionCancelled)
                     return@launch
                 }
                 val deletedIds = locator.deleteHidden(requested.map { it.id })
                 val freed = freedSoFar + photos.markPurged(requested.filter { it.id in deletedIds })
                 selected.value = emptySet()
-                if (freed > 0 || deletedIds.isNotEmpty()) _events.send(TrashEvent.Freed(freed))
+                // Hidden files are gone for good; the rest may only be in the phone's Trash.
+                if (freed > 0 || deletedIds.isNotEmpty()) _events.send(TrashEvent.Freed(freed, later = toPhoneTrash && freedSoFar > 0))
                 if (deletedIds.size < requested.size) _events.send(TrashEvent.HiddenNotDeleted)
             } catch (e: CancellationException) {
                 throw e

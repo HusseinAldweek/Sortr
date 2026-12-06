@@ -1173,4 +1173,40 @@
     <string name="vault_reminder_old">مضى أكثر من شهر على آخر نسخة احتياطية.</string>
 
     <string name="time_just_now">الآن</string>
+
+    <!-- Phone's Trash (Recently deleted) -->
+    <string name="trash_delete">حذف</string>
+    <string name="trash_delete_permanently">حذف نهائي</string>
+    <string name="trash_delete_all_permanently">الحذف نهائيًا بدلًا من ذلك</string>
+    <string name="trash_delete_permanently_title">حذف نهائي؟</string>
+    <string name="trash_delete_permanently_body">لن تمر هذه الصور بسلة المهملات في هاتفك ولا يمكن استعادتها. سيطلب منك Android التأكيد.</string>
+    <string name="trash_moved_title">نُقلت إلى سلة مهملات الهاتف</string>
+    <string name="trash_freed_later">سيُحرَّر %1$s</string>
+    <string name="trash_freed_later_body">يحتفظ هاتفك بها في «المحذوفة مؤخرًا» لمدة 30 يومًا، فما زال بإمكانك التراجع.</string>
+    <string name="trash_recently_deleted_link">المحذوفة مؤخرًا على هذا الهاتف ‹</string>
+    <string name="recently_deleted_title">المحذوفة مؤخرًا</string>
+    <plurals name="recently_deleted_summary">
+        <item quantity="zero">لا عناصر · %2$s</item>
+        <item quantity="one">عنصر واحد · %2$s</item>
+        <item quantity="two">عنصران · %2$s</item>
+        <item quantity="few">%1$s عناصر · %2$s</item>
+        <item quantity="many">%1$s عنصرًا · %2$s</item>
+        <item quantity="other">%1$s عنصر · %2$s</item>
+    </plurals>
+    <string name="recently_deleted_hint">يحتفظ هاتفك بالصور والفيديوهات المحذوفة لمدة 30 يومًا ثم يزيلها نهائيًا. ما تستعيده يعود إلى ألبوماته ويُحسب محتفظًا به.</string>
+    <string name="recently_deleted_empty_title">لا شيء محذوف مؤخرًا</string>
+    <string name="recently_deleted_failed">تعذّرت قراءة سلة مهملات الهاتف</string>
+    <string name="recently_deleted_empty_body">عندما تفرغ سلة مهملات Sortr، تنتظر الصور هنا 30 يومًا قبل أن تُزال.</string>
+    <string name="recently_deleted_delete_all">حذف الكل</string>
+    <string name="recently_deleted_delete_all_body">سيُزال كل ما في «المحذوفة مؤخرًا» نهائيًا ولا يمكن استعادته. سيطلب منك Android التأكيد.</string>
+    <string name="recently_deleted_cancelled">لم يتغير شيء.</string>
+    <string name="recently_deleted_action_failed">تعذّر على Android تنفيذ ذلك. حاول مرة أخرى.</string>
+    <plurals name="recently_deleted_days_left">
+        <item quantity="zero">%1$s يوم</item>
+        <item quantity="one">يوم</item>
+        <item quantity="two">يومان</item>
+        <item quantity="few">%1$s أيام</item>
+        <item quantity="many">%1$s يومًا</item>
+        <item quantity="other">%1$s يوم</item>
+    </plurals>
 </resources>

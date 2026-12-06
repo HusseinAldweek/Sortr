@@ -32,6 +32,7 @@ import com.sortr.app.ui.settings.SettingsScreen
 import com.sortr.app.ui.smart.CategoriesScreen
 import com.sortr.app.ui.smart.SearchScreen
 import com.sortr.app.ui.swipe.SwipeScreen
+import com.sortr.app.ui.trash.RecentlyDeletedScreen
 import com.sortr.app.ui.trash.TrashScreen
 import com.sortr.app.ui.vault.VaultScreen
 import com.sortr.app.ui.whatsapp.WhatsAppScreen
@@ -45,6 +46,9 @@ data class SwipeRoute(val filterKey: String)
 
 @Serializable
 data object TrashRoute
+
+@Serializable
+data object RecentlyDeletedRoute
 
 @Serializable
 data object VaultRoute
@@ -260,7 +264,13 @@ fun SortrNavHost(
             )
         }
         composable<TrashRoute> {
-            TrashScreen(onBack = dropUnlessResumed { navController.popBackStack() })
+            TrashScreen(
+                onBack = dropUnlessResumed { navController.popBackStack() },
+                onOpenRecentlyDeleted = dropUnlessResumed { navController.navigate(RecentlyDeletedRoute) },
+            )
+        }
+        composable<RecentlyDeletedRoute> {
+            RecentlyDeletedScreen(onBack = dropUnlessResumed { navController.popBackStack() })
         }
         composable<VaultRoute> {
             VaultScreen(

@@ -894,4 +894,32 @@
     <string name="vault_reminder_old">The last backup is over a month old.</string>
 
     <string name="time_just_now">just now</string>
+
+    <!-- Phone's Trash (Recently deleted) -->
+    <string name="trash_delete">Delete</string>
+    <string name="trash_delete_permanently">Delete permanently</string>
+    <string name="trash_delete_all_permanently">Delete permanently instead</string>
+    <string name="trash_delete_permanently_title">Delete for good?</string>
+    <string name="trash_delete_permanently_body">These photos skip your phone\'s Trash and can\'t be brought back. Android will ask you to confirm.</string>
+    <string name="trash_moved_title">Moved to your phone\'s Trash</string>
+    <string name="trash_freed_later">%1$s will be freed</string>
+    <string name="trash_freed_later_body">Your phone keeps them in Recently deleted for 30 days, so you can still change your mind.</string>
+    <string name="trash_recently_deleted_link">Recently deleted on this phone ›</string>
+    <string name="recently_deleted_title">Recently deleted</string>
+    <plurals name="recently_deleted_summary">
+        <item quantity="one">%1$s item · %2$s</item>
+        <item quantity="other">%1$s items · %2$s</item>
+    </plurals>
+    <string name="recently_deleted_hint">Your phone keeps deleted photos and videos for 30 days, then removes them for good. Restored ones go back to their albums and count as kept.</string>
+    <string name="recently_deleted_empty_title">Nothing recently deleted</string>
+    <string name="recently_deleted_failed">Couldn\'t read your phone\'s Trash</string>
+    <string name="recently_deleted_empty_body">When you empty Sortr\'s Trash, the photos wait here for 30 days before they\'re gone.</string>
+    <string name="recently_deleted_delete_all">Delete all</string>
+    <string name="recently_deleted_delete_all_body">Everything in Recently deleted will be removed for good and can\'t be brought back. Android will ask you to confirm.</string>
+    <string name="recently_deleted_cancelled">Nothing changed.</string>
+    <string name="recently_deleted_action_failed">Android couldn\'t do that. Please try again.</string>
+    <plurals name="recently_deleted_days_left">
+        <item quantity="one">%1$s day</item>
+        <item quantity="other">%1$s days</item>
+    </plurals>
 </resources>

@@ -533,10 +533,17 @@ losing data.
   any decision from the last 30 days from **Recent**.
 - **Background checks.** One job, in this order: similar/blurry check, exact-copy fingerprints,
   faces, then categories and text. It saves after every batch and carries on where it stopped.
-- **Deleting.** Empty Trash asks Android for one confirmation covering every photo. If you
-  tap Deny, nothing is deleted and the photos stay in the Trash. Sortr can't delete a gallery
-  photo without that system confirmation. Hidden WhatsApp files are the one exception, since
-  Android's dialog refuses them: they get Sortr's own confirmation instead.
+- **Deleting.** Empty Trash asks Android for one confirmation covering every photo, then moves
+  them into the **phone's own Trash**, where Android keeps them for 30 days before removing them
+  for good. **Delete permanently instead** (or **Delete permanently** on selected photos) skips
+  that and frees the space at once. If you tap Deny, nothing is deleted and the photos stay in
+  Sortr's Trash. Sortr can't delete a gallery photo without that system confirmation. Hidden
+  WhatsApp files are the one exception, since Android's dialog refuses them and its Trash can't
+  hold them: they get Sortr's own confirmation and are deleted for good.
+- **Recently deleted.** Trash → **Recently deleted on this phone** lists everything in the
+  phone's Trash (from any app), with the days left for each. **Restore** puts photos back in
+  their albums and counts them as kept; **Delete permanently** removes them now. Both go through
+  Android's dialog.
 
 ## Known limitations
 

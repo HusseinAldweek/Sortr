@@ -13,6 +13,7 @@ import com.sortr.data.repository.AppSettingsImpl
 import com.sortr.data.repository.GoalRepositoryImpl
 import com.sortr.data.repository.LibraryRepositoryImpl
 import com.sortr.data.repository.PeopleRepositoryImpl
+import com.sortr.data.repository.PhoneTrashImpl
 import com.sortr.data.repository.PhotoRepositoryImpl
 import com.sortr.data.repository.SortingProgressImpl
 import com.sortr.data.vault.VaultAuthImpl
@@ -22,6 +23,7 @@ import com.sortr.domain.repository.GallerySync
 import com.sortr.domain.repository.GoalRepository
 import com.sortr.domain.repository.LibraryRepository
 import com.sortr.domain.repository.PeopleRepository
+import com.sortr.domain.repository.PhoneTrash
 import com.sortr.domain.repository.PhotoRepository
 import com.sortr.domain.repository.SortingProgress
 import com.sortr.domain.repository.VaultAuth
@@ -82,6 +84,9 @@ abstract class DataBindingsModule {
 
     @Binds
     abstract fun gallerySync(impl: GallerySyncManager): GallerySync
+
+    @Binds
+    abstract fun phoneTrash(impl: PhoneTrashImpl): PhoneTrash
 
     @Binds
     abstract fun libraryRepository(impl: LibraryRepositoryImpl): LibraryRepository

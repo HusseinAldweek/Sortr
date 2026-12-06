@@ -2,10 +2,13 @@ package com.sortr.data.media
 
 import android.Manifest
 import android.content.ContentUris
+import android.content.ContentResolver
 import android.content.Context
 import android.content.pm.PackageManager
+import android.database.Cursor
 import android.net.Uri
 import android.os.Build
+import android.os.Bundle
 import android.provider.MediaStore
 import androidx.core.content.ContextCompat
 import com.sortr.data.db.SQL_CHUNK
@@ -67,6 +70,26 @@ class MediaStoreSource @Inject constructor(
             granted(Manifest.permission.READ_MEDIA_VISUAL_USER_SELECTED)
     }
 
+    /**
+     * Items of [type] in Android's own Trash, the ones deleted soonest first, with the time
+     * Android will delete each for good (epoch millis).
+     */
+    fun queryTrashed(type: MediaType): List<Pair<MediaItem, Long>>? {
+        val extras = Bundle().apply {
+            putInt(MediaStore.QUERY_ARG_MATCH_TRASHED, MediaStore.MATCH_ONLY)
+            putString(ContentResolver.QUERY_ARG_SQL_SORT_ORDER, "${MediaStore.MediaColumns.DATE_EXPIRES} ASC")
+        }
+        val withExpiry = projection(type) + MediaStore.MediaColumns.DATE_EXPIRES
+        val cursor = context.contentResolver.query(collection(type), withExpiry, extras, null) ?: return null
+        return cursor.use { c ->
+            val expiresCol = c.getColumnIndexOrThrow(MediaStore.MediaColumns.DATE_EXPIRES)
+            readItems(c, type).mapIndexed { index, item ->
+                c.moveToPosition(index)
+                item to c.getLong(expiresCol) * 1000
+            }
+        }
+    }
+
     /** Ids of every item of [type] the app can see, or null when the query fails. */
     fun queryIds(type: MediaType): Set<Long>? {
         val cursor = context.contentResolver.query(collection(type), arrayOf(MediaStore.MediaColumns._ID), null, null, null)
@@ -109,66 +132,70 @@ class MediaStoreSource @Inject constructor(
     }
 
     private fun query(type: MediaType, collection: Uri, selection: String?, args: Array<String>?): List<MediaItem>? {
-        val isVideo = type == MediaType.VIDEO
-        val projection = buildList {
-            add(MediaStore.MediaColumns._ID)
-            add(MediaStore.MediaColumns.DISPLAY_NAME)
-            add(MediaStore.MediaColumns.MIME_TYPE)
-            add(MediaStore.MediaColumns.DATE_TAKEN)
-            add(MediaStore.MediaColumns.DATE_MODIFIED)
-            add(MediaStore.MediaColumns.DATE_ADDED)
-            add(MediaStore.MediaColumns.SIZE)
-            add(MediaStore.MediaColumns.WIDTH)
-            add(MediaStore.MediaColumns.HEIGHT)
-            add(MediaStore.MediaColumns.ORIENTATION)
-            add(MediaStore.MediaColumns.BUCKET_DISPLAY_NAME)
-            add(MediaStore.MediaColumns.RELATIVE_PATH)
-            if (isVideo) add(MediaStore.MediaColumns.DURATION)
-        }.toTypedArray()
-        val cursor = context.contentResolver.query(collection, projection, selection, args, null)
+        val cursor = context.contentResolver.query(collection, projection(type), selection, args, null)
             ?: return null
-        return cursor.use { c ->
-            val idCol = c.getColumnIndexOrThrow(MediaStore.MediaColumns._ID)
-            val nameCol = c.getColumnIndexOrThrow(MediaStore.MediaColumns.DISPLAY_NAME)
-            val mimeCol = c.getColumnIndexOrThrow(MediaStore.MediaColumns.MIME_TYPE)
-            val takenCol = c.getColumnIndexOrThrow(MediaStore.MediaColumns.DATE_TAKEN)
-            val modifiedCol = c.getColumnIndexOrThrow(MediaStore.MediaColumns.DATE_MODIFIED)
-            val addedCol = c.getColumnIndexOrThrow(MediaStore.MediaColumns.DATE_ADDED)
-            val sizeCol = c.getColumnIndexOrThrow(MediaStore.MediaColumns.SIZE)
-            val widthCol = c.getColumnIndexOrThrow(MediaStore.MediaColumns.WIDTH)
-            val heightCol = c.getColumnIndexOrThrow(MediaStore.MediaColumns.HEIGHT)
-            val orientationCol = c.getColumnIndexOrThrow(MediaStore.MediaColumns.ORIENTATION)
-            val bucketCol = c.getColumnIndexOrThrow(MediaStore.MediaColumns.BUCKET_DISPLAY_NAME)
-            val pathCol = c.getColumnIndexOrThrow(MediaStore.MediaColumns.RELATIVE_PATH)
-            val durationCol = if (isVideo) c.getColumnIndexOrThrow(MediaStore.MediaColumns.DURATION) else -1
+        return cursor.use { readItems(it, type) }
+    }
 
-            val items = ArrayList<MediaItem>(c.count)
-            while (c.moveToNext()) {
-                val modifiedSeconds = c.getLong(modifiedCol)
-                val dateTaken = c.getLong(takenCol).takeIf { it > 0 }
-                    ?: c.getLong(addedCol).takeIf { it > 0 }?.times(1000)
-                    ?: (modifiedSeconds * 1000)
-                // Store the dimensions as the item is displayed, not as encoded.
-                val rotated = c.getInt(orientationCol).let { it == 90 || it == 270 }
-                val width = c.getInt(widthCol)
-                val height = c.getInt(heightCol)
-                items += MediaItem(
-                    id = c.getLong(idCol),
-                    mediaType = type,
-                    displayName = c.getString(nameCol).orEmpty(),
-                    mimeType = c.getString(mimeCol) ?: if (isVideo) "video/*" else "image/*",
-                    dateTaken = dateTaken,
-                    dateModified = modifiedSeconds,
-                    size = c.getLong(sizeCol),
-                    width = if (rotated) height else width,
-                    height = if (rotated) width else height,
-                    bucketName = c.getString(bucketCol),
-                    relativePath = c.getString(pathCol),
-                    durationMs = if (isVideo) c.getLong(durationCol).takeIf { it > 0 } else null,
-                )
-            }
-            items
+    private fun projection(type: MediaType): Array<String> = buildList {
+        add(MediaStore.MediaColumns._ID)
+        add(MediaStore.MediaColumns.DISPLAY_NAME)
+        add(MediaStore.MediaColumns.MIME_TYPE)
+        add(MediaStore.MediaColumns.DATE_TAKEN)
+        add(MediaStore.MediaColumns.DATE_MODIFIED)
+        add(MediaStore.MediaColumns.DATE_ADDED)
+        add(MediaStore.MediaColumns.SIZE)
+        add(MediaStore.MediaColumns.WIDTH)
+        add(MediaStore.MediaColumns.HEIGHT)
+        add(MediaStore.MediaColumns.ORIENTATION)
+        add(MediaStore.MediaColumns.BUCKET_DISPLAY_NAME)
+        add(MediaStore.MediaColumns.RELATIVE_PATH)
+        if (type == MediaType.VIDEO) add(MediaStore.MediaColumns.DURATION)
+    }.toTypedArray()
+
+    /** Reads every row of [c] (a query with [projection]) as items. */
+    private fun readItems(c: Cursor, type: MediaType): List<MediaItem> {
+        val isVideo = type == MediaType.VIDEO
+        val idCol = c.getColumnIndexOrThrow(MediaStore.MediaColumns._ID)
+        val nameCol = c.getColumnIndexOrThrow(MediaStore.MediaColumns.DISPLAY_NAME)
+        val mimeCol = c.getColumnIndexOrThrow(MediaStore.MediaColumns.MIME_TYPE)
+        val takenCol = c.getColumnIndexOrThrow(MediaStore.MediaColumns.DATE_TAKEN)
+        val modifiedCol = c.getColumnIndexOrThrow(MediaStore.MediaColumns.DATE_MODIFIED)
+        val addedCol = c.getColumnIndexOrThrow(MediaStore.MediaColumns.DATE_ADDED)
+        val sizeCol = c.getColumnIndexOrThrow(MediaStore.MediaColumns.SIZE)
+        val widthCol = c.getColumnIndexOrThrow(MediaStore.MediaColumns.WIDTH)
+        val heightCol = c.getColumnIndexOrThrow(MediaStore.MediaColumns.HEIGHT)
+        val orientationCol = c.getColumnIndexOrThrow(MediaStore.MediaColumns.ORIENTATION)
+        val bucketCol = c.getColumnIndexOrThrow(MediaStore.MediaColumns.BUCKET_DISPLAY_NAME)
+        val pathCol = c.getColumnIndexOrThrow(MediaStore.MediaColumns.RELATIVE_PATH)
+        val durationCol = if (isVideo) c.getColumnIndexOrThrow(MediaStore.MediaColumns.DURATION) else -1
+
+        val items = ArrayList<MediaItem>(c.count)
+        while (c.moveToNext()) {
+            val modifiedSeconds = c.getLong(modifiedCol)
+            val dateTaken = c.getLong(takenCol).takeIf { it > 0 }
+                ?: c.getLong(addedCol).takeIf { it > 0 }?.times(1000)
+                ?: (modifiedSeconds * 1000)
+            // Store the dimensions as the item is displayed, not as encoded.
+            val rotated = c.getInt(orientationCol).let { it == 90 || it == 270 }
+            val width = c.getInt(widthCol)
+            val height = c.getInt(heightCol)
+            items += MediaItem(
+                id = c.getLong(idCol),
+                mediaType = type,
+                displayName = c.getString(nameCol).orEmpty(),
+                mimeType = c.getString(mimeCol) ?: if (isVideo) "video/*" else "image/*",
+                dateTaken = dateTaken,
+                dateModified = modifiedSeconds,
+                size = c.getLong(sizeCol),
+                width = if (rotated) height else width,
+                height = if (rotated) width else height,
+                bucketName = c.getString(bucketCol),
+                relativePath = c.getString(pathCol),
+                durationMs = if (isVideo) c.getLong(durationCol).takeIf { it > 0 } else null,
+            )
         }
+        return items
     }
 
     /** Which of [ids] still exist in MediaStore, as photos or videos. */

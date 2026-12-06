@@ -5,6 +5,7 @@ import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.IntentSenderRequest
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -21,6 +22,8 @@ import androidx.compose.foundation.lazy.grid.itemsIndexed
 import androidx.compose.foundation.lazy.grid.rememberLazyGridState
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Check
+import androidx.compose.material.icons.rounded.DeleteForever
+import androidx.compose.material.icons.rounded.History
 import androidx.compose.material.icons.rounded.DeleteOutline
 import androidx.compose.material.icons.rounded.RestoreFromTrash
 import androidx.compose.material.icons.rounded.Share
@@ -45,6 +48,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.core.net.toUri
@@ -74,6 +78,7 @@ import kotlinx.coroutines.launch
 @Composable
 fun TrashScreen(
     onBack: () -> Unit,
+    onOpenRecentlyDeleted: () -> Unit,
     viewModel: TrashViewModel = hiltViewModel(),
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
@@ -81,6 +86,8 @@ fun TrashScreen(
     val scope = rememberCoroutineScope()
     val snackbarHostState = remember { SnackbarHostState() }
     var freedBytes by rememberSaveable { mutableStateOf<Long?>(null) }
+    var freedLater by rememberSaveable { mutableStateOf(false) }
+    var confirmPermanent by rememberSaveable { mutableStateOf(false) }
     var hiddenToConfirm by rememberSaveable { mutableStateOf<Int?>(null) }
     var selectMode by rememberSaveable { mutableStateOf(false) }
     var viewerIndex by remember { mutableStateOf<Int?>(null) }
@@ -105,7 +112,10 @@ fun TrashScreen(
             when (event) {
                 is TrashEvent.ConfirmDeletion ->
                     deleteLauncher.launch(IntentSenderRequest.Builder(event.request).build())
-                is TrashEvent.Freed -> freedBytes = event.bytes
+                is TrashEvent.Freed -> {
+                    freedLater = event.later
+                    freedBytes = event.bytes
+                }
                 is TrashEvent.ConfirmHiddenDeletion -> hiddenToConfirm = event.count
                 TrashEvent.HiddenNotDeleted -> scope.launch {
                     snackbarHostState.showSnackbar(context.getString(R.string.hidden_needs_folder_again))
@@ -145,6 +155,20 @@ fun TrashScreen(
                     count = state.selected.size,
                     items = listOf(
                         ToolbarItem(Icons.Rounded.RestoreFromTrash, stringResource(R.string.trash_restore), viewModel::restoreSelected, enabled = !state.busy),
+                        ToolbarItem(
+                            Icons.Rounded.DeleteOutline,
+                            stringResource(R.string.trash_delete),
+                            { viewModel.deleteSelected(permanently = false) },
+                            enabled = !state.busy,
+                            tint = MaterialTheme.palette.red,
+                        ),
+                        ToolbarItem(
+                            Icons.Rounded.DeleteForever,
+                            stringResource(R.string.trash_delete_permanently),
+                            { viewModel.deleteSelected(permanently = true) },
+                            enabled = !state.busy,
+                            tint = MaterialTheme.palette.red,
+                        ),
                         ToolbarItem(Icons.Rounded.Share, stringResource(R.string.action_share), {
                             Sharing.share(context, chosen.map { ShareItem(it.uri.toUri(), it.mimeType) })
                         }),
@@ -155,6 +179,7 @@ fun TrashScreen(
                     busy = state.busy,
                     onRestoreAll = viewModel::restoreAll,
                     onEmptyTrash = viewModel::emptyTrash,
+                    onDeletePermanently = { confirmPermanent = true },
                 )
             }
         },
@@ -172,13 +197,21 @@ fun TrashScreen(
                     iconColor = MaterialTheme.palette.gray,
                     title = stringResource(R.string.trash_empty_title),
                     body = stringResource(R.string.trash_empty_body),
-                )
+                ) {
+                    TintedButton(
+                        text = stringResource(R.string.recently_deleted_title),
+                        onClick = onOpenRecentlyDeleted,
+                        icon = Icons.Rounded.History,
+                        modifier = Modifier.padding(top = 20.dp),
+                    )
+                }
                 else -> TrashGrid(
                     state = state,
                     selecting = selecting,
                     onOpen = { viewerIndex = it },
                     onToggle = viewModel::toggleSelection,
                     onSelectionChange = viewModel::setSelection,
+                    onOpenRecentlyDeleted = onOpenRecentlyDeleted,
                 )
             }
         }
@@ -204,17 +237,44 @@ fun TrashScreen(
         AlertDialog(
             onDismissRequest = { freedBytes = null },
             icon = { IconBadge(Icons.Rounded.Check, MaterialTheme.palette.green, size = 48.dp) },
-            title = { Text(stringResource(R.string.trash_freed_title)) },
+            title = { Text(stringResource(if (freedLater) R.string.trash_moved_title else R.string.trash_freed_title)) },
             text = {
-                Text(
-                    text = stringResource(R.string.trash_freed, formatBytes(context, bytes)),
-                    style = MaterialTheme.typography.titleLarge,
-                    textAlign = TextAlign.Center,
-                    modifier = Modifier.fillMaxWidth(),
-                )
+                Column(horizontalAlignment = Alignment.CenterHorizontally, modifier = Modifier.fillMaxWidth()) {
+                    Text(
+                        text = stringResource(if (freedLater) R.string.trash_freed_later else R.string.trash_freed, formatBytes(context, bytes)),
+                        style = MaterialTheme.typography.titleLarge,
+                        textAlign = TextAlign.Center,
+                    )
+                    if (freedLater) {
+                        Text(
+                            text = stringResource(R.string.trash_freed_later_body),
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            textAlign = TextAlign.Center,
+                            modifier = Modifier.padding(top = 8.dp),
+                        )
+                    }
+                }
             },
             confirmButton = {
                 TextButton(onClick = { freedBytes = null }) { Text(stringResource(R.string.action_done)) }
+            },
+        )
+    }
+
+    if (confirmPermanent) {
+        AlertDialog(
+            onDismissRequest = { confirmPermanent = false },
+            title = { Text(stringResource(R.string.trash_delete_permanently_title)) },
+            text = { Text(stringResource(R.string.trash_delete_permanently_body)) },
+            confirmButton = {
+                TextButton(onClick = {
+                    confirmPermanent = false
+                    viewModel.deleteAllPermanently()
+                }) { Text(stringResource(R.string.trash_delete_permanently), color = MaterialTheme.palette.red) }
+            },
+            dismissButton = {
+                TextButton(onClick = { confirmPermanent = false }) { Text(stringResource(R.string.action_cancel)) }
             },
         )
     }
@@ -227,6 +287,7 @@ private fun TrashGrid(
     onOpen: (index: Int) -> Unit,
     onToggle: (Long) -> Unit,
     onSelectionChange: (Set<Long>) -> Unit,
+    onOpenRecentlyDeleted: () -> Unit,
 ) {
     val context = LocalContext.current
     val gridState = rememberLazyGridState()
@@ -260,6 +321,14 @@ private fun TrashGrid(
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
+                Text(
+                    text = stringResource(R.string.trash_recently_deleted_link),
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.primary,
+                    modifier = Modifier
+                        .padding(top = 6.dp)
+                        .clickable(role = Role.Button, onClick = onOpenRecentlyDeleted),
+                )
             }
         }
         itemsIndexed(state.items, key = { _, photo -> photo.id }) { index, photo ->
@@ -278,15 +347,20 @@ private fun TrashActions(
     busy: Boolean,
     onRestoreAll: () -> Unit,
     onEmptyTrash: () -> Unit,
+    onDeletePermanently: () -> Unit,
 ) {
     Surface(color = MaterialTheme.colorScheme.surfaceContainer) {
-        Row(
-            horizontalArrangement = Arrangement.spacedBy(10.dp),
-            verticalAlignment = Alignment.CenterVertically,
+        Column(
+            horizontalAlignment = Alignment.CenterHorizontally,
             modifier = Modifier
                 .fillMaxWidth()
                 .navigationBarsPadding()
-                .padding(16.dp),
+                .padding(start = 16.dp, end = 16.dp, top = 16.dp, bottom = 4.dp),
+        ) {
+        Row(
+            horizontalArrangement = Arrangement.spacedBy(10.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            modifier = Modifier.fillMaxWidth(),
         ) {
             TintedButton(
                 text = stringResource(R.string.trash_restore_all),
@@ -301,6 +375,10 @@ private fun TrashActions(
                 color = MaterialTheme.palette.red,
                 modifier = Modifier.weight(1f),
             )
+        }
+        TextButton(onClick = onDeletePermanently, enabled = !busy) {
+            Text(stringResource(R.string.trash_delete_all_permanently), color = MaterialTheme.palette.red)
+        }
         }
     }
 }
