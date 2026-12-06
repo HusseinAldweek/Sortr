@@ -90,7 +90,7 @@ sessions). These describe how much work an item is, not a promise of dates.
 | 13 | Smarter detection | Better blur check, similar by content, best shot, better faces, "more like this" | L |
 | 14 | Quality | Database upgrade tests, screen tests, accessibility, Arabic review, app size, battery | L |
 | 15 | Upgrades | Build tools, libraries, Android 16, speed profile | M–L |
-| 16 | Version 1.0 | Final docs, 1.0 release, optional publishing | M |
+| 16 | Version 1.0 | Final docs, 1.0 release, optional publishing, plus a Windows version | M (+ L–XL for Windows) |
 
 Why this order: protecting your data comes first, because a lost key or a crash can cost you the
 vault. Phase 7 makes deleting reversible before the bigger features add more ways to delete.
@@ -943,6 +943,49 @@ Only if you want other people to get Sortr. What it takes:
 
 Not possible: F-Droid (the open-source store) doesn't accept apps that use Google's ML Kit.
 
+### 16.4 (Additional, added on request) Sortr for Windows: L–XL
+
+- **What:** A Windows version of Sortr for sorting photos that live on the PC: a phone backup,
+  a camera's SD card, or old folders. Pick folders, then swipe (or use the arrow keys) through
+  them with the same Keep / Delete / Private / Skip, swipe setups and Undo. It also gets:
+  - a Trash that sends files to the **Windows Recycle Bin** only after you confirm
+  - albums as folders, with moves that wait for one confirmation, like on the phone
+  - exact duplicates, similar and blurry photos, and big videos
+  - a progress file you can move between the phone and the PC
+  - an installer (`.msi`) plus a portable `.zip`, both built from this repository
+- **Why:** Many photos never reach the phone's gallery: years of backups sit on the PC. Same
+  app, same habits, bigger screen.
+- **How (technical):**
+  - A new `:desktop` module built with Compose Multiplatform for desktop (JVM). It reuses the
+    pure-Kotlin `:domain` module as-is: sessions, decisions, Quick clean ranking, swipe setups,
+    duplicate and similarity maths.
+  - The UI is rebuilt with the same Apple-like design components, adapted for mouse and
+    keyboard: arrow keys for the four directions, Ctrl+Z to undo, and a grid with
+    click/shift-click selection.
+  - Storage: a local SQLite database in the user's app-data folder, through Room's desktop
+    support or SQLDelight (whichever fits the shared code better at the time).
+  - Images through Coil 3 (it supports desktop), and videos through the system's codecs.
+  - Deleting uses Java's `Desktop.moveToTrash` (Recycle Bin). Nothing is deleted outright
+    without a confirmation dialog, the same rule as the phone.
+  - Offline like the phone: the app makes no network calls, and a build check fails if a
+    network library sneaks in.
+  - Packaging: Compose's native distributions (`jpackage`) make the `.msi` and a portable
+    folder with its own Java runtime, so nothing else needs installing.
+- **Left out of the first Windows version:**
+  - faces and People (ML Kit is Android-only; a desktop face model can come later)
+  - the vault (it needs Windows Hello or a password design of its own)
+  - WhatsApp's hidden folders (a phone-only idea)
+- **Watch out:**
+  - Windows paths and file names (long paths, reserved names like `CON`, read-only files).
+  - Big folders: scanning 100,000 files must stay fast and resumable.
+  - The Recycle Bin isn't available on some network drives; there Sortr asks before deleting
+    for good.
+- **Done when:** the `.msi` installs on Windows 11, sorts a folder of 1,000 photos with
+  swipes and keys, the Trash goes to the Recycle Bin, Undo works, and it never touches the
+  network.
+- **Test on your PC:** install the `.msi`, open your phone-backup folder, sort 50 photos,
+  empty Sortr's Trash, and check the Recycle Bin has them.
+
 > **Done.** 🎉
 
 ---
@@ -1082,3 +1125,4 @@ Tick these off as we go.
 - [ ] 16.1 Final docs and help
 - [ ] 16.2 Release 1.0.0
 - [ ] 16.3 (Optional) Play Store
+- [ ] 16.4 (Additional) Sortr for Windows
