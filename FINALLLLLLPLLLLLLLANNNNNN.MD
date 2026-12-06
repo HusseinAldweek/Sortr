@@ -399,7 +399,7 @@ certificate as the build on your phone). Builds still sign with the original on 
 
 ## Phase 9: Videos
 
-### 9.1 A better video player: M
+### 9.1 A better video player: M · ✅ done
 
 - **What:** Videos play with a proper player: a seek bar you can drag, play/pause, mute, and a
   smoother start.
@@ -413,7 +413,7 @@ certificate as the build on your phone). Builds still sign with the original on 
 - **Test on your phone:** open a long video from Videos, drag the seek bar, pause, swipe to the
   next one.
 
-### 9.2 Shrink big videos: L
+### 9.2 Shrink big videos: L · ✅ done (location isn't copied: Android only lets apps write it inside the file itself)
 
 - **What:** On the Videos and Large files pages, select videos → **Shrink**. Pick a quality
   (e.g. "1080p, good" or "720p, smaller"). Sortr shows the estimated saving, makes a smaller
@@ -1075,8 +1075,8 @@ Tick these off as we go.
 - [x] 8.2 Your own swipe setups (GF mode rebuilt on top)
 
 **Phase 9: Videos**
-- [ ] 9.1 Better video player
-- [ ] 9.2 Shrink big videos
+- [x] 9.1 Better video player
+- [x] 9.2 Shrink big videos
 - [ ] 9.3 Similar videos and faces in videos
 
 **Phase 10: Vault 2.0**

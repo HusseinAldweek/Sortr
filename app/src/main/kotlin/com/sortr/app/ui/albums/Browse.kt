@@ -23,6 +23,7 @@ import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.foundation.lazy.grid.rememberLazyGridState
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.DriveFileMove
+import androidx.compose.material.icons.rounded.Compress
 import androidx.compose.material.icons.rounded.Delete
 import androidx.compose.material.icons.rounded.FavoriteBorder
 import androidx.compose.material.icons.rounded.HeartBroken
@@ -73,6 +74,8 @@ import com.sortr.app.ui.design.ToolbarItem
 import com.sortr.app.ui.design.dragToSelect
 import com.sortr.app.ui.library.countSummary
 import com.sortr.app.ui.theme.palette
+import com.sortr.app.ui.videos.ShrinkSheet
+import com.sortr.app.ui.videos.shrinkable
 import com.sortr.app.ui.viewer.FullScreenViewer
 import com.sortr.data.media.MediaLocator
 import com.sortr.domain.model.Album
@@ -156,6 +159,7 @@ fun PhotoBrowser(
     var selectMode by rememberSaveable { mutableStateOf(false) }
     var picking by rememberSaveable { mutableStateOf(false) }
     var naming by rememberSaveable { mutableStateOf(false) }
+    var shrinking by rememberSaveable { mutableStateOf(false) }
     var viewerIndex by remember { mutableStateOf<Int?>(null) }
     val gridState = rememberLazyGridState()
 
@@ -180,6 +184,7 @@ fun PhotoBrowser(
     BackHandler(enabled = selecting) { stopSelecting() }
     val selectedPhotos = items.filter { it.id in selected }
     val markable = selectedPhotos.filter(Favorites::canMark)
+    val shrinkableVideos = shrinkable(selectedPhotos)
     // Every selected photo is a favorite already: the button takes them out instead.
     val unfavorite = markable.isNotEmpty() && markable.all { it.isFavorite }
     val favoriteLauncher = rememberLauncherForActivityResult(ActivityResultContracts.StartIntentSenderForResult()) { result ->
@@ -223,6 +228,12 @@ fun PhotoBrowser(
                             stringResource(R.string.album_move_to),
                             { picking = true },
                             enabled = selected.isNotEmpty() && !moving,
+                        ),
+                        ToolbarItem(
+                            Icons.Rounded.Compress,
+                            stringResource(R.string.shrink_action),
+                            { shrinking = true },
+                            enabled = shrinkableVideos.isNotEmpty(),
                         ),
                         ToolbarItem(
                             Icons.Rounded.Delete,
@@ -307,6 +318,16 @@ fun PhotoBrowser(
                 naming = true
             },
             onDismiss = { picking = false },
+        )
+    }
+    if (shrinking) {
+        ShrinkSheet(
+            videos = shrinkableVideos,
+            onStarted = {
+                shrinking = false
+                stopSelecting()
+            },
+            onDismiss = { shrinking = false },
         )
     }
     if (naming) {

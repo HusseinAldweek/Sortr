@@ -28,7 +28,6 @@ import androidx.compose.material.icons.rounded.AutoAwesome
 import androidx.compose.material.icons.rounded.BarChart
 import androidx.compose.material.icons.rounded.BlurOn
 import androidx.compose.material.icons.rounded.CalendarMonth
-import androidx.compose.material.icons.rounded.Favorite
 import androidx.compose.material.icons.rounded.Category
 import androidx.compose.material.icons.rounded.Check
 import androidx.compose.material.icons.rounded.Close
@@ -36,6 +35,7 @@ import androidx.compose.material.icons.rounded.Collections
 import androidx.compose.material.icons.rounded.ContentCopy
 import androidx.compose.material.icons.rounded.Delete
 import androidx.compose.material.icons.rounded.FaceRetouchingNatural
+import androidx.compose.material.icons.rounded.Favorite
 import androidx.compose.material.icons.rounded.FilterNone
 import androidx.compose.material.icons.rounded.Flag
 import androidx.compose.material.icons.rounded.History
@@ -104,6 +104,8 @@ import com.sortr.app.ui.permission.MediaAccess
 import com.sortr.app.ui.theme.palette
 import com.sortr.app.ui.vault.RemoveOriginalsEffects
 import com.sortr.app.ui.vault.RemoveOriginalsViewModel
+import com.sortr.app.ui.videos.ShrinkSummaryViewModel
+import com.sortr.app.ui.videos.ShrunkVideosRow
 import com.sortr.app.ui.whatsapp.WhatsAppAccessViewModel
 import com.sortr.app.ui.whatsapp.rememberFolderPicker
 import com.sortr.domain.model.FaceModelState
@@ -136,6 +138,8 @@ class HomeActions(
     val openFilter: (filterKey: String) -> Unit,
     val openCategories: () -> Unit,
     val openSearch: () -> Unit,
+    /** Smaller copies of videos, waiting for their originals to be removed. */
+    val openShrunk: () -> Unit,
 )
 
 /**
@@ -154,7 +158,9 @@ fun HomeScreen(
     whatsAppViewModel: WhatsAppAccessViewModel = hiltViewModel(),
     pendingMoves: PendingMovesViewModel = hiltViewModel(),
     vaultReminderViewModel: VaultBackupReminderViewModel = hiltViewModel(),
+    shrinkSummary: ShrinkSummaryViewModel = hiltViewModel(),
 ) {
+    val shrunk by shrinkSummary.summary.collectAsStateWithLifecycle()
     val state by viewModel.state.collectAsStateWithLifecycle()
     val vaultReminder by vaultReminderViewModel.reminder.collectAsStateWithLifecycle()
     val originals by originalsViewModel.state.collectAsStateWithLifecycle()
@@ -238,6 +244,9 @@ fun HomeScreen(
                     },
                 )
             }
+        }
+        if (shrunk.first > 0) {
+            add { ShrunkVideosRow(count = shrunk.first, saved = shrunk.second, onOpen = actions.openShrunk) }
         }
         if (vaultReminder != VaultReminder.NONE) {
             add { VaultBackupReminderRow(vaultReminder, onBackUp = actions.backUpVault, onDismiss = vaultReminderViewModel::dismiss) }

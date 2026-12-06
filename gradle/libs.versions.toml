@@ -21,6 +21,9 @@ mlkitImageLabeling = "17.0.9"
 mlkitTextRecognition = "16.0.1"
 litert = "1.4.2"
 work = "2.10.5"
+# 1.6.x is the last line that builds against compileSdk 35. Local playback only: no network
+# data sources are used, and the merged manifest still has no INTERNET permission.
+media3 = "1.6.1"
 fragment = "1.8.6"
 javaxInject = "1"
 junit = "4.13.2"
@@ -62,6 +65,11 @@ mlkit-face-detection = { group = "com.google.mlkit", name = "face-detection", ve
 mlkit-image-labeling = { group = "com.google.mlkit", name = "image-labeling", version.ref = "mlkitImageLabeling" }
 mlkit-text-recognition = { group = "com.google.mlkit", name = "text-recognition", version.ref = "mlkitTextRecognition" }
 litert = { group = "com.google.ai.edge.litert", name = "litert", version.ref = "litert" }
+
+media3-exoplayer = { group = "androidx.media3", name = "media3-exoplayer", version.ref = "media3" }
+media3-ui = { group = "androidx.media3", name = "media3-ui", version.ref = "media3" }
+media3-transformer = { group = "androidx.media3", name = "media3-transformer", version.ref = "media3" }
+media3-effect = { group = "androidx.media3", name = "media3-effect", version.ref = "media3" }
 
 coil-compose = { group = "io.coil-kt.coil3", name = "coil-compose", version.ref = "coil" }
 

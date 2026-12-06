@@ -112,6 +112,15 @@ You don't have to do it all at once. Each section stands on its own.
   confirmation, then they're all in one album.
 - [ ] **E11** Open a photo → tap the **heart** → Home shows **Favorites** → it's there. Open
   Samsung Gallery and tell me if it shows as a favorite there too.
+- [ ] **E12** Open a long video → tap it → the controls show. Drag the bar, pause, mute. Press
+  Home and come back → it's paused.
+- [ ] **E13** **Videos** → **Select** one big video → **Shrink** → **1080p** → a notification shows
+  progress, then "Done". The copy (name ending in `_small`) sits next to the original with the same
+  date, and wasn't added to "left to sort".
+- [ ] **E14** Home → **smaller video copies are ready** → play the copy → **Move originals to
+  Trash** → allow Android's dialog → the page empties and the original is in Recently deleted.
+- [ ] **E15** Try Shrink on an HDR video (newer phones film HDR by default) → it's skipped with a
+  message, and nothing is made.
 
 ## F. Albums and moving
 

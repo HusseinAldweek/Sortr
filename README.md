@@ -36,6 +36,7 @@ work the same, and the next five photos are loaded ahead so nothing waits.
 | Final plan 3 | Checklist for testing on the phone (`TESTING.md`), speed with 30,000+ photos | Done |
 | Final plan 4 | Phone's Trash with a Recently deleted page, Favorites, restored photos count as kept, limited access keeps decisions, tidy empty folders, vault stays open while picking a backup file | Done |
 | Final plan 5 | Quick clean (the photos most worth deleting, from everywhere, best first), your own swipe setups | Done |
+| Final plan 6 | Better video player, shrink big videos to smaller copies | Done |
 | Extras 3 | Browse before sorting (every category opens its photos first), tap a photo to open it everywhere, hidden GF mode | Done |
 | Extras 2 | Screenshots page and tidy-up, On this day, daily goal with streak and reminder, home screen widget, Arabic translation, exact duplicates (photos and videos), Recently sorted with Undo, save/restore sorting progress, share into the vault, smart categories, text search | Done |
 | Extras | WhatsApp's hidden media and a WhatsApp page, cleaner Home, hold and drag to select, Share everywhere, organize by year, moves that copy when Android refuses, View/Delete/Share/Move for faces and people, "Try again" for unsorted faces, photo checks on several cores, purple icon again | Done |
@@ -473,8 +474,19 @@ Android hides them from every gallery app.
 ### Videos
 
 Videos appear in sessions, albums and the date and app groupings, with a play symbol and their
-length. Tapping a video card plays it full screen (tap to pause). You can keep, skip or trash
-them; the vault is photos only for now. Videos aren't checked for similarity or faces.
+length. Tapping a video plays it full screen with Sortr's own player: tap to show the controls,
+then play or pause, drag the bar to jump around, or mute. You can keep, skip or trash them; the
+vault is photos only for now. Videos aren't checked for similarity or faces yet.
+
+**Shrink.** Select videos on the Videos or Large files page and tap **Shrink**. Pick "1080p,
+good" or "720p, smaller"; each shows roughly how much space it saves. Sortr makes a smaller copy
+next to each video, in the same album and with the same date, on the phone's own video chip
+(HEVC when the phone has it). A notification shows progress and has a Cancel button; on battery
+Sortr warns you first. HDR videos and videos that are already small are left alone.
+The originals stay until you've checked the copies: Home shows "smaller video copies are ready",
+and the **Smaller copies** page lets you play each copy, then **Move originals to Trash** (through
+Android's dialog, so they can come back for 30 days) or **Keep the originals too**. Everything
+happens on the phone; the video library Sortr uses only reads and writes local files.
 
 ## Look and feel
 

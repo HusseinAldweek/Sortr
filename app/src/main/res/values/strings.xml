@@ -1004,4 +1004,55 @@
     <string name="setups_delete_title">Delete “%s”?</string>
     <string name="setups_delete_body">Your photos and albums aren\'t touched. Only this set of swipes goes away.</string>
     <string name="setups_color">Colour %d</string>
+
+    <!-- Video player -->
+    <string name="viewer_video_play">Play</string>
+    <string name="viewer_video_pause">Pause</string>
+    <string name="viewer_video_replay">Play again</string>
+    <string name="viewer_video_mute">Mute</string>
+    <string name="viewer_video_unmute">Unmute</string>
+
+    <!-- Shrink videos -->
+    <string name="shrink_action">Shrink</string>
+    <plurals name="shrink_title">
+        <item quantity="one">Shrink %s video</item>
+        <item quantity="other">Shrink %s videos</item>
+    </plurals>
+    <string name="shrink_body">Sortr makes a smaller copy next to each video, keeping its date. You check the copies, then move the originals to the phone\'s Trash.</string>
+    <string name="shrink_quality_1080">1080p, good</string>
+    <string name="shrink_quality_720">720p, smaller</string>
+    <string name="shrink_saves">Saves about %s</string>
+    <string name="shrink_saves_nothing">Already about this small</string>
+    <string name="shrink_battery">Shrinking is heavy work. Plug in your phone if you can.</string>
+    <plurals name="shrink_some_small">
+        <item quantity="one">%s video is already small and is left as it is.</item>
+        <item quantity="other">%s videos are already small and are left as they are.</item>
+    </plurals>
+    <string name="shrink_start">Shrink</string>
+    <string name="shrink_channel">Shrinking videos</string>
+    <string name="shrink_channel_body">Progress while Sortr makes smaller copies of videos</string>
+    <string name="shrink_progress_title">Shrinking video %1$s of %2$s</string>
+    <string name="shrink_progress_body">%s%% done</string>
+    <string name="shrink_finished_title">Smaller copies are ready</string>
+    <plurals name="shrink_done">
+        <item quantity="one">%1$s video shrunk, %2$s smaller. Open Sortr to check it and remove the original.</item>
+        <item quantity="other">%1$s videos shrunk, %2$s smaller. Open Sortr to check them and remove the originals.</item>
+    </plurals>
+    <plurals name="shrink_skipped">
+        <item quantity="one">%s was left as it is (already small, HDR, or couldn\'t be read).</item>
+        <item quantity="other">%s were left as they are (already small, HDR, or couldn\'t be read).</item>
+    </plurals>
+    <string name="shrunk_title">Smaller copies</string>
+    <string name="shrunk_intro">Play a copy to check it looks right. When you\'re happy, move the originals to the phone\'s Trash; you can get them back for 30 days.</string>
+    <string name="shrunk_sizes">%1$s → %2$s</string>
+    <string name="shrunk_play">Play</string>
+    <string name="shrunk_trash_originals">Move originals to Trash · free %s</string>
+    <string name="shrunk_keep_originals">Keep the originals too</string>
+    <string name="shrunk_empty_title">No smaller copies waiting</string>
+    <string name="shrunk_empty_body">Select videos on the Videos or Large files page and tap Shrink.</string>
+    <plurals name="home_shrunk">
+        <item quantity="one">%s smaller video copy is ready</item>
+        <item quantity="other">%s smaller video copies are ready</item>
+    </plurals>
+    <string name="home_shrunk_body">Remove the originals to free %s</string>
 </resources>

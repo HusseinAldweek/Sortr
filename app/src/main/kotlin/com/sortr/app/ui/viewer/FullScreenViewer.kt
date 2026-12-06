@@ -1,8 +1,6 @@
 package com.sortr.app.ui.viewer
 
 import android.app.Activity
-import android.net.Uri
-import android.widget.VideoView
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.IntentSenderRequest
 import androidx.activity.result.contract.ActivityResultContracts
@@ -30,11 +28,9 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material.icons.rounded.Favorite
 import androidx.compose.material.icons.rounded.FavoriteBorder
-import androidx.compose.material.icons.rounded.PlayArrow
 import androidx.compose.material.icons.rounded.Share
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
-import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -65,10 +61,10 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.viewinterop.AndroidView
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import androidx.core.net.toUri
+import androidx.media3.common.MediaItem
 import coil3.ImageLoader
 import coil3.SingletonImageLoader
 import coil3.compose.AsyncImage
@@ -86,7 +82,6 @@ import com.sortr.app.ui.common.formatDate
 import com.sortr.app.ui.theme.palette
 import com.sortr.domain.model.Photo
 import com.sortr.domain.model.PhotoStatus
-import kotlinx.coroutines.delay
 import kotlin.math.abs
 import kotlin.math.max
 import kotlin.math.min
@@ -144,7 +139,7 @@ fun FullScreenViewer(photos: List<Photo>, initialIndex: Int, onDismiss: () -> Un
                 if (photo.isVideo) {
                     // Only the video on screen plays; neighbours show a still frame.
                     if (page == pager.settledPage) {
-                        VideoPlayer(uri = photo.uri.toUri(), modifier = Modifier.fillMaxSize())
+                        VideoPlayer(mediaItem = remember(photo.uri) { MediaItem.fromUri(photo.uri) }, modifier = Modifier.fillMaxSize())
                     } else {
                         AsyncImage(
                             model = MediaThumbnail(photo.uri.toUri()),
@@ -350,81 +345,3 @@ private fun fittedSize(image: Size, view: IntSize): Size {
 /** Dragging down this share of the screen height closes the viewer. */
 private const val DISMISS_FRACTION = 0.25f
 private const val DISMISS_SHRINK = 0.2f
-
-/** Plays a video from MediaStore. Tap to pause or resume; a thin bar shows how far along it is. */
-@Composable
-private fun VideoPlayer(uri: Uri, modifier: Modifier = Modifier) {
-    var view by remember { mutableStateOf<VideoView?>(null) }
-    var playing by remember { mutableStateOf(true) }
-    var failed by remember { mutableStateOf(false) }
-    var progress by remember { mutableFloatStateOf(0f) }
-
-    LaunchedEffect(view) {
-        val player = view ?: return@LaunchedEffect
-        while (true) {
-            if (player.duration > 0) progress = player.currentPosition.toFloat() / player.duration
-            delay(PROGRESS_TICK_MS)
-        }
-    }
-
-    Box(
-        modifier.pointerInput(Unit) {
-            detectTapGestures {
-                val player = view ?: return@detectTapGestures
-                if (player.isPlaying) player.pause() else player.start()
-                playing = player.isPlaying
-            }
-        },
-    ) {
-        AndroidView(
-            factory = { context ->
-                VideoView(context).apply {
-                    setOnPreparedListener { start() }
-                    setOnCompletionListener { playing = false }
-                    setOnErrorListener { _, _, _ ->
-                        failed = true
-                        true
-                    }
-                    setVideoURI(uri)
-                    view = this
-                }
-            },
-            onRelease = { it.stopPlayback() },
-            modifier = Modifier.align(Alignment.Center),
-        )
-        if (failed) {
-            Text(
-                text = stringResource(R.string.viewer_video_error),
-                color = Color.White,
-                style = MaterialTheme.typography.bodyLarge,
-                modifier = Modifier.align(Alignment.Center).padding(32.dp),
-            )
-        } else if (!playing) {
-            Icon(
-                imageVector = Icons.Rounded.PlayArrow,
-                contentDescription = null,
-                tint = Color.White,
-                modifier = Modifier
-                    .align(Alignment.Center)
-                    .size(72.dp)
-                    .background(Color.Black.copy(alpha = 0.45f), CircleShape)
-                    .padding(12.dp),
-            )
-        }
-        LinearProgressIndicator(
-            progress = { progress },
-            color = Color.White,
-            trackColor = Color.White.copy(alpha = 0.25f),
-            drawStopIndicator = {},
-            gapSize = 0.dp,
-            modifier = Modifier
-                .align(Alignment.BottomCenter)
-                .fillMaxWidth()
-                .safeDrawingPadding()
-                .padding(start = 24.dp, end = 24.dp, bottom = 72.dp)
-                .height(3.dp),
-        )
-    }
-}
-
-private const val PROGRESS_TICK_MS = 250L

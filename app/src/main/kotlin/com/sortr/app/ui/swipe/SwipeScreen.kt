@@ -196,10 +196,9 @@ fun SwipeScreen(
                 PendingMovesBar(
                     count = pendingCount,
                     moving = movingPending,
-                    color = when {
-                        mode == SwipeMode.GF -> SwipeColors.Gf
-                        mode.setup != null -> setupColor(mode.setup.color)
-                        else -> SwipeColors.WhereTo
+                    color = when (mode) {
+                        SwipeMode.GF -> SwipeColors.Gf
+                        else -> mode.setup?.let { setupColor(it.color) } ?: SwipeColors.WhereTo
                     },
                     onMoveNow = pendingMoves::moveAll,
                 )

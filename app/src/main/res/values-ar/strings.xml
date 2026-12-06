@@ -1315,4 +1315,75 @@
     <string name="setups_delete_title">حذف «%s»؟</string>
     <string name="setups_delete_body">لن تُمس صورك وألبوماتك. تختفي مجموعة السحبات هذه فقط.</string>
     <string name="setups_color">اللون %d</string>
+
+    <!-- Video player -->
+    <string name="viewer_video_play">تشغيل</string>
+    <string name="viewer_video_pause">إيقاف مؤقت</string>
+    <string name="viewer_video_replay">التشغيل مرة أخرى</string>
+    <string name="viewer_video_mute">كتم الصوت</string>
+    <string name="viewer_video_unmute">إلغاء كتم الصوت</string>
+
+    <!-- Shrink videos -->
+    <string name="shrink_action">تصغير</string>
+    <plurals name="shrink_title">
+        <item quantity="zero">تصغير %s فيديو</item>
+        <item quantity="one">تصغير فيديو واحد</item>
+        <item quantity="two">تصغير فيديوين</item>
+        <item quantity="few">تصغير %s فيديوهات</item>
+        <item quantity="many">تصغير %s فيديو</item>
+        <item quantity="other">تصغير %s فيديو</item>
+    </plurals>
+    <string name="shrink_body">ينشئ Sortr نسخة أصغر بجانب كل فيديو مع الحفاظ على تاريخه. تتحقق من النسخ، ثم تنقل الأصلية إلى سلة الهاتف.</string>
+    <string name="shrink_quality_1080">1080p، جيدة</string>
+    <string name="shrink_quality_720">720p، أصغر</string>
+    <string name="shrink_saves">يوفّر نحو %s</string>
+    <string name="shrink_saves_nothing">صغير بهذا القدر تقريبًا بالفعل</string>
+    <string name="shrink_battery">التصغير عمل ثقيل. اشحن هاتفك إن أمكن.</string>
+    <plurals name="shrink_some_small">
+        <item quantity="zero">%s فيديو صغير بالفعل وسيبقى كما هو.</item>
+        <item quantity="one">فيديو واحد صغير بالفعل وسيبقى كما هو.</item>
+        <item quantity="two">فيديوان صغيران بالفعل وسيبقيان كما هما.</item>
+        <item quantity="few">%s فيديوهات صغيرة بالفعل وستبقى كما هي.</item>
+        <item quantity="many">%s فيديو صغير بالفعل وسيبقى كما هو.</item>
+        <item quantity="other">%s فيديو صغير بالفعل وسيبقى كما هو.</item>
+    </plurals>
+    <string name="shrink_start">تصغير</string>
+    <string name="shrink_channel">تصغير الفيديوهات</string>
+    <string name="shrink_channel_body">التقدم أثناء إنشاء Sortr نسخًا أصغر من الفيديوهات</string>
+    <string name="shrink_progress_title">تصغير الفيديو %1$s من %2$s</string>
+    <string name="shrink_progress_body">اكتمل %s%%</string>
+    <string name="shrink_finished_title">النسخ الأصغر جاهزة</string>
+    <plurals name="shrink_done">
+        <item quantity="zero">صُغّر %1$s فيديو، أصغر بمقدار %2$s. افتح Sortr للتحقق منها وإزالة الأصلية.</item>
+        <item quantity="one">صُغّر فيديو واحد، أصغر بمقدار %2$s. افتح Sortr للتحقق منه وإزالة الأصلي.</item>
+        <item quantity="two">صُغّر فيديوان، أصغر بمقدار %2$s. افتح Sortr للتحقق منهما وإزالة الأصليين.</item>
+        <item quantity="few">صُغّرت %1$s فيديوهات، أصغر بمقدار %2$s. افتح Sortr للتحقق منها وإزالة الأصلية.</item>
+        <item quantity="many">صُغّر %1$s فيديو، أصغر بمقدار %2$s. افتح Sortr للتحقق منها وإزالة الأصلية.</item>
+        <item quantity="other">صُغّر %1$s فيديو، أصغر بمقدار %2$s. افتح Sortr للتحقق منها وإزالة الأصلية.</item>
+    </plurals>
+    <plurals name="shrink_skipped">
+        <item quantity="zero">تُرك %s كما هو (صغير بالفعل أو HDR أو تعذّرت قراءته).</item>
+        <item quantity="one">تُرك فيديو واحد كما هو (صغير بالفعل أو HDR أو تعذّرت قراءته).</item>
+        <item quantity="two">تُرك فيديوان كما هما (صغيران بالفعل أو HDR أو تعذّرت قراءتهما).</item>
+        <item quantity="few">تُركت %s كما هي (صغيرة بالفعل أو HDR أو تعذّرت قراءتها).</item>
+        <item quantity="many">تُرك %s كما هي (صغيرة بالفعل أو HDR أو تعذّرت قراءتها).</item>
+        <item quantity="other">تُرك %s كما هي (صغيرة بالفعل أو HDR أو تعذّرت قراءتها).</item>
+    </plurals>
+    <string name="shrunk_title">النسخ الأصغر</string>
+    <string name="shrunk_intro">شغّل نسخة للتأكد من أنها تبدو جيدة. عندما تطمئن، انقل الأصلية إلى سلة الهاتف؛ يمكنك استعادتها خلال 30 يومًا.</string>
+    <string name="shrunk_sizes">%1$s ← %2$s</string>
+    <string name="shrunk_play">تشغيل</string>
+    <string name="shrunk_trash_originals">نقل الأصلية إلى السلة · توفير %s</string>
+    <string name="shrunk_keep_originals">الاحتفاظ بالأصلية أيضًا</string>
+    <string name="shrunk_empty_title">لا توجد نسخ أصغر بانتظارك</string>
+    <string name="shrunk_empty_body">حدّد فيديوهات في صفحة الفيديوهات أو الملفات الكبيرة واضغط تصغير.</string>
+    <plurals name="home_shrunk">
+        <item quantity="zero">%s نسخة فيديو أصغر جاهزة</item>
+        <item quantity="one">نسخة فيديو أصغر واحدة جاهزة</item>
+        <item quantity="two">نسختا فيديو أصغر جاهزتان</item>
+        <item quantity="few">%s نسخ فيديو أصغر جاهزة</item>
+        <item quantity="many">%s نسخة فيديو أصغر جاهزة</item>
+        <item quantity="other">%s نسخة فيديو أصغر جاهزة</item>
+    </plurals>
+    <string name="home_shrunk_body">أزل الأصلية لتوفير %s</string>
 </resources>

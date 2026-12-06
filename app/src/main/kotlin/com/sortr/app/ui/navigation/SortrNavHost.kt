@@ -37,6 +37,7 @@ import com.sortr.app.ui.swipe.SwipeScreen
 import com.sortr.app.ui.trash.RecentlyDeletedScreen
 import com.sortr.app.ui.trash.TrashScreen
 import com.sortr.app.ui.vault.VaultScreen
+import com.sortr.app.ui.videos.ShrunkVideosScreen
 import com.sortr.app.ui.whatsapp.WhatsAppScreen
 import kotlinx.serialization.Serializable
 
@@ -107,6 +108,9 @@ data object SearchRoute
 data class SettingsRoute(val startBackup: Boolean = false)
 
 @Serializable
+data object ShrunkVideosRoute
+
+@Serializable
 data object SwipeSetupsRoute
 
 /** [id] 0 makes a new setup. */
@@ -171,6 +175,7 @@ fun SortrNavHost(
                     openFilter = { filterKey -> entry.go(FilterRoute(filterKey)) },
                     openCategories = { entry.go(CategoriesRoute) },
                     openSearch = { entry.go(SearchRoute) },
+                    openShrunk = { entry.go(ShrunkVideosRoute) },
                 ),
             )
         }
@@ -295,6 +300,9 @@ fun SortrNavHost(
                 onOpenVault = dropUnlessResumed { navController.navigate(VaultRoute) },
                 onOpenSwipeSetups = dropUnlessResumed { navController.navigate(SwipeSetupsRoute) },
             )
+        }
+        composable<ShrunkVideosRoute> {
+            ShrunkVideosScreen(onBack = dropUnlessResumed { navController.popBackStack() })
         }
         composable<SwipeSetupsRoute> {
             SwipeSetupsScreen(
