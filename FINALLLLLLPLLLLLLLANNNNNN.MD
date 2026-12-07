@@ -24,7 +24,7 @@ What's left falls into five groups:
    marked as impossible with the reason.
 5. **Quality and release.** Automated tests, upgrades, then version 1.0.
 
-That's **9 phases (6 to 14)** and about 40 items. Every phase works the same way as before: I
+That's **9 phases (6 to 14)** and about 38 items. Every phase works the same way as before: I
 build it, test it on the emulator, update the README, commit and push. Then I **stop**, tell you
 how to test it on your phone, and wait for your go-ahead.
 
@@ -37,13 +37,11 @@ answer, I'll go with my recommendation.
 
 | # | Question | Choices | My recommendation | Needed by |
 |---|---|---|---|---|
-| 1 | **Signing key.** Keep the app's current key, or switch to a brand-new one? | **Keep it and back it up:** nothing changes on your phone. **New key:** you'd export your vault and progress, uninstall, reinstall and import, once. | **Keep it and back it up**, unless you plan to put Sortr on the Play Store (Google refuses this kind of key). | Phase 6 |
-| 2 | **Play Store?** Will Sortr ever be published for other people? | Yes / No / Maybe later | Decide by Phase 14. It changes answer 1 and adds the work in 14.3. | Phase 14 |
-| 3 | **Emptying Sortr's Trash.** What should "Empty Trash" do? | **Phone's Trash:** photos can be recovered for 30 days, but space is only freed after 30 days. **Permanent:** space freed now, no way back. **Ask each time.** | **Phone's Trash by default**, plus a separate "Delete permanently" button when you need the space now. | Phase 7 |
-| 4 | **Restoring from Trash.** Should a restored photo count as Kept or come back to be sorted again? | Kept / Unsorted | **Kept.** You rescued it, so you clearly want it. | Phase 7 |
-| 5 | **Places.** OK for Sortr to ask Android's "photo location" permission? | Yes / No | **Yes.** Locations stay on the phone and are never sent anywhere (Sortr has no internet access). | Phase 10 |
-| 6 | **Arabic text search.** Add a second, slower text reader that understands Arabic? | Yes / No | **No**, unless you often search for Arabic text in screenshots. It makes the app about 15 MB bigger and reading takes seconds per photo. | Phase 11 |
-| 7 | **GF mode.** When I build "your own swipe setups", should GF mode stay hidden and behave exactly as now? | Yes / Make it a normal setup | **Yes, keep it hidden and identical.** | Phase 8 |
+| 1 | **Signing key.** Keep the app's current key, or switch to a brand-new one? | **Keep it and back it up:** nothing changes on your phone. **New key:** you'd export your vault and progress, uninstall, reinstall and import, once. | **Keep it and back it up.** | Phase 6 |
+| 2 | **Emptying Sortr's Trash.** What should "Empty Trash" do? | **Phone's Trash:** photos can be recovered for 30 days, but space is only freed after 30 days. **Permanent:** space freed now, no way back. **Ask each time.** | **Phone's Trash by default**, plus a separate "Delete permanently" button when you need the space now. | Phase 7 |
+| 3 | **Restoring from Trash.** Should a restored photo count as Kept or come back to be sorted again? | Kept / Unsorted | **Kept.** You rescued it, so you clearly want it. | Phase 7 |
+| 4 | **Places.** OK for Sortr to ask Android's "photo location" permission? | Yes / No | **Yes.** Locations stay on the phone and are never sent anywhere (Sortr has no internet access). | Phase 10 |
+| 5 | **GF mode.** When I build "your own swipe setups", should GF mode stay hidden and behave exactly as now? | Yes / Make it a normal setup | **Yes, keep it hidden and identical.** | Phase 8 |
 
 ---
 
@@ -84,7 +82,7 @@ sessions). These describe how much work an item is, not a promise of dates.
 | 11 | Smarter detection | Better blur check, similar by content, best shot, better faces, "more like this" | L |
 | 12 | Quality | Database upgrade tests, screen tests, app size, battery | L |
 | 13 | Upgrades | Build tools, libraries, speed profile | M |
-| 14 | Version 1.0 | Final docs, 1.0 release, optional publishing, plus a Windows version | M (+ L–XL for Windows) |
+| 14 | Version 1.0 | Final docs, 1.0 release, plus a Windows version | M (+ L–XL for Windows) |
 
 Why this order: protecting your data comes first, because a lost key or a crash can cost you the
 vault. Phase 7 makes deleting reversible before the bigger features add more ways to delete.
@@ -125,8 +123,6 @@ certificate as the build on your phone). Builds still sign with the original on 
   - If you chose a **new key** (decision 1): generate one with `keytool` (RSA 4096, 30-year
     validity) and give you the move-over steps in the phone test below.
   - Never commit the key itself.
-- **Watch out:** this kind of key ("Android Debug") is refused by the Play Store. That only
-  matters if decision 2 is yes.
 - **Done when:** `apksigner verify --print-certs` on the new APK shows the same certificate
   fingerprint as the build on your phone, and the backup copies exist.
 - **Test on your phone:**
@@ -231,7 +227,7 @@ certificate as the build on your phone). Builds still sign with the original on 
 ### 7.1 Use the phone's Trash: M
 
 - **What:** Emptying Sortr's Trash moves photos to **Android's own Trash**, where they can be
-  recovered for 30 days, instead of deleting them on the spot (per decision 3). A separate
+  recovered for 30 days, instead of deleting them on the spot (per decision 2). A separate
   **Delete permanently** button frees the space right away. A new **Recently deleted** page
   in Sortr lists what's in the phone's Trash and lets you restore it.
 - **Why:** Right now, emptying Sortr's Trash is final. A 30-day safety net makes mistakes cheap.
@@ -272,7 +268,7 @@ certificate as the build on your phone). Builds still sign with the original on 
 
 ### 7.3 Restored photos count as kept: S
 
-- **What:** Restoring a photo from the Trash marks it **Kept** (per decision 4), instead of
+- **What:** Restoring a photo from the Trash marks it **Kept** (per decision 3), instead of
   sending it back to be sorted again.
 - **Why:** The README lists this as a limitation; it makes you sort the same photo twice.
 - **How:** On restore, write a KEEP decision and add it to the action log so it shows in Recent
@@ -374,7 +370,7 @@ certificate as the build on your phone). Builds still sign with the original on 
     Android confirmation.
   - The editor screen uses the design components. Built-in Normal setup can't be deleted.
   - Up to 8 setups.
-- **GF mode (decision 7):** becomes a built-in hidden setup with exactly today's behaviour.
+- **GF mode (decision 5):** becomes a built-in hidden setup with exactly today's behaviour.
   It's still unlocked by 7 taps on the version row, and still shows the heart button.
 - **Watch out:** existing pending GF moves must survive the DB upgrade. The migration test in
   12.1 covers it.
@@ -462,7 +458,7 @@ certificate as the build on your phone). Builds still sign with the original on 
 
 - **What:** Sortr reads the location saved in your photos and videos (when the camera saved one).
 - **How (technical):**
-  - Ask for the `ACCESS_MEDIA_LOCATION` permission (decision 5). Without it, Android hides
+  - Ask for the `ACCESS_MEDIA_LOCATION` permission (decision 4). Without it, Android hides
     locations.
   - Read with `MediaStore.setRequireOriginal(uri)` and `ExifInterface.latLong`; for videos,
     `MediaMetadataRetriever` location.
@@ -607,13 +603,6 @@ certificate as the build on your phone). Builds still sign with the original on 
 - **Done when:** "More like this" on a receipt returns mostly receipts.
 - **Test on your phone:** open a photo → More like this; tell me if the results make sense.
 
-### 11.7 (Optional, decision 6) Arabic text search: M
-
-- **What:** Search also finds Arabic text in photos.
-- **How:** Tesseract (works fully offline) with its Arabic data, run only on photos where ML Kit
-  already found text. Adds about 15 MB, and takes seconds per photo.
-- **Recommendation:** skip unless you need it.
-
 > **Stop after Phase 11.**
 
 ---
@@ -713,26 +702,7 @@ certificate as the build on your phone). Builds still sign with the original on 
   Then tag `v1.0.0` on GitHub with release notes.
 - **Test on your phone:** install over your current Sortr; everything is still there.
 
-### 14.3 (Optional, decision 2) Publish on the Play Store: M
-
-Only if you want other people to get Sortr. What it takes:
-
-- A Google Play developer account (one-time fee, paid by you).
-- A **new upload key** (Google refuses the current kind of key). Your own phone keeps the
-  sideloaded version; the Play version would be a separate install.
-- An app bundle (AAB) instead of APKs.
-- A store listing: name, icon, screenshots and description.
-- A privacy policy page on a website. Sortr itself never opens it; Google just needs the link
-  on the listing.
-- The Data safety form: "no data collected or shared".
-- A photo-permission declaration explaining that managing photos is Sortr's main purpose.
-- A test period: new personal developer accounts must run a closed test with at least 12 testers
-  for 14 days before going public (Google's rule).
-- The package name `com.sortr.app` may already be taken on Play; if so, we pick another.
-
-Not possible: F-Droid (the open-source store) doesn't accept apps that use Google's ML Kit.
-
-### 14.4 (Additional, added on request) Sortr for Windows: L–XL
+### 14.3 Sortr for Windows: L–XL
 
 - **What:** A Windows version of Sortr for sorting photos that live on the PC: a phone backup,
   a camera's SD card, or old folders. Pick folders, then swipe (or use the arrow keys) through
@@ -801,7 +771,7 @@ Not possible: F-Droid (the open-source store) doesn't accept apps that use Googl
 | Faces under 80 px ignored | 11.5 ✅ ("Include small faces") |
 | App is large (about 50 MB / 110 MB) | 12.3 ✅ (small wins only; see the reason there) |
 | Categories are best guesses | 11.6 |
-| Text search doesn't read Arabic | 11.7 (optional) |
+| Text search doesn't read Arabic | Not planned |
 | Text read from photos stored unencrypted | Not planned |
 | Progress file is plain JSON | Not planned |
 | Widget up to 30 min behind; reminder can be late | Stays: Android's battery rules. 6.5 checks Samsung's settings so it isn't worse than that |
@@ -818,7 +788,6 @@ Not possible: F-Droid (the open-source store) doesn't accept apps that use Googl
 |---|---|---|
 | Cloud backup inside Sortr | Breaks the no-internet rule | Export a backup and pick Google Drive (or any cloud app) in Android's file picker. That app uploads it; Sortr never goes online. |
 | A map of where photos were taken | Offline maps need hundreds of MB of map data | Places as a list of countries and cities (10.3) |
-| Arabic text search with the current reader | ML Kit's offline reader has no Arabic | Optional Tesseract (11.7) |
 | Freeing space instantly with the phone's Trash | Android keeps trashed files for 30 days | "Delete permanently" button (7.1) |
 | Changing a moved copy's "date added" | Android controls it | Date taken is kept, which is what Sortr and most galleries sort by |
 | Keeping the vault after uninstall | Android deletes all app data on uninstall | Vault backup + reminders (6.4) |
@@ -881,7 +850,6 @@ Tick these off as we go.
 - [x] 11.4 Better face grouping
 - [x] 11.5 Smaller faces
 - [ ] 11.6 More like this and better categories
-- [ ] 11.7 (Optional) Arabic text search
 
 **Phase 12: Quality**
 - [x] 12.1 Database upgrade tests
@@ -897,5 +865,4 @@ Tick these off as we go.
 **Phase 14: Version 1.0**
 - [ ] 14.1 Final docs and help
 - [ ] 14.2 Release 1.0.0
-- [ ] 14.3 (Optional) Play Store
-- [ ] 14.4 (Additional) Sortr for Windows
+- [ ] 14.3 Sortr for Windows
