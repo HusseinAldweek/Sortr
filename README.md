@@ -203,6 +203,11 @@ grouping turned off. Home and Settings explain why.
   saved after every batch, so the job carries on where it stopped after being interrupted, and
   later runs only scan new or edited photos. There's an optional "Scan only while charging"
   setting, and the job always waits if the battery is low.
+- **On battery** the scan runs while you use Sortr, and for a minute after you leave it, so a
+  few new photos are always finished. Then it pauses, and carries on by itself the next time
+  the phone is charging, or when you open Sortr again. A first scan of a big library is hours of
+  hard work, which belongs on the charger. Everything else heavy (the weekly regroup, face
+  pictures, the weekly backup) only ever runs while charging.
 - **Face pictures** on the People screens are cut straight from the photo file: only the square
   around the face is decoded, then kept as a small JPEG (320 px) in the app's private cache, so
   later visits are instant. The cache is capped at 100 MB. Pictures of a photo are deleted as

@@ -226,6 +226,9 @@ You don't have to do it all at once. Each section stands on its own.
 - [ ] **N2** Scroll Albums, Blurry and a big album fast → no stutter.
 - [ ] **N3** After a night of scanning → Settings → Battery → Sortr's battery use is reasonable
   (tell me the %).
+- [ ] **N4** Unplugged, open Sortr while it's still scanning (Home shows a progress line), then
+  leave it → about a minute later the scan notification goes away. Plug in the charger →
+  within a minute or so the scan carries on.
 
 ## O. Safety checks
 

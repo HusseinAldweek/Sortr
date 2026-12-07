@@ -656,7 +656,7 @@ certificate as the build on your phone). Builds still sign with the original on 
   most.
 - **Done when:** the size report is in the README with what was trimmed.
 
-### 12.4 Battery check: S
+### 12.4 Battery check: S · ✅ done (on battery the scan pauses a minute after Sortr is left and carries on when charging; the other heavy jobs were already charging-only)
 
 - **What:** Make sure background scans don't drain the battery.
 - **How:** Check that every heavy job requires charging or idle, measure on the emulator, and
@@ -912,7 +912,7 @@ Tick these off as we go.
 - [x] 12.1 Database upgrade tests
 - [x] 12.2 Screen tests
 - [x] 12.3 App size
-- [ ] 12.4 Battery check
+- [x] 12.4 Battery check
 - [ ] 12.5 Code clean-up
 
 **Phase 13: Upgrades**

@@ -81,6 +81,17 @@ class FaceScanScheduler @Inject constructor(
         )
     }
 
+    /**
+     * The scan paused because Sortr was left on battery: start it again once the phone is
+     * charging. Opening Sortr starts it sooner anyway.
+     */
+    fun resumeWhenCharging() {
+        val request = OneTimeWorkRequestBuilder<ScanResumeWorker>()
+            .setConstraints(Constraints.Builder().setRequiresCharging(true).build())
+            .build()
+        workManager.enqueueUniqueWork(RESUME_WORK_NAME, ExistingWorkPolicy.KEEP, request)
+    }
+
     fun status(): Flow<ScanStatus> = workManager.getWorkInfosForUniqueWorkFlow(WORK_NAME).map { infos ->
         when (infos.firstOrNull()?.state) {
             WorkInfo.State.RUNNING -> ScanStatus.RUNNING
@@ -91,6 +102,20 @@ class FaceScanScheduler @Inject constructor(
 
     private companion object {
         const val WORK_NAME = "face-scan"
+        const val RESUME_WORK_NAME = "face-scan-resume"
+    }
+}
+
+/** Starts the paused scan again, once the phone is charging. */
+@HiltWorker
+class ScanResumeWorker @AssistedInject constructor(
+    @Assisted context: Context,
+    @Assisted params: WorkerParameters,
+    private val scheduler: FaceScanScheduler,
+) : CoroutineWorker(context, params) {
+    override suspend fun doWork(): Result {
+        scheduler.schedule()
+        return Result.success()
     }
 }
 
@@ -114,6 +139,8 @@ class FaceScanWorker @AssistedInject constructor(
     private val people: PeopleRepository,
     private val peopleBackup: PeopleBackup,
     private val settings: AppSettings,
+    private val visibility: AppVisibility,
+    private val scheduler: FaceScanScheduler,
 ) : CoroutineWorker(context, params) {
 
     private var inForeground = false
@@ -226,9 +253,23 @@ class FaceScanWorker @AssistedInject constructor(
         }
     }
 
+    /**
+     * Away from the charger, the scan only keeps going while Sortr is in use, or just after: a
+     * first scan of a big library takes hours of hard work, which belongs on the charger.
+     */
+    private fun shouldPause(): Boolean {
+        val charging = applicationContext.getSystemService(BatteryManager::class.java)?.isCharging ?: true
+        return !charging && !visibility.recentlyVisible(AWAY_GRACE_MS)
+    }
+
     /** Runs [batch] until it reports nothing left. Returns a result only if it has to stop early. */
     private suspend fun runBatches(kind: ScanStage.Kind, batch: suspend () -> Int): Result? {
         while (true) {
+            if (shouldPause()) {
+                Log.i(TAG, "Paused on battery while Sortr isn't in use; carries on when charging")
+                scheduler.resumeWhenCharging()
+                return Result.success()
+            }
             val handled = try {
                 batch()
             } catch (e: CancellationException) {
@@ -263,6 +304,9 @@ class FaceScanWorker @AssistedInject constructor(
     private companion object {
         const val TAG = "LibraryScan"
         const val REGROUP_EVERY_MS = 7L * 24 * 60 * 60 * 1000
+
+        /** Leaving Sortr for less than this doesn't pause the scan: a few new photos finish in time. */
+        const val AWAY_GRACE_MS = 60_000L
     }
 }
 

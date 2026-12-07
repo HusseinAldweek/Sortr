@@ -12,6 +12,7 @@ import coil3.SingletonImageLoader
 import coil3.memory.MemoryCache
 import coil3.request.crossfade
 import com.sortr.app.diagnostics.ProblemLog
+import com.sortr.app.faces.AppVisibility
 import com.sortr.app.faces.ScanNotifications
 import com.sortr.app.goal.GoalNotifications
 import com.sortr.app.image.FaceCropFetcher
@@ -30,6 +31,9 @@ class SortrApplication : Application(), SingletonImageLoader.Factory, Configurat
 
     @Inject
     lateinit var vaultLock: VaultLock
+
+    @Inject
+    lateinit var appVisibility: AppVisibility
 
     @Inject
     lateinit var workerFactory: HiltWorkerFactory
@@ -54,6 +58,8 @@ class SortrApplication : Application(), SingletonImageLoader.Factory, Configurat
         }
         // Lock the vault whenever the app leaves the screen.
         ProcessLifecycleOwner.get().lifecycle.addObserver(vaultLock)
+        // The background scan pauses on battery once Sortr has been left for a while.
+        ProcessLifecycleOwner.get().lifecycle.addObserver(appVisibility)
         ScanNotifications.createChannel(this)
         GoalNotifications.createChannel(this)
         widgetUpdater.start()
