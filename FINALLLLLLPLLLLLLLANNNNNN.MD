@@ -25,7 +25,7 @@ What's left falls into five groups:
 5. **Quality and release.** Automated tests, accessibility, an Arabic review, upgrades for
    Android 16, then version 1.0.
 
-That's **11 phases (6 to 16)** and about 55 items. Every phase works the same way as before: I
+That's **9 phases (6 to 14)** and about 44 items. Every phase works the same way as before: I
 build it, test it on the emulator, update the README, commit and push. Then I **stop**, tell you
 how to test it on your phone, and wait for your go-ahead.
 
@@ -39,15 +39,12 @@ answer, I'll go with my recommendation.
 | # | Question | Choices | My recommendation | Needed by |
 |---|---|---|---|---|
 | 1 | **Signing key.** Keep the app's current key, or switch to a brand-new one? | **Keep it and back it up:** nothing changes on your phone. **New key:** you'd export your vault and progress, uninstall, reinstall and import, once. | **Keep it and back it up**, unless you plan to put Sortr on the Play Store (Google refuses this kind of key). | Phase 6 |
-| 2 | **Play Store?** Will Sortr ever be published for other people? | Yes / No / Maybe later | Decide by Phase 16. It changes answer 1 and adds the work in 16.3. | Phase 16 |
+| 2 | **Play Store?** Will Sortr ever be published for other people? | Yes / No / Maybe later | Decide by Phase 14. It changes answer 1 and adds the work in 14.3. | Phase 14 |
 | 3 | **Emptying Sortr's Trash.** What should "Empty Trash" do? | **Phone's Trash:** photos can be recovered for 30 days, but space is only freed after 30 days. **Permanent:** space freed now, no way back. **Ask each time.** | **Phone's Trash by default**, plus a separate "Delete permanently" button when you need the space now. | Phase 7 |
 | 4 | **Restoring from Trash.** Should a restored photo count as Kept or come back to be sorted again? | Kept / Unsorted | **Kept.** You rescued it, so you clearly want it. | Phase 7 |
-| 5 | ~~**Strong vault.**~~ | Dropped with Phase 10 | | |
-| 6 | ~~**Encrypt the whole app database**~~ (sorting history, text read from photos)? | Yes / No | **No.** Android already encrypts app storage while the phone is locked. Encrypting again adds about 4 MB and slows searching, for little gain. | Dropped with Phase 10 |
-| 7 | **Places.** OK for Sortr to ask Android's "photo location" permission? | Yes / No | **Yes.** Locations stay on the phone and are never sent anywhere (Sortr has no internet access). | Phase 11 |
-| 8 | ~~**App lock.**~~ | Dropped with Phase 12 | | |
-| 9 | **Arabic text search.** Add a second, slower text reader that understands Arabic? | Yes / No | **No**, unless you often search for Arabic text in screenshots. It makes the app about 15 MB bigger and reading takes seconds per photo. | Phase 13 |
-| 10 | **GF mode.** When I build "your own swipe setups", should GF mode stay hidden and behave exactly as now? | Yes / Make it a normal setup | **Yes, keep it hidden and identical.** | Phase 8 |
+| 5 | **Places.** OK for Sortr to ask Android's "photo location" permission? | Yes / No | **Yes.** Locations stay on the phone and are never sent anywhere (Sortr has no internet access). | Phase 10 |
+| 6 | **Arabic text search.** Add a second, slower text reader that understands Arabic? | Yes / No | **No**, unless you often search for Arabic text in screenshots. It makes the app about 15 MB bigger and reading takes seconds per photo. | Phase 11 |
+| 7 | **GF mode.** When I build "your own swipe setups", should GF mode stay hidden and behave exactly as now? | Yes / Make it a normal setup | **Yes, keep it hidden and identical.** | Phase 8 |
 
 ---
 
@@ -84,18 +81,16 @@ sessions). These describe how much work an item is, not a promise of dates.
 | 7 | Safer deleting and small fixes | Phone's Trash, favorites, restore fixes, partial access, empty folders, vault lock fix | M–L |
 | 8 | Faster sorting | Quick clean, your own swipe setups (GF mode rebuilt on top) | L |
 | 9 | Videos | A better video player, shrinking big videos, similar videos, faces in videos | L |
-| 10 | ~~Vault 2.0~~ | Removed (you don't need a vault) | |
-| 11 | Places | Where photos were taken, offline place names, Places page, share without location | L |
-| 12 | ~~App lock~~ | Removed (you don't want it) | |
-| 13 | Smarter detection | Better blur check, similar by content, best shot, better faces, "more like this" | L |
-| 14 | Quality | Database upgrade tests, screen tests, accessibility, Arabic review, app size, battery | L |
-| 15 | Upgrades | Build tools, libraries, Android 16, speed profile | M–L |
-| 16 | Version 1.0 | Final docs, 1.0 release, optional publishing, plus a Windows version | M (+ L–XL for Windows) |
+| 10 | Places | Where photos were taken, offline place names, Places page, share without location | L |
+| 11 | Smarter detection | Better blur check, similar by content, best shot, better faces, "more like this" | L |
+| 12 | Quality | Database upgrade tests, screen tests, accessibility, Arabic review, app size, battery | L |
+| 13 | Upgrades | Build tools, libraries, Android 16, speed profile | M–L |
+| 14 | Version 1.0 | Final docs, 1.0 release, optional publishing, plus a Windows version | M (+ L–XL for Windows) |
 
 Why this order: protecting your data comes first, because a lost key or a crash can cost you the
 vault. Phase 7 makes deleting reversible before the bigger features add more ways to delete.
-Detection (13) comes late because it needs a model file and lots of tuning on real photos. Tests
-and upgrades (14, 15) come last so they cover the finished app.
+Detection (11) comes late because it needs a model file and lots of tuning on real photos. Tests
+and upgrades (12, 13) come last so they cover the finished app.
 
 ---
 
@@ -380,10 +375,10 @@ certificate as the build on your phone). Builds still sign with the original on 
     Android confirmation.
   - The editor screen uses the design components. Built-in Normal setup can't be deleted.
   - Up to 8 setups.
-- **GF mode (decision 10):** becomes a built-in hidden setup with exactly today's behaviour.
+- **GF mode (decision 7):** becomes a built-in hidden setup with exactly today's behaviour.
   It's still unlocked by 7 taps on the version row, and still shows the heart button.
 - **Watch out:** existing pending GF moves must survive the DB upgrade. The migration test in
-  14.1 covers it.
+  12.1 covers it.
 - **Done when:** a custom setup moves photos into its albums in one batch, Undo works, and GF
   mode behaves exactly as before.
 - **Test on your phone:**
@@ -402,8 +397,7 @@ certificate as the build on your phone). Builds still sign with the original on 
 
 - **What:** Videos play with a proper player: a seek bar you can drag, play/pause, mute, and a
   smoother start.
-- **Why:** The current player is Android's basic one, with limited controls. The vault's video
-  playback (10.2) also needs the new player.
+- **Why:** The current player is Android's basic one, with limited controls.
 - **How (technical):**
   - Replace `VideoView` in `FullScreenViewer` with Media3 ExoPlayer and its UI. Only the
     local-playback modules are added; no network data sources.
@@ -463,22 +457,13 @@ certificate as the build on your phone). Builds still sign with the original on 
 
 ---
 
-## Phase 10: Vault 2.0 (removed)
+## Phase 10: Places
 
-Removed on 7 December 2026 at your request: you don't need a vault, so nothing more is built
-for it (no new file format, videos in the vault, strong vault, encrypted details or backup
-changes). The vault that's already in the app is left as it is. The one item that wasn't about
-the vault, locking the progress file with a password, moved to 15.4.
-
----
-
-## Phase 11: Places
-
-### 11.1 Read where photos were taken: M · ✅ done (there's no info sheet, so the place name shows under the photo in the viewer instead of raw coordinates)
+### 10.1 Read where photos were taken: M · ✅ done (there's no info sheet, so the place name shows under the photo in the viewer instead of raw coordinates)
 
 - **What:** Sortr reads the location saved in your photos and videos (when the camera saved one).
 - **How (technical):**
-  - Ask for the `ACCESS_MEDIA_LOCATION` permission (decision 7). Without it, Android hides
+  - Ask for the `ACCESS_MEDIA_LOCATION` permission (decision 5). Without it, Android hides
     locations.
   - Read with `MediaStore.setRequireOriginal(uri)` and `ExifInterface.latLong`; for videos,
     `MediaMetadataRetriever` location.
@@ -486,7 +471,7 @@ the vault, locking the progress file with a password, moved to 15.4.
     the background.
 - **Done when:** photos with GPS show their coordinates in the info sheet.
 
-### 11.2 Offline place names: M · ✅ done (31,772 towns and cities, 8,779 with Arabic names; about 700 KB in the app; city districts like "Paris 16" are left out, and big cities reach further from their centre than small towns)
+### 10.2 Offline place names: M · ✅ done (31,772 towns and cities, 8,779 with Arabic names; about 700 KB in the app; city districts like "Paris 16" are left out, and big cities reach further from their centre than small towns)
 
 - **What:** Turn coordinates into a city and country name, with no internet: "Amman, Jordan".
 - **How (technical):**
@@ -501,7 +486,7 @@ the vault, locking the progress file with a password, moved to 15.4.
 - **Watch out:** small villages show the nearest bigger town.
 - **Done when:** test coordinates resolve to the right city in English and Arabic.
 
-### 11.3 Places page and search by place: M · ✅ done (cities beyond 50 km are grouped as "Elsewhere in <country>")
+### 10.3 Places page and search by place: M · ✅ done (cities beyond 50 km are grouped as "Elsewhere in <country>")
 
 - **What:**
   - A **Places** page: countries (with photo counts) → cities → that city's photos.
@@ -516,7 +501,7 @@ the vault, locking the progress file with a password, moved to 15.4.
   2. After a scan, Home → Places → pick a country → a city: those photos appear.
   3. Search for a city name.
 
-### 11.4 Share without location: S · ✅ done (asked only when a shared item has a location; videos have their location entries blanked inside the file, HEIC photos are shared as JPEG, and every copy is checked before it's sent)
+### 10.4 Share without location: S · ✅ done (asked only when a shared item has a location; videos have their location entries blanked inside the file, HEIC photos are shared as JPEG, and every copy is checked before it's sent)
 
 - **What:** A **"Share without location"** choice when sharing, so friends don't get where the
   photo was taken.
@@ -526,20 +511,13 @@ the vault, locking the progress file with a password, moved to 15.4.
 - **Test on your phone:** share a photo "without location" to yourself on WhatsApp, save it, and
   check its details: no location.
 
-> **Stop after Phase 11.**
+> **Stop after Phase 10.**
 
 ---
 
-## Phase 12: App lock (removed)
+## Phase 11: Smarter detection
 
-Removed on 7 December 2026 at your request: no lock for the whole app and no hiding from the
-recent apps list. The vault keeps its own lock as before.
-
----
-
-## Phase 13: Smarter detection
-
-### 13.1 Better blur check: M
+### 11.1 Better blur check: M
 
 - **What:** Blurry stops listing clear-but-plain photos (sky, white wall, dark night) as blurry.
   Those go to a separate **Plain** group, so you can still clean them up if you want.
@@ -558,7 +536,7 @@ recent apps list. The vault keeps its own lock as before.
 - **Test on your phone:** after the re-scan, open Blurry and look through 30 photos. Tell me how
   many are wrongly there.
 
-### 13.2 Similar photos by what's in them: L
+### 11.2 Similar photos by what's in them: L
 
 - **What:** Similar groups are found by **content**, not just overall shape. Two shots of the
   same scene a second apart group together even if slightly different, while unrelated
@@ -579,17 +557,17 @@ recent apps list. The vault keeps its own lock as before.
   don't.
 - **Test on your phone:** open Similar after the scan and check 10 groups make sense.
 
-### 13.3 Best-shot picking: M
+### 11.3 Best-shot picking: M
 
 - **What:** In each similar group, Sortr pre-selects the **best shot** (sharpest, eyes open,
   smiling, well exposed) with a star, so "keep the best, trash the rest" is one tap.
-- **How:** Score = sharpness (13.1) + face quality (ML Kit's eyes-open and smiling
+- **How:** Score = sharpness (11.1) + face quality (ML Kit's eyes-open and smiling
   probabilities, from the face detector already bundled) + exposure. You can tap a
   different photo to change the pick.
 - **Done when:** on test bursts, the starred photo is the one a person would pick.
 - **Test on your phone:** open a group of selfies taken in a row: the starred one is the best.
 
-### 13.4 Better face grouping: L
+### 11.4 Better face grouping: L
 
 - **What:**
   - Fewer people split into two groups, fewer mix-ups.
@@ -609,7 +587,7 @@ recent apps list. The vault keeps its own lock as before.
 - **Test on your phone:** answer 10 "Is this…?" suggestions, then check that people pages look
   cleaner.
 
-### 13.5 Smaller faces in group photos: S–M
+### 11.5 Smaller faces in group photos: S–M
 
 - **What:** A setting, **"Include small faces"**, so people in the back of group photos are
   grouped too.
@@ -619,31 +597,31 @@ recent apps list. The vault keeps its own lock as before.
 - **Done when:** a test group photo finds back-row faces with the setting on.
 - **Test on your phone:** turn it on, wait for the scan, and open a big group photo's people.
 
-### 13.6 "More like this" and better categories: M
+### 11.6 "More like this" and better categories: M
 
 - **What:** In the photo viewer, **More like this** shows photos with similar content (all your
   receipts, all your cat photos). Correcting a category ("not a meme") teaches Sortr, so
   similar photos are re-categorized.
 - **Why:** README limitation: categories are best guesses.
-- **How:** Nearest neighbours on the embeddings from 13.2. Corrections are stored as examples,
+- **How:** Nearest neighbours on the embeddings from 11.2. Corrections are stored as examples,
   and a small nearest-neighbour vote adjusts categories. Nothing is trained online.
 - **Done when:** "More like this" on a receipt returns mostly receipts.
 - **Test on your phone:** open a photo → More like this; tell me if the results make sense.
 
-### 13.7 (Optional, decision 9) Arabic text search: M
+### 11.7 (Optional, decision 6) Arabic text search: M
 
 - **What:** Search also finds Arabic text in photos.
 - **How:** Tesseract (works fully offline) with its Arabic data, run only on photos where ML Kit
   already found text. Adds about 15 MB, and takes seconds per photo.
 - **Recommendation:** skip unless you need it.
 
-> **Stop after Phase 13.**
+> **Stop after Phase 11.**
 
 ---
 
-## Phase 14: Quality
+## Phase 12: Quality
 
-### 14.1 Database upgrade tests: M
+### 12.1 Database upgrade tests: M
 
 - **What:** Automatic tests prove that every database upgrade (version 1 → 2 → … → latest) keeps
   your data.
@@ -654,7 +632,7 @@ recent apps list. The vault keeps its own lock as before.
   sample rows, run on the emulator.
 - **Done when:** all upgrade tests pass on the emulator.
 
-### 14.2 Automated screen tests: L
+### 12.2 Automated screen tests: L
 
 - **What:** Tests that tap through the app like a person would.
 - **How:** Compose UI tests with a Hilt test runner, on the emulator with seeded photos. They cover:
@@ -667,7 +645,7 @@ recent apps list. The vault keeps its own lock as before.
   - Arabic RTL screenshots of every screen
 - **Done when:** the suite passes and runs with one command.
 
-### 14.3 Accessibility: M
+### 12.3 Accessibility: M
 
 - **What:** Sortr works with TalkBack (the screen reader), large text, and for people who can't
   swipe.
@@ -684,17 +662,17 @@ recent apps list. The vault keeps its own lock as before.
 - **Test on your phone (optional):** Settings → Display → Font size → biggest, then use Sortr;
   tell me anything cut off.
 
-### 14.4 Arabic review: M (needs a person who reads Arabic)
+### 12.4 Arabic review: M (needs a person who reads Arabic)
 
 - **What:** Someone fluent in Arabic reads every Arabic text in Sortr and fixes anything
   unnatural.
 - **How:** I generate a side-by-side review file (English | Arabic | screen), plus Arabic
-  screenshots of every screen from 14.2. You (or someone you trust) mark changes, and I apply
+  screenshots of every screen from 12.2. You (or someone you trust) mark changes, and I apply
   them. Plurals, numbers (Arabic-Indic or Western digits, chosen once and used everywhere) and
   right-to-left layout are checked too.
 - **Done when:** the review file is fully approved.
 
-### 14.5 App size: S–M
+### 12.5 App size: S–M
 
 - **What:** Make the app as small as possible without losing features.
 - **Facts:** about 52 MB for the phone build. Most of that is ML Kit's offline models and native
@@ -705,25 +683,25 @@ recent apps list. The vault keeps its own lock as before.
   most.
 - **Done when:** the size report is in the README with what was trimmed.
 
-### 14.6 Battery check: S
+### 12.6 Battery check: S
 
 - **What:** Make sure background scans don't drain the battery.
 - **How:** Check that every heavy job requires charging or idle, measure on the emulator, and
   check on your phone (Settings → Battery → app usage after a normal day).
 - **Done when:** Sortr isn't in your phone's top battery users on a normal day.
 
-### 14.7 Code clean-up: S
+### 12.7 Code clean-up: S
 
 - **What:** Fix leftover warnings, remove unused code and dev leftovers, and tidy the README.
 - **Done when:** lint and build have no warnings that matter.
 
-> **Stop after Phase 14.**
+> **Stop after Phase 12.**
 
 ---
 
-## Phase 15: Upgrades
+## Phase 13: Upgrades
 
-### 15.1 Build tools and libraries: M–L
+### 13.1 Build tools and libraries: M–L
 
 - **What:** Update Gradle (pinned at 8.10.2 for the local toolchain), the Android build plugin
   (8.8.2), Kotlin (2.1.21), Compose, Room, Hilt, Coil, WorkManager, ML Kit, LiteRT and the
@@ -734,7 +712,7 @@ recent apps list. The vault keeps its own lock as before.
   on this PC only. A big plugin jump that needs code changes gets its own step.
 - **Done when:** everything is on current stable versions and all tests pass.
 
-### 15.2 Android 16 (targetSdk 36): M
+### 13.2 Android 16 (targetSdk 36): M
 
 - **What:** Tell Android that Sortr is built for Android 16, and handle what that changes.
 - **How (technical):**
@@ -747,12 +725,12 @@ recent apps list. The vault keeps its own lock as before.
 - **Done when:** builds target 36, and an Android 16 emulator passes the full test suite.
 - **Test on your phone:** the usual quick check: sort, vault, Trash, albums.
 
-### 15.3 Refresh the speed profile: S
+### 13.3 Refresh the speed profile: S
 
 - **What:** Re-generate the baseline profile (the hints that make the app start and scroll faster).
 - **Done when:** the new profile is in the release build, and start-up is no slower than before.
 
-### 15.4 Lock the progress file with a password: S (moved here from the removed Phase 10)
+### 13.4 Lock the progress file with a password: S
 
 - **What:** When saving your sorting progress (or the automatic backup from 6.4), you can choose
   **"Lock with a password"**.
@@ -763,19 +741,19 @@ recent apps list. The vault keeps its own lock as before.
   message.
 - **Test on your phone:** Save progress with a password, then restore it and enter the password.
 
-> **Stop after Phase 15.**
+> **Stop after Phase 13.**
 
 ---
 
-## Phase 16: Version 1.0
+## Phase 14: Version 1.0
 
-### 16.1 Final docs and in-app help: S–M
+### 14.1 Final docs and in-app help: S–M
 
 - **What:** A final README, a refreshed first-run guide (swipes, vault, Trash, Quick clean),
   "What's new" in About, and the GeoNames credit.
 - **Done when:** a new user can understand Sortr from the first-run guide alone.
 
-### 16.2 Release 1.0.0: S
+### 14.2 Release 1.0.0: S
 
 - **What:** Version 1.0.0, signed with the backed-up key.
 - **How:** Bump versions, then do a final check:
@@ -787,14 +765,14 @@ recent apps list. The vault keeps its own lock as before.
   Then tag `v1.0.0` on GitHub with release notes.
 - **Test on your phone:** install over your current Sortr; everything is still there.
 
-### 16.3 (Optional, decision 2) Publish on the Play Store: M
+### 14.3 (Optional, decision 2) Publish on the Play Store: M
 
 Only if you want other people to get Sortr. What it takes:
 
 - A Google Play developer account (one-time fee, paid by you).
 - A **new upload key** (Google refuses the current kind of key). Your own phone keeps the
   sideloaded version; the Play version would be a separate install.
-- An app bundle (AAB) instead of APKs, plus 16 KB page support (15.2).
+- An app bundle (AAB) instead of APKs, plus 16 KB page support (13.2).
 - A store listing: name, icon, screenshots and description.
 - A privacy policy page on a website. Sortr itself never opens it; Google just needs the link
   on the listing.
@@ -806,7 +784,7 @@ Only if you want other people to get Sortr. What it takes:
 
 Not possible: F-Droid (the open-source store) doesn't accept apps that use Google's ML Kit.
 
-### 16.4 (Additional, added on request) Sortr for Windows: L–XL
+### 14.4 (Additional, added on request) Sortr for Windows: L–XL
 
 - **What:** A Windows version of Sortr for sorting photos that live on the PC: a phone backup,
   a camera's SD card, or old folders. Pick folders, then swipe (or use the arrow keys) through
@@ -857,27 +835,27 @@ Not possible: F-Droid (the open-source store) doesn't accept apps that use Googl
 
 | README limitation | Fixed by |
 |---|---|
-| Videos can't go in the vault | Not planned (Phase 10 removed) |
+| Videos can't go in the vault | Not planned |
 | Videos aren't checked for similarity or faces | 9.3 |
-| Blur check can't tell blurry from plain | 13.1 |
-| Similar photos found by overall structure | 13.2 |
+| Blur check can't tell blurry from plain | 11.1 |
+| Similar photos found by overall structure | 11.2 |
 | Swipe Undo covers only the current session (older undo is in Recent) | Stays: that's by design, and Recent covers 30 days |
-| PIN and fingerprint aren't part of the encryption key | Not planned (Phase 10 removed) |
-| Vault names and dates unencrypted | Not planned (Phase 10 removed) |
-| Backup-imported photos restore to `Pictures/Sortr` | Not planned (Phase 10 removed) |
+| PIN and fingerprint aren't part of the encryption key | Not planned |
+| Vault names and dates unencrypted | Not planned |
+| Backup-imported photos restore to `Pictures/Sortr` | Not planned |
 | File picker for a backup locks the vault | 7.6 |
 | Photos restored from Trash come back unreviewed | 7.3 |
 | Limited ("Select photos") access forgets reviews | 7.4 |
 | Uninstalling deletes history and the vault | Can't stop Android doing it; 6.4 (weekly automatic backup) + vault backup reminder make it recoverable |
-| Face grouping only as good as the model | 13.4 |
-| Scan order slightly affects grouping | 13.4 (full regroup on charge) |
+| Face grouping only as good as the model | 11.4 |
+| Scan order slightly affects grouping | 11.4 (full regroup on charge) |
 | First visit to a face-heavy page decodes faces | 6.6 (pre-built face cache) |
-| Faces under 80 px ignored | 13.5 |
-| App is large (52 MB / 111 MB) | 14.5 (small wins only; see the reason there) |
-| Categories are best guesses | 13.6 |
-| Text search doesn't read Arabic | 13.7 (optional) |
-| Text read from photos stored unencrypted | Not planned (Phase 10 removed) |
-| Progress file is plain JSON | 15.4 |
+| Faces under 80 px ignored | 11.5 |
+| App is large (52 MB / 111 MB) | 12.5 (small wins only; see the reason there) |
+| Categories are best guesses | 11.6 |
+| Text search doesn't read Arabic | 11.7 (optional) |
+| Text read from photos stored unencrypted | Not planned |
+| Progress file is plain JSON | 13.4 |
 | Widget up to 30 min behind; reminder can be late | Stays: Android's battery rules. 6.5 checks Samsung's settings so it isn't worse than that |
 | Progress bar counts Trash and vault items as sorted | Stays: that's intended (you did sort them) |
 | Merging or renaming albums leaves empty folders | 7.5 |
@@ -891,13 +869,13 @@ Not possible: F-Droid (the open-source store) doesn't accept apps that use Googl
 | Wish | Why not | Instead |
 |---|---|---|
 | Cloud backup inside Sortr | Breaks the no-internet rule | Export a backup and pick Google Drive (or any cloud app) in Android's file picker. That app uploads it; Sortr never goes online. |
-| A map of where photos were taken | Offline maps need hundreds of MB of map data | Places as a list of countries and cities (11.3) |
-| Arabic text search with the current reader | ML Kit's offline reader has no Arabic | Optional Tesseract (13.7) |
+| A map of where photos were taken | Offline maps need hundreds of MB of map data | Places as a list of countries and cities (10.3) |
+| Arabic text search with the current reader | ML Kit's offline reader has no Arabic | Optional Tesseract (11.7) |
 | Freeing space instantly with the phone's Trash | Android keeps trashed files for 30 days | "Delete permanently" button (7.1) |
 | Changing a moved copy's "date added" | Android controls it | Date taken is kept, which is what Sortr and most galleries sort by |
 | Keeping the vault after uninstall | Android deletes all app data on uninstall | Vault backup + reminders (6.4) |
 | Full protection on a hacked (rooted) phone | Malware running as the phone itself can capture the PIN as you type it | Nothing can protect against a compromised phone |
-| Smaller app without losing features | The offline AI models are the size | Small trims only (14.5) |
+| Smaller app without losing features | The offline AI models are the size | Small trims only (12.5) |
 
 ## Ideas left out on purpose
 
@@ -942,42 +920,38 @@ Tick these off as we go.
 - [x] 9.2 Shrink big videos
 - [x] 9.3 Similar videos and faces in videos
 
-**Phase 10: Vault 2.0:** removed at your request
+**Phase 10: Places**
+- [x] 10.1 Read locations
+- [x] 10.2 Offline place names
+- [x] 10.3 Places page and search
+- [x] 10.4 Share without location
 
-**Phase 11: Places**
-- [x] 11.1 Read locations
-- [x] 11.2 Offline place names
-- [x] 11.3 Places page and search
-- [x] 11.4 Share without location
+**Phase 11: Smarter detection**
+- [ ] 11.1 Better blur check
+- [ ] 11.2 Similar by content
+- [ ] 11.3 Best-shot picking
+- [ ] 11.4 Better face grouping
+- [ ] 11.5 Smaller faces
+- [ ] 11.6 More like this and better categories
+- [ ] 11.7 (Optional) Arabic text search
 
-**Phase 12: App lock:** removed at your request
+**Phase 12: Quality**
+- [ ] 12.1 Database upgrade tests
+- [ ] 12.2 Screen tests
+- [ ] 12.3 Accessibility
+- [ ] 12.4 Arabic review
+- [ ] 12.5 App size
+- [ ] 12.6 Battery check
+- [ ] 12.7 Code clean-up
 
-**Phase 13: Smarter detection**
-- [ ] 13.1 Better blur check
-- [ ] 13.2 Similar by content
-- [ ] 13.3 Best-shot picking
-- [ ] 13.4 Better face grouping
-- [ ] 13.5 Smaller faces
-- [ ] 13.6 More like this and better categories
-- [ ] 13.7 (Optional) Arabic text search
+**Phase 13: Upgrades**
+- [ ] 13.1 Build tools and libraries
+- [ ] 13.2 Android 16
+- [ ] 13.3 Speed profile
+- [ ] 13.4 Password-locked progress file
 
-**Phase 14: Quality**
-- [ ] 14.1 Database upgrade tests
-- [ ] 14.2 Screen tests
-- [ ] 14.3 Accessibility
-- [ ] 14.4 Arabic review
-- [ ] 14.5 App size
-- [ ] 14.6 Battery check
-- [ ] 14.7 Code clean-up
-
-**Phase 15: Upgrades**
-- [ ] 15.1 Build tools and libraries
-- [ ] 15.2 Android 16
-- [ ] 15.3 Speed profile
-- [ ] 15.4 Password-locked progress file
-
-**Phase 16: Version 1.0**
-- [ ] 16.1 Final docs and help
-- [ ] 16.2 Release 1.0.0
-- [ ] 16.3 (Optional) Play Store
-- [ ] 16.4 (Additional) Sortr for Windows
+**Phase 14: Version 1.0**
+- [ ] 14.1 Final docs and help
+- [ ] 14.2 Release 1.0.0
+- [ ] 14.3 (Optional) Play Store
+- [ ] 14.4 (Additional) Sortr for Windows
