@@ -24,7 +24,7 @@ What's left falls into five groups:
    marked as impossible with the reason.
 5. **Quality and release.** Automated tests, upgrades, then version 1.0.
 
-That's **9 phases (6 to 14)** and about 41 items. Every phase works the same way as before: I
+That's **9 phases (6 to 14)** and about 40 items. Every phase works the same way as before: I
 build it, test it on the emulator, update the README, commit and push. Then I **stop**, tell you
 how to test it on your phone, and wait for your go-ahead.
 
@@ -83,7 +83,7 @@ sessions). These describe how much work an item is, not a promise of dates.
 | 10 | Places | Where photos were taken, offline place names, Places page, share without location | L |
 | 11 | Smarter detection | Better blur check, similar by content, best shot, better faces, "more like this" | L |
 | 12 | Quality | Database upgrade tests, screen tests, app size, battery | L |
-| 13 | Upgrades | Build tools, libraries, speed profile, password-locked progress file | M |
+| 13 | Upgrades | Build tools, libraries, speed profile | M |
 | 14 | Version 1.0 | Final docs, 1.0 release, optional publishing, plus a Windows version | M (+ L–XL for Windows) |
 
 Why this order: protecting your data comes first, because a lost key or a crash can cost you the
@@ -689,17 +689,6 @@ certificate as the build on your phone). Builds still sign with the original on 
 - **What:** Re-generate the baseline profile (the hints that make the app start and scroll faster).
 - **Done when:** the new profile is in the release build, and start-up is no slower than before.
 
-### 13.3 Lock the progress file with a password: S
-
-- **What:** When saving your sorting progress (or the automatic backup from 6.4), you can choose
-  **"Lock with a password"**.
-- **Why:** The README warns the progress file is plain text with file names.
-- **How:** Reuse the backup format: a `SORTRPRG` header, PBKDF2 and AES-GCM chunks. Plain v1/v2
-  files still import.
-- **Done when:** a locked file opens only with its password, and a wrong password gets a clear
-  message.
-- **Test on your phone:** Save progress with a password, then restore it and enter the password.
-
 > **Stop after Phase 13.**
 
 ---
@@ -814,7 +803,7 @@ Not possible: F-Droid (the open-source store) doesn't accept apps that use Googl
 | Categories are best guesses | 11.6 |
 | Text search doesn't read Arabic | 11.7 (optional) |
 | Text read from photos stored unencrypted | Not planned |
-| Progress file is plain JSON | 13.3 |
+| Progress file is plain JSON | Not planned |
 | Widget up to 30 min behind; reminder can be late | Stays: Android's battery rules. 6.5 checks Samsung's settings so it isn't worse than that |
 | Progress bar counts Trash and vault items as sorted | Stays: that's intended (you did sort them) |
 | Merging or renaming albums leaves empty folders | 7.5 |
@@ -904,7 +893,6 @@ Tick these off as we go.
 **Phase 13: Upgrades**
 - [x] 13.1 Build tools and libraries
 - [ ] 13.2 Speed profile
-- [ ] 13.3 Password-locked progress file
 
 **Phase 14: Version 1.0**
 - [ ] 14.1 Final docs and help
