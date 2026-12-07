@@ -9,6 +9,7 @@ import com.sortr.data.db.SortrDatabase
 import com.sortr.domain.faces.FaceClusterer
 import com.sortr.domain.faces.FaceMath
 import com.sortr.domain.faces.FaceSample
+import com.sortr.domain.faces.PixelBox
 import com.sortr.domain.faces.Placement
 import com.sortr.domain.model.FaceBox
 import com.sortr.domain.model.FaceIndexProgress
@@ -131,6 +132,37 @@ class FaceIndexer @Inject constructor(
         return photos.size
     }
 
+    /** Group photos still to be looked at again for small faces, when that setting is on. */
+    suspend fun smallFacesPending(): Boolean =
+        settings.includeSmallFaces.first() && photoDao.withoutSmallFaceCheck(1).isNotEmpty()
+
+    /**
+     * "Include small faces": looks again at the next group photos for people in the back.
+     * Returns how many photos it handled; 0 when the setting is off or nothing is left.
+     */
+    suspend fun indexSmallFacesNextBatch(): Int {
+        if (!settings.includeSmallFaces.first()) return 0
+        val photos = photoDao.withoutSmallFaceCheck(SMALL_BATCH_SIZE)
+        if (photos.isEmpty()) return 0
+        val known = faceDao.facesInPhotos(photos.map { it.mediaStoreId }).groupBy { it.photoId }
+        val analysed = photos.map { photo ->
+            coroutineContext.ensureActive()
+            val boxes = known[photo.mediaStoreId].orEmpty().map { PixelBox(it.left, it.top, it.right, it.bottom) }
+            photo.mediaStoreId to analyzer.analyzeSmall(photo.uri.toUri(), boxes)
+        }
+        val threshold = settings.faceSimilarityThreshold.first()
+        lock.mutex.withLock {
+            db.withTransaction {
+                val scannable = photoDao.stillScannable(analysed.map { it.first }).toSet()
+                val faces = analysed.filter { it.first in scannable }.flatMap { (photoId, found) -> found.map { photoId to it } }
+                if (faces.isNotEmpty()) saveFaces(faces, threshold)
+                photoDao.markSmallFacesChecked(photos.map { it.mediaStoreId })
+            }
+        }
+        Log.d(TAG, "Looked again at ${photos.size} group photos, ${analysed.sumOf { it.second.size }} small faces")
+        return photos.size
+    }
+
     private suspend fun saveFaces(faces: List<Pair<Long, DetectedFace>>, threshold: Float) {
         val centroids = PersonCentroids.loadAll(faceDao)
         val placements = FaceClusterer(threshold).placeAll(
@@ -173,6 +205,7 @@ class FaceIndexer @Inject constructor(
     private companion object {
         const val TAG = "FaceIndexer"
         const val BATCH_SIZE = 16
+        const val SMALL_BATCH_SIZE = 8
         const val PARALLEL_PHOTOS = 2
 
         // About 40 MB of pictures, well under the 100 MB cache limit.

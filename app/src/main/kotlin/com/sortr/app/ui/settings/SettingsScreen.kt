@@ -17,6 +17,7 @@ import androidx.compose.material.icons.rounded.BatteryChargingFull
 import androidx.compose.material.icons.rounded.CloudOff
 import androidx.compose.material.icons.rounded.Download
 import androidx.compose.material.icons.rounded.FaceRetouchingOff
+import androidx.compose.material.icons.rounded.Groups
 import androidx.compose.material.icons.rounded.Info
 import androidx.compose.material.icons.rounded.Lock
 import androidx.compose.material.icons.rounded.Password
@@ -242,6 +243,7 @@ fun SettingsScreen(
                 state = state,
                 onThresholdChosen = viewModel::setFaceThreshold,
                 onChargingChanged = viewModel::setScanOnlyWhileCharging,
+                onSmallFacesChanged = viewModel::setIncludeSmallFaces,
                 onRescan = { confirmRescan = true },
             )
 
@@ -432,6 +434,7 @@ private fun PeopleSettings(
     state: SettingsUiState,
     onThresholdChosen: (Float) -> Unit,
     onChargingChanged: (Boolean) -> Unit,
+    onSmallFacesChanged: (Boolean) -> Unit,
     onRescan: () -> Unit,
 ) {
     val palette = MaterialTheme.palette
@@ -509,6 +512,23 @@ private fun PeopleSettings(
                     Switch(
                         checked = state.scanOnlyWhileCharging,
                         onCheckedChange = onChargingChanged,
+                        colors = SwitchDefaults.colors(checkedTrackColor = palette.green, checkedBorderColor = palette.green),
+                    )
+                },
+            )
+        }
+        row {
+            ListRow(
+                title = stringResource(R.string.settings_small_faces),
+                subtitle = stringResource(R.string.settings_small_faces_body),
+                icon = Icons.Rounded.Groups,
+                iconColor = palette.indigo,
+                onClick = { onSmallFacesChanged(!state.includeSmallFaces) },
+                showChevron = false,
+                trailing = {
+                    Switch(
+                        checked = state.includeSmallFaces,
+                        onCheckedChange = onSmallFacesChanged,
                         colors = SwitchDefaults.colors(checkedTrackColor = palette.green, checkedBorderColor = palette.green),
                     )
                 },

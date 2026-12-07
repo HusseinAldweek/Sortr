@@ -24,6 +24,12 @@ object FaceRules {
     const val MIN_FACE_PX = 80
     const val GOOD_FACE_PX = 112
 
+    /** With "Include small faces", the smallest face looked for in the 1920 px second pass. */
+    const val SMALL_FACE_PX = 48
+
+    /** A face from the second pass that overlaps a known one this much (of the smaller box) is that face. */
+    const val SAME_FACE_OVERLAP = 0.3f
+
     private const val MAX_YAW = 40f
     private const val MAX_PITCH = 30f
     private const val MAX_ROLL = 45f
@@ -84,11 +90,22 @@ object FaceRules {
         laplacianVariance / (brightnessVariance + 1.0)
 
     /** Null means skip the face: too small, or the head is turned too far. */
-    fun classify(widthPx: Int, heightPx: Int, yaw: Float, pitch: Float, roll: Float): FaceQuality? {
-        if (minOf(widthPx, heightPx) < MIN_FACE_PX) return null
+    fun classify(widthPx: Int, heightPx: Int, yaw: Float, pitch: Float, roll: Float, minPx: Int = MIN_FACE_PX): FaceQuality? {
+        if (minOf(widthPx, heightPx) < minPx) return null
         if (abs(yaw) > MAX_YAW || abs(pitch) > MAX_PITCH || abs(roll) > MAX_ROLL) return null
         val good = minOf(widthPx, heightPx) >= GOOD_FACE_PX && abs(yaw) <= GOOD_YAW && abs(pitch) <= GOOD_PITCH
         return if (good) FaceQuality.GOOD else FaceQuality.WEAK
+    }
+
+    /**
+     * The faces from a second, closer look that are new: [found] boxes that don't overlap any of
+     * the [known] ones. Boxes in any common unit (e.g. 1/10,000 of the photo).
+     */
+    fun newFaces(found: List<PixelBox>, known: List<PixelBox>): List<Int> = found.indices.filter { i ->
+        known.none { other ->
+            val smaller = minOf(found[i].area, other.area)
+            smaller > 0 && found[i].intersectionArea(other).toFloat() / smaller > SAME_FACE_OVERLAP
+        }
     }
 
     /** The quality gate's last check: a blurry face picture is weak whatever its size and angle. */

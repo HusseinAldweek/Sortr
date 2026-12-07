@@ -70,6 +70,19 @@ class FaceAnalyzer @Inject constructor(
         )
     }
 
+    /** For the second, closer look at group photos: smaller faces too. */
+    private val smallDetector: FaceDetector by lazy {
+        FaceDetection.getClient(
+            FaceDetectorOptions.Builder()
+                .setPerformanceMode(FaceDetectorOptions.PERFORMANCE_MODE_ACCURATE)
+                .setLandmarkMode(FaceDetectorOptions.LANDMARK_MODE_ALL)
+                .setClassificationMode(FaceDetectorOptions.CLASSIFICATION_MODE_NONE)
+                .setContourMode(FaceDetectorOptions.CONTOUR_MODE_NONE)
+                .setMinFaceSize(SMALL_FACE_FRACTION)
+                .build(),
+        )
+    }
+
     private val paint = Paint(Paint.FILTER_BITMAP_FLAG or Paint.ANTI_ALIAS_FLAG)
 
     /**
@@ -81,6 +94,23 @@ class FaceAnalyzer @Inject constructor(
         val bitmap = decode(uri) ?: return emptyList()
         try {
             return analyzeBitmap(bitmap, embedder, frameMs = null, source = uri)
+        } finally {
+            bitmap.recycle()
+        }
+    }
+
+    /**
+     * "Include small faces": looks at a group photo again in a bigger copy ([SMALL_MAX_SIDE]),
+     * down to [FaceRules.SMALL_FACE_PX], and returns only faces that aren't among [known]
+     * (boxes in 1/[BOX_SCALE] units).
+     */
+    fun analyzeSmall(uri: Uri, known: List<PixelBox>): List<DetectedFace> {
+        val embedder = model.embedder()
+        val bitmap = decode(uri, SMALL_MAX_SIDE) ?: return emptyList()
+        try {
+            val all = analyzeBitmap(bitmap, embedder, frameMs = null, source = uri, detector = smallDetector, minPx = FaceRules.SMALL_FACE_PX)
+            val boxes = all.map { PixelBox(it.left, it.top, it.right, it.bottom) }
+            return FaceRules.newFaces(boxes, known).map { all[it] }
         } finally {
             bitmap.recycle()
         }
@@ -106,7 +136,14 @@ class FaceAnalyzer @Inject constructor(
         ).map { found[it] }
     }
 
-    private fun analyzeBitmap(bitmap: Bitmap, embedder: FaceEmbedder, frameMs: Long?, source: Uri): List<DetectedFace> {
+    private fun analyzeBitmap(
+        bitmap: Bitmap,
+        embedder: FaceEmbedder,
+        frameMs: Long?,
+        source: Uri,
+        detector: FaceDetector = this.detector,
+        minPx: Int = FaceRules.MIN_FACE_PX,
+    ): List<DetectedFace> {
         val faces = try {
             Tasks.await(detector.process(InputImage.fromBitmap(bitmap, 0)))
         } catch (e: Exception) {
@@ -114,10 +151,10 @@ class FaceAnalyzer @Inject constructor(
             return emptyList()
         }
         val boxes = faces.map { PixelBox(it.boundingBox.left, it.boundingBox.top, it.boundingBox.right, it.boundingBox.bottom) }
-        return FaceRules.distinctFaces(boxes).mapNotNull { analyzeFace(bitmap, faces[it], embedder, frameMs) }
+        return FaceRules.distinctFaces(boxes).mapNotNull { analyzeFace(bitmap, faces[it], embedder, frameMs, minPx) }
     }
 
-    private fun analyzeFace(bitmap: Bitmap, face: Face, embedder: FaceEmbedder, frameMs: Long?): DetectedFace? {
+    private fun analyzeFace(bitmap: Bitmap, face: Face, embedder: FaceEmbedder, frameMs: Long?, minPx: Int): DetectedFace? {
         val box = face.boundingBox
         val quality = FaceRules.classify(
             widthPx = box.width(),
@@ -125,6 +162,7 @@ class FaceAnalyzer @Inject constructor(
             yaw = face.headEulerAngleY,
             pitch = face.headEulerAngleX,
             roll = face.headEulerAngleZ,
+            minPx = minPx,
         ) ?: return null
 
         val size = embedder.inputSize
@@ -196,11 +234,11 @@ class FaceAnalyzer @Inject constructor(
     }
 
     /** A software ARGB copy at most [MAX_SIDE] pixels on its longest side, with EXIF rotation applied. */
-    private fun decode(uri: Uri): Bitmap? = try {
+    private fun decode(uri: Uri, maxSide: Int = MAX_SIDE): Bitmap? = try {
         val bitmap = ImageDecoder.decodeBitmap(ImageDecoder.createSource(context.contentResolver, uri)) { decoder, info, _ ->
             val longest = max(info.size.width, info.size.height)
-            if (longest > MAX_SIDE) {
-                val scale = MAX_SIDE.toFloat() / longest
+            if (longest > maxSide) {
+                val scale = maxSide.toFloat() / longest
                 decoder.setTargetSize(
                     (info.size.width * scale).roundToInt().coerceAtLeast(1),
                     (info.size.height * scale).roundToInt().coerceAtLeast(1),
@@ -226,5 +264,9 @@ class FaceAnalyzer @Inject constructor(
         const val MAX_SIDE = 1280
         /** Faces below 80 px in a 1280 px image are dropped anyway; don't ask ML Kit for them. */
         const val MIN_FACE_FRACTION = 0.05f
+
+        /** The second look at group photos: a bigger copy, and faces down to 48 px in it. */
+        const val SMALL_MAX_SIDE = 1920
+        const val SMALL_FACE_FRACTION = 0.02f
     }
 }

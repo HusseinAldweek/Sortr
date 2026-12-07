@@ -587,7 +587,7 @@ certificate as the build on your phone). Builds still sign with the original on 
 - **Test on your phone:** answer 10 "Is this…?" suggestions, then check that people pages look
   cleaner.
 
-### 11.5 Smaller faces in group photos: S–M
+### 11.5 Smaller faces in group photos: S–M · ✅ done (runs after the normal face scan; faces overlapping one already found are skipped)
 
 - **What:** A setting, **"Include small faces"**, so people in the back of group photos are
   grouped too.
@@ -850,7 +850,7 @@ Not possible: F-Droid (the open-source store) doesn't accept apps that use Googl
 | Face grouping only as good as the model | 11.4 |
 | Scan order slightly affects grouping | 11.4 (full regroup on charge) |
 | First visit to a face-heavy page decodes faces | 6.6 (pre-built face cache) |
-| Faces under 80 px ignored | 11.5 |
+| Faces under 80 px ignored | 11.5 ✅ ("Include small faces") |
 | App is large (52 MB / 111 MB) | 12.5 (small wins only; see the reason there) |
 | Categories are best guesses | 11.6 |
 | Text search doesn't read Arabic | 11.7 (optional) |
@@ -931,7 +931,7 @@ Tick these off as we go.
 - [ ] 11.2 Similar by content
 - [x] 11.3 Best-shot picking
 - [x] 11.4 Better face grouping
-- [ ] 11.5 Smaller faces
+- [x] 11.5 Smaller faces
 - [ ] 11.6 More like this and better categories
 - [ ] 11.7 (Optional) Arabic text search
 

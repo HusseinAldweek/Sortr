@@ -82,4 +82,24 @@ class FaceRulesTest {
         assertEquals(0.26, FaceRules.relativeSharpness(29.0, 110.5), 0.01)
         assertEquals(0.024, FaceRules.relativeSharpness(39.0, 1_640.0), 0.001)
     }
+
+    @Test
+    fun `small faces count when asked for`() {
+        assertNull(FaceRules.classify(60, 60, 0f, 0f, 0f))
+        assertEquals(FaceQuality.WEAK, FaceRules.classify(60, 60, 0f, 0f, 0f, minPx = FaceRules.SMALL_FACE_PX))
+        assertNull(FaceRules.classify(40, 60, 0f, 0f, 0f, minPx = FaceRules.SMALL_FACE_PX))
+    }
+
+    @Test
+    fun `a closer look keeps only faces not already found`() {
+        val known = listOf(PixelBox(1000, 1000, 2000, 2000), PixelBox(5000, 1000, 6000, 2000))
+        val found = listOf(
+            PixelBox(1050, 1100, 1950, 2050), // the same first face, slightly shifted
+            PixelBox(3000, 4000, 3300, 4300), // someone small at the back
+            PixelBox(5800, 1800, 6400, 2400), // touches the second face only a little
+            PixelBox(5200, 1200, 5600, 1600), // inside the second face
+        )
+        assertEquals(listOf(1, 2), FaceRules.newFaces(found, known))
+        assertEquals(listOf(0, 1), FaceRules.newFaces(found.take(2), emptyList()))
+    }
 }

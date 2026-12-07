@@ -129,8 +129,9 @@ class FaceScanWorker @AssistedInject constructor(
         val smartDone = smart.progress().isComplete
         // Only worth working out once every photo has a hash: it needs the similar groups.
         val expressionsPending = if (analysed.isComplete) expressions.pending() else 1
+        val smallFacesPending = facesEnabled && indexer.smallFacesPending()
         if (analysed.isComplete && exactPending == 0 && locationsPending == 0 && expressionsPending == 0 && smartDone &&
-            (faces == null || faces.isComplete)
+            (faces == null || faces.isComplete) && !smallFacesPending
         ) {
             if (faces != null) {
                 restorePeople(final = true)
@@ -165,6 +166,9 @@ class FaceScanWorker @AssistedInject constructor(
             if (faceResult != null) {
                 return if (people.modelState.value == FaceModelState.UNSUPPORTED) Result.failure() else faceResult
             }
+            // "Include small faces": group photos looked at again for people in the back.
+            val smallResult = runBatches(ScanStage.Kind.FACES) { indexer.indexSmallFacesNextBatch() }
+            if (smallResult != null) return smallResult
             indexer.cleanUp()
             restorePeople(final = true)
             regroupIfDue()

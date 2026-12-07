@@ -165,6 +165,9 @@ You don't have to do it all at once. Each section stands on its own.
   seconds) → after the next scan, it's on their page with a play symbol, once.
 - [ ] **G9** People → **Quick questions** (if it shows) → answer 10. Yes puts the face on that
   person's page; No means it isn't suggested for them again. Afterwards People looks cleaner.
+- [ ] **G10** Settings → **Include small faces** on → wait for the scan to finish → open a big
+  group photo's people: people at the back are now on People too (some may be in Unsorted
+  faces).
 
 ## H. WhatsApp
 

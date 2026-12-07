@@ -99,6 +99,9 @@ data class PhotoEntity(
      */
     @ColumnInfo(defaultValue = "NULL")
     val faceScore: Double? = null,
+    /** Looked at again for small faces (the "Include small faces" setting). */
+    @ColumnInfo(defaultValue = "0")
+    val smallFacesChecked: Boolean = false,
 )
 
 /**

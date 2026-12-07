@@ -195,6 +195,11 @@ grouping turned off. Home and Settings explain why.
   same face, and skip faces under 80 px or with the head turned too far (yaw over 40°, pitch
   over 30°, roll over 45°). Each face is rotated and scaled so the eyes land on the standard
   112×112 ArcFace positions, then embedded with MobileFaceNet.
+- **Include small faces** (Settings → People, off by default): photos where the first look found
+  two or more faces are looked at again in a 1920 px copy, down to 48 px faces, so people at
+  the back of group photos are grouped too. Faces that overlap one already found are skipped.
+  It's slower, so it runs after the normal scan; turning it off stops it, and turning it on
+  again carries on where it left off.
 - **Quality gate:** a face is "weak" when it's small (under 112 px), turned (yaw or pitch over
   20°), or blurry: the variance of the Laplacian on the 112 px face picture, divided by the
   variance of its brightness (so a dark face isn't mistaken for a blurry one), below 0.08.
@@ -704,7 +709,9 @@ losing data.
 - The first visit to a page with many faces still decodes each face once; after that they come
   from the cache.
 - Faces smaller than 80 px in the 1280 px scan copy (about 6% of the photo's width) are ignored,
-  so people in the far background of group photos aren't grouped.
+  so people in the far background of group photos aren't grouped, unless **Include small faces**
+  is on. Even then, faces under 48 px in the 1920 px copy (about 2.5% of the width) and faces
+  in photos where the first look found fewer than two people are skipped.
 - ML Kit's native code makes the app large: about 52 MB for the arm64 release APK, 111 MB for the
   universal one, and debug builds bigger still.
 - Categories are best guesses from a general image model and the text in a photo. Memes in

@@ -1106,4 +1106,8 @@
     <string name="face_questions_left">%1$s left</string>
     <string name="face_questions_empty_title">No questions right now</string>
     <string name="face_questions_empty_body">Sortr asks when it isn\'t sure whether a face belongs to someone, or whether two people are the same person.</string>
+
+    <!-- Include small faces -->
+    <string name="settings_small_faces">Include small faces</string>
+    <string name="settings_small_faces_body">Looks again at group photos for people further back. Slower.</string>
 </resources>

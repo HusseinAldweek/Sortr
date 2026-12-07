@@ -43,6 +43,7 @@ data class SettingsUiState(
     val lastBackupAt: Long? = null,
     val faceThreshold: Float = FaceClusterer.DEFAULT_THRESHOLD,
     val scanOnlyWhileCharging: Boolean = false,
+    val includeSmallFaces: Boolean = false,
     val faceModelState: FaceModelState = FaceModelState.READY,
     val regrouping: Boolean = false,
 )
@@ -79,15 +80,16 @@ class SettingsViewModel @Inject constructor(
     val state: StateFlow<SettingsUiState> = combine(
         combine(vaultAuth.isSetUp, vaultAuth.lastBackupAt, ::Pair),
         settings.faceSimilarityThreshold,
-        settings.scanOnlyWhileCharging,
+        combine(settings.scanOnlyWhileCharging, settings.includeSmallFaces, ::Pair),
         people.modelState,
         regrouping,
-    ) { (setUp, lastBackup), threshold, charging, model, regrouping ->
+    ) { (setUp, lastBackup), threshold, (charging, smallFaces), model, regrouping ->
         SettingsUiState(
             vaultSetUp = setUp,
             lastBackupAt = lastBackup,
             faceThreshold = threshold,
             scanOnlyWhileCharging = charging,
+            includeSmallFaces = smallFaces,
             faceModelState = model,
             regrouping = regrouping,
         )
@@ -112,6 +114,13 @@ class SettingsViewModel @Inject constructor(
         viewModelScope.launch {
             settings.setScanOnlyWhileCharging(value)
             faceScan.schedule(restart = true)
+        }
+    }
+
+    fun setIncludeSmallFaces(value: Boolean) {
+        viewModelScope.launch {
+            settings.setIncludeSmallFaces(value)
+            if (value) faceScan.schedule(restart = true)
         }
     }
 

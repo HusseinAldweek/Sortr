@@ -56,6 +56,12 @@ class AppSettingsImpl @Inject constructor(
         store.edit { it[SCAN_ONLY_WHILE_CHARGING] = value }
     }
 
+    override val includeSmallFaces: Flow<Boolean> = preferences.map { it[INCLUDE_SMALL_FACES] ?: false }.distinctUntilChanged()
+
+    override suspend fun setIncludeSmallFaces(value: Boolean) {
+        store.edit { it[INCLUDE_SMALL_FACES] = value }
+    }
+
     override val notificationPermissionAsked: Flow<Boolean> =
         preferences.map { it[NOTIFICATION_PERMISSION_ASKED] ?: false }
 
@@ -180,6 +186,7 @@ class AppSettingsImpl @Inject constructor(
         val ONBOARDING_DONE = booleanPreferencesKey("onboarding_done")
         val FACE_THRESHOLD = floatPreferencesKey("face_similarity_threshold")
         val SCAN_ONLY_WHILE_CHARGING = booleanPreferencesKey("scan_only_while_charging")
+        val INCLUDE_SMALL_FACES = booleanPreferencesKey("include_small_faces")
         val NOTIFICATION_PERMISSION_ASKED = booleanPreferencesKey("notification_permission_asked")
         val ALBUM_SORT = stringPreferencesKey("album_sort")
         val HIDDEN_FOLDERS = stringSetPreferencesKey("hidden_folders")

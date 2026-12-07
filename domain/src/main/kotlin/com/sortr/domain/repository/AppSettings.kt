@@ -17,6 +17,11 @@ interface AppSettings {
 
     suspend fun setScanOnlyWhileCharging(value: Boolean)
 
+    /** Look again for small faces (people in the back) in group photos. Off by default: slower. */
+    val includeSmallFaces: Flow<Boolean>
+
+    suspend fun setIncludeSmallFaces(value: Boolean)
+
     /** Whether Sortr has already asked to show the scanning notification. */
     val notificationPermissionAsked: Flow<Boolean>
 

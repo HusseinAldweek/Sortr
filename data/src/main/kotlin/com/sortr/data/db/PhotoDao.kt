@@ -83,6 +83,17 @@ interface PhotoDao {
     @Query("UPDATE photos SET `indexed` = 1 WHERE mediaStoreId IN (:ids)")
     suspend fun markIndexed(ids: List<Long>)
 
+    /** Group photos (two or more faces found) not yet looked at again for small faces. */
+    @Query(
+        "SELECT * FROM photos WHERE `indexed` = 1 AND smallFacesChecked = 0 AND mediaType = 'IMAGE' AND $SCANNABLE " +
+            "AND (SELECT COUNT(*) FROM faces f WHERE f.photoId = mediaStoreId) >= 2 " +
+            "ORDER BY dateTaken DESC, mediaStoreId DESC LIMIT :limit",
+    )
+    suspend fun withoutSmallFaceCheck(limit: Int): List<PhotoEntity>
+
+    @Query("UPDATE photos SET smallFacesChecked = 1 WHERE mediaStoreId IN (:ids)")
+    suspend fun markSmallFacesChecked(ids: List<Long>)
+
     @Query("UPDATE photos SET `indexed` = 0")
     suspend fun resetIndexed()
 
@@ -211,6 +222,7 @@ data class PhotoMetadataUpdate(
     val locationRead: Boolean = false,
     val exposureScore: Double? = null,
     val faceScore: Double? = null,
+    val smallFacesChecked: Boolean = false,
 )
 
 data class SummaryRow(
