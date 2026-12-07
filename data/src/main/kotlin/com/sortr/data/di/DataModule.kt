@@ -9,6 +9,7 @@ import com.sortr.data.crypto.KeystoreKeys
 import com.sortr.data.crypto.PinHasher
 import com.sortr.data.db.SortrDatabase
 import com.sortr.data.media.GallerySyncManager
+import com.sortr.data.places.PlacesRepositoryImpl
 import com.sortr.data.repository.AppSettingsImpl
 import com.sortr.data.repository.GoalRepositoryImpl
 import com.sortr.data.repository.LibraryRepositoryImpl
@@ -25,6 +26,7 @@ import com.sortr.domain.repository.LibraryRepository
 import com.sortr.domain.repository.PeopleRepository
 import com.sortr.domain.repository.PhoneTrash
 import com.sortr.domain.repository.PhotoRepository
+import com.sortr.domain.repository.PlacesRepository
 import com.sortr.domain.repository.SortingProgress
 import com.sortr.domain.repository.VaultAuth
 import com.sortr.domain.repository.VaultRepository
@@ -108,4 +110,7 @@ abstract class DataBindingsModule {
 
     @Binds
     abstract fun sortingProgress(impl: SortingProgressImpl): SortingProgress
+
+    @Binds
+    abstract fun placesRepository(impl: PlacesRepositoryImpl): PlacesRepository
 }

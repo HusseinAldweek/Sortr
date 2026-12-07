@@ -21,6 +21,9 @@ fun PhotoEntity.toDomain() = Photo(
     blurScore = blurScore,
     fromHiddenFolder = fromHiddenFolder,
     isFavorite = isFavorite,
+    placeCountry = placeCountry,
+    placeCityId = placeId,
+    hasLocation = latitude != null,
 )
 
 fun VaultItemEntity.toDomain() = VaultItem(

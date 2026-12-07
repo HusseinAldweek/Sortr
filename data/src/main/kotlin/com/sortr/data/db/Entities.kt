@@ -71,6 +71,22 @@ data class PhotoEntity(
      */
     @ColumnInfo(defaultValue = "NULL")
     val videoHashes: String? = null,
+    /** Where it was taken, read from the file; null when it has no location (or not read yet). */
+    @ColumnInfo(defaultValue = "NULL")
+    val latitude: Double? = null,
+    @ColumnInfo(defaultValue = "NULL")
+    val longitude: Double? = null,
+    /** Country (ISO code) and GeoNames city id of [latitude]/[longitude]; null city = country only. */
+    @ColumnInfo(defaultValue = "NULL")
+    val placeCountry: String? = null,
+    @ColumnInfo(defaultValue = "NULL")
+    val placeId: Int? = null,
+    /** City and country names in English and Arabic, for search (see PlaceText.searchText). */
+    @ColumnInfo(defaultValue = "NULL")
+    val placeText: String? = null,
+    /** The location has been looked for (found or not). */
+    @ColumnInfo(defaultValue = "0")
+    val locationRead: Boolean = false,
 )
 
 /**

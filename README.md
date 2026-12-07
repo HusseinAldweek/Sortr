@@ -83,7 +83,8 @@ which ship inside the app; nothing is downloaded at runtime.
 
 App data is also excluded from Android's cloud backup and device-to-device transfer.
 
-The permissions that remain are photo and video access, fingerprint, notifications and
+The permissions that remain are photo and video access, photo location (for Places),
+fingerprint, notifications and
 foreground service (both for the background scan), plus WorkManager's wake lock and restart
 after reboot.
 
@@ -497,6 +498,31 @@ and the **Smaller copies** page lets you play each copy, then **Move originals t
 Android's dialog, so they can come back for 30 days) or **Keep the originals too**. Everything
 happens on the phone; the video library Sortr uses only reads and writes local files.
 
+### Places
+
+Home → **Places** lists the countries your photos and videos were taken in, each with its
+cities and photo counts; tap one to browse those photos, with **Sort these photos** as
+everywhere else. The first visit asks for Android's "photo location" permission (Android hides
+locations from apps without it), then Sortr reads the location saved in each file in the
+background, alongside the rest of the scan.
+
+Place names come from a list of about 32,000 towns and cities bundled in the app (GeoNames'
+"cities with over 15,000 people", CC BY 4.0, credited in Settings → About), so no map service or
+internet is used. A photo gets the city it was taken in, or the nearest one within 50 km (big
+cities count as reaching further from their centre, so the Eiffel Tower is in Paris, not the
+suburb next door); further out it's filed under just the country ("Elsewhere in Jordan"), and
+over open sea it gets no place. Country names come from Android's own translations; city names
+are in Arabic in the Arabic UI where GeoNames has one. The place shows under a photo in the
+full-screen viewer, and **Search** finds photos by city or country name in English or Arabic
+("Paris", "عمان").
+
+**Share without location.** When a photo or video you're sharing has a location, Sortr asks
+whether to **Leave out location**. Sortr then shares a copy without it, made in its private cache
+and deleted the next time the app starts: photos lose their GPS tags (HEIC photos are shared as a
+JPEG, since their tags can't be edited), and videos have their location blanked, the same way
+Android hides it from apps. Each copy is checked, and one that still has a location isn't sent.
+The original keeps its location.
+
 ## Look and feel
 
 The design follows iOS: a light grey page with white rounded cards (black and dark grey in dark
@@ -589,7 +615,7 @@ losing data.
 - **Undo.** The last 50 decisions of the current session can be undone, one at a time, and
   any decision from the last 30 days from **Recent**.
 - **Background checks.** One job, in this order: similar/blurry check, exact-copy fingerprints,
-  faces, then categories and text. It saves after every batch and carries on where it stopped.
+  photo locations, faces, then categories and text. It saves after every batch and carries on where it stopped.
 - **Deleting.** Empty Trash asks Android for one confirmation covering every photo, then moves
   them into the **phone's own Trash**, where Android keeps them for 30 days before removing them
   for good. **Delete permanently instead** (or **Delete permanently** on selected photos) skips
@@ -607,6 +633,8 @@ losing data.
 ## Known limitations
 
 - Videos can't go in the vault yet.
+- Places finds the nearest town with over 15,000 people, so a photo from a village shows the
+  nearest bigger town, and a photo near a border can show the town across it. There's no map.
 - Videos are checked from three stills each, so a clip that only shares a few seconds with
   another one (a trimmed copy, say) isn't found as similar, and a person seen only between those
   stills isn't found.

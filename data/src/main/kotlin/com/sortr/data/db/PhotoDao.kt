@@ -202,6 +202,12 @@ data class PhotoMetadataUpdate(
     val smartCategories: Int? = null,
     val pendingMovePath: String? = null,
     val videoHashes: String? = null,
+    val latitude: Double? = null,
+    val longitude: Double? = null,
+    val placeCountry: String? = null,
+    val placeId: Int? = null,
+    val placeText: String? = null,
+    val locationRead: Boolean = false,
 )
 
 data class SummaryRow(

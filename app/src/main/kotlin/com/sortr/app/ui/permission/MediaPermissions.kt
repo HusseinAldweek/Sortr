@@ -21,7 +21,7 @@ enum class MediaAccess {
 object MediaPermissions {
 
     /**
-     * What to ask for: photos and videos in one prompt. On Android 14+ adding the "user
+     * What to ask for: photos and videos in one prompt, with their locations (for Places). On Android 14+ adding the "user
      * selected" permission shows the "Allow all / Select photos" choice.
      */
     val requested: Array<String> = when {
@@ -29,13 +29,19 @@ object MediaPermissions {
             Manifest.permission.READ_MEDIA_IMAGES,
             Manifest.permission.READ_MEDIA_VIDEO,
             Manifest.permission.READ_MEDIA_VISUAL_USER_SELECTED,
+            Manifest.permission.ACCESS_MEDIA_LOCATION,
         )
         Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU -> arrayOf(
             Manifest.permission.READ_MEDIA_IMAGES,
             Manifest.permission.READ_MEDIA_VIDEO,
+            Manifest.permission.ACCESS_MEDIA_LOCATION,
         )
-        else -> arrayOf(Manifest.permission.READ_EXTERNAL_STORAGE)
+        else -> arrayOf(Manifest.permission.READ_EXTERNAL_STORAGE, Manifest.permission.ACCESS_MEDIA_LOCATION)
     }
+
+    /** Android hides where photos were taken until Sortr is allowed to see it (for Places). */
+    fun hasLocationAccess(context: Context): Boolean =
+        ContextCompat.checkSelfPermission(context, Manifest.permission.ACCESS_MEDIA_LOCATION) == PackageManager.PERMISSION_GRANTED
 
     /**
      * False when photos are allowed but videos aren't, e.g. access granted before Sortr

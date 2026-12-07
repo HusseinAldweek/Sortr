@@ -798,10 +798,10 @@
     <string name="smart_progress">Reading photos for categories and search… %1$s of %2$s</string>
     <string name="notification_smart_progress">Reading photos for categories and search: %1$s of %2$s</string>
     <string name="search_title">Search</string>
-    <string name="search_hint">Words in your photos</string>
+    <string name="search_hint">Words or places</string>
     <string name="search_clear">Clear</string>
-    <string name="search_intro_title">Find photos by their words</string>
-    <string name="search_intro_body">Type something you remember seeing, like a street name in a screenshot or a shop on a receipt. Text in Latin letters (English, French, Spanish…) can be found.</string>
+    <string name="search_intro_title">Find photos by their words or place</string>
+    <string name="search_intro_body">Type something you remember seeing, like a street name in a screenshot or a shop on a receipt. Text in Latin letters (English, French, Spanish…) can be found. You can also type a city or country, in English or Arabic.</string>
     <string name="search_no_results">No photos with “%1$s”</string>
     <string name="search_no_results_body">Try fewer or shorter words. Photos still being read will show up later.</string>
     <plurals name="search_results">
@@ -1055,4 +1055,32 @@
         <item quantity="other">%s smaller video copies are ready</item>
     </plurals>
     <string name="home_shrunk_body">Remove the originals to free %s</string>
+
+    <!-- Places -->
+    <string name="tile_places">Places</string>
+    <string name="places_title">Places</string>
+    <string name="places_empty_title">No places yet</string>
+    <string name="places_empty_body">Photos and videos that saved where they were taken show up here, by country and city.</string>
+    <string name="places_allow_title">See where your photos were taken</string>
+    <string name="places_allow_body">Let Sortr read the location saved in your photos. It stays on this phone: Sortr has no internet access.</string>
+    <string name="places_allow">Allow</string>
+    <string name="places_reading">Reading locations… %1$s left</string>
+    <string name="places_elsewhere">Elsewhere in %1$s</string>
+    <string name="places_credit_title">City names</string>
+    <string name="places_credit_body">From GeoNames (geonames.org), licensed CC BY 4.0</string>
+    <plurals name="places_cities">
+        <item quantity="one">%1$s city</item>
+        <item quantity="other">%1$s cities</item>
+    </plurals>
+    <string name="share_location_title">Leave out the location?</string>
+    <plurals name="share_location_body">
+        <item quantity="one">This photo saved where it was taken. Leave it out so people you send it to can\'t see it. Your own copy keeps it.</item>
+        <item quantity="other">%1$s of these saved where they were taken. Leave it out so people you send them to can\'t see it. Your own copies keep it.</item>
+    </plurals>
+    <string name="share_without_location">Leave out location</string>
+    <string name="share_with_location">Include location</string>
+    <string name="share_preparing">Preparing to share…</string>
+
+    <string name="share_location_body_video">This video saved where it was filmed. Leave it out so people you send it to can\'t see it. Your own copy keeps it.</string>
+    <string name="share_failed">Some items couldn\'t be shared without their location, so they were left out.</string>
 </resources>

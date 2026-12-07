@@ -74,11 +74,11 @@ import com.sortr.app.R
 import com.sortr.app.image.MediaThumbnail
 import com.sortr.app.image.viewerImageRequest
 import com.sortr.app.media.Favorites
-import com.sortr.app.media.ShareItem
-import com.sortr.app.media.Sharing
 import com.sortr.app.ui.common.formatBytes
 import com.sortr.app.ui.common.formatCount
 import com.sortr.app.ui.common.formatDate
+import com.sortr.app.ui.places.rememberPhotoSharer
+import com.sortr.app.ui.places.rememberPlaceName
 import com.sortr.app.ui.theme.palette
 import com.sortr.domain.model.Photo
 import com.sortr.domain.model.PhotoStatus
@@ -123,6 +123,8 @@ fun FullScreenViewer(photos: List<Photo>, initialIndex: Int, onDismiss: () -> Un
             if (result.resultCode == Activity.RESULT_OK && pending != null) favoriteChanges[pending.first] = pending.second
         }
         val isFavorite = favoriteChanges[current.id] ?: current.isFavorite
+        val share = rememberPhotoSharer()
+        val place = rememberPlaceName(current.placeCountry, current.placeCityId)
 
         Box(
             Modifier
@@ -205,7 +207,7 @@ fun FullScreenViewer(photos: List<Photo>, initialIndex: Int, onDismiss: () -> Un
                     Spacer(Modifier.width(8.dp))
                 }
                 IconButton(
-                    onClick = { Sharing.share(context, listOf(ShareItem(current.uri.toUri(), current.mimeType))) },
+                    onClick = { share(listOf(current)) },
                     modifier = Modifier.background(Color.Black.copy(alpha = 0.5f), CircleShape),
                 ) {
                     Icon(Icons.Rounded.Share, contentDescription = stringResource(R.string.action_share), tint = Color.White)
@@ -216,7 +218,7 @@ fun FullScreenViewer(photos: List<Photo>, initialIndex: Int, onDismiss: () -> Un
                     R.string.swipe_card_details,
                     formatDate(current.dateTaken),
                     formatBytes(context, current.sizeBytes),
-                ),
+                ) + place?.let { "\n" + it }.orEmpty(),
                 color = Color.White,
                 style = MaterialTheme.typography.bodyLarge,
                 textAlign = TextAlign.Center,

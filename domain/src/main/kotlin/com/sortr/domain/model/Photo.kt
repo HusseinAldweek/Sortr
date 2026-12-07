@@ -26,6 +26,11 @@ data class Photo(
     val fromHiddenFolder: Boolean = false,
     /** Marked as a favorite in Android, so gallery apps show it as one too. */
     val isFavorite: Boolean = false,
+    /** Where it was taken: a country code and, when near one, a city (see PlacesRepository). */
+    val placeCountry: String? = null,
+    val placeCityId: Int? = null,
+    /** The file holds GPS coordinates (known once Sortr has read them). */
+    val hasLocation: Boolean = false,
 ) {
     val isVideo: Boolean get() = mediaType == MediaType.VIDEO
 }

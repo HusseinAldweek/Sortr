@@ -207,7 +207,8 @@ fun VideoPlayer(
                     .background(Color.Black.copy(alpha = 0.35f), MaterialTheme.shapes.medium)
                     .padding(start = 12.dp),
             ) {
-                val shown = scrub?.let { (it * duration).toLong() } ?: position
+                // The player can report a little past the end; never show more than the length.
+                val shown = (scrub?.let { (it * duration).toLong() } ?: position).let { if (duration > 0) it.coerceAtMost(duration) else it }
                 Text(formatClock(shown), color = Color.White, style = MaterialTheme.typography.labelMedium)
                 Spacer(Modifier.width(8.dp))
                 Slider(

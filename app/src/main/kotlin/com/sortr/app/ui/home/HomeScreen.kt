@@ -42,6 +42,7 @@ import androidx.compose.material.icons.rounded.History
 import androidx.compose.material.icons.rounded.LocalFireDepartment
 import androidx.compose.material.icons.rounded.Lock
 import androidx.compose.material.icons.rounded.PhotoLibrary
+import androidx.compose.material.icons.rounded.Place
 import androidx.compose.material.icons.rounded.PlayCircle
 import androidx.compose.material.icons.rounded.SdStorage
 import androidx.compose.material.icons.rounded.Search
@@ -138,6 +139,7 @@ class HomeActions(
     val openFilter: (filterKey: String) -> Unit,
     val openCategories: () -> Unit,
     val openSearch: () -> Unit,
+    val openPlaces: () -> Unit,
     /** Smaller copies of videos, waiting for their originals to be removed. */
     val openShrunk: () -> Unit,
 )
@@ -464,6 +466,7 @@ private fun LazyListScope.browseSection(state: HomeUiState, actions: HomeActions
                         actions.openCategories, m, formatCount(state.categoriesToReview),
                     )
                 },
+                { m -> SmartTile(stringResource(R.string.tile_places), Icons.Rounded.Place, palette.green, actions.openPlaces, m) },
                 { m -> SmartTile(stringResource(R.string.tile_search), Icons.Rounded.Search, palette.gray, actions.openSearch, m) },
             ),
         )

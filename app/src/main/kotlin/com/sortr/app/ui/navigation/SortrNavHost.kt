@@ -26,6 +26,7 @@ import com.sortr.app.ui.people.PeopleScreen
 import com.sortr.app.ui.people.PersonScreen
 import com.sortr.app.ui.people.UnsortedFacesScreen
 import com.sortr.app.ui.permission.MediaAccess
+import com.sortr.app.ui.places.PlacesScreen
 import com.sortr.app.ui.recent.RecentlySortedScreen
 import com.sortr.app.ui.screenshots.ScreenshotsScreen
 import com.sortr.app.ui.settings.SettingsScreen
@@ -103,6 +104,9 @@ data object CategoriesRoute
 @Serializable
 data object SearchRoute
 
+@Serializable
+data object PlacesRoute
+
 /** [startBackup] opens Settings straight into exporting a vault backup. */
 @Serializable
 data class SettingsRoute(val startBackup: Boolean = false)
@@ -175,6 +179,7 @@ fun SortrNavHost(
                     openFilter = { filterKey -> entry.go(FilterRoute(filterKey)) },
                     openCategories = { entry.go(CategoriesRoute) },
                     openSearch = { entry.go(SearchRoute) },
+                    openPlaces = { entry.go(PlacesRoute) },
                     openShrunk = { entry.go(ShrunkVideosRoute) },
                 ),
             )
@@ -187,6 +192,12 @@ fun SortrNavHost(
         }
         composable<CategoriesRoute> { entry ->
             CategoriesScreen(
+                onBack = dropUnlessResumed { navController.popBackStack() },
+                onOpenFilter = { filterKey -> entry.go(FilterRoute(filterKey)) },
+            )
+        }
+        composable<PlacesRoute> { entry ->
+            PlacesScreen(
                 onBack = dropUnlessResumed { navController.popBackStack() },
                 onOpenFilter = { filterKey -> entry.go(FilterRoute(filterKey)) },
             )

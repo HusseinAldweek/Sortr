@@ -91,7 +91,19 @@ sealed interface SessionFilter {
         override val key = "category:${category.name}"
     }
 
-    /** Photos with these words in them. */
+    /**
+     * Photos taken in a country ([countryCode], e.g. "JO"), in one city of it ([cityId]), or
+     * away from any city in it ([NO_CITY]).
+     */
+    data class Place(val countryCode: String, val cityId: Int? = null) : SessionFilter {
+        override val key = if (cityId == null) "place:$countryCode" else "place:$countryCode:$cityId"
+
+        companion object {
+            const val NO_CITY = 0
+        }
+    }
+
+    /** Photos with these words in them, or taken in a place with that name. */
     data class TextSearch(val query: String) : SessionFilter {
         override val key = "search:${encode(query)}"
     }
@@ -137,6 +149,7 @@ sealed interface SessionFilter {
                 "screenshots" -> Screenshots(value.toIntOrNull()?.takeIf { it > 0 })
                 "category" -> Category(SmartCategory.valueOf(value))
                 "search" -> TextSearch(decode(value))
+                "place" -> Place(value.substringBefore(':'), value.substringAfter(':', "").toIntOrNull())
                 "person" -> value.toLongOrNull()?.let(::Person)
                 "year" -> value.toIntOrNull()?.let(::Year)
                 "month" -> {

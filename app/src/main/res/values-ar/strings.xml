@@ -1041,10 +1041,10 @@
     <string name="smart_progress">جارٍ قراءة الصور للفئات والبحث… %1$s من %2$s</string>
     <string name="notification_smart_progress">جارٍ قراءة الصور للفئات والبحث: %1$s من %2$s</string>
     <string name="search_title">بحث</string>
-    <string name="search_hint">كلمات في صورك</string>
+    <string name="search_hint">كلمات أو أماكن</string>
     <string name="search_clear">مسح</string>
-    <string name="search_intro_title">ابحث عن الصور بكلماتها</string>
-    <string name="search_intro_body">اكتب شيئًا تتذكر أنك رأيته، مثل اسم شارع في لقطة شاشة أو اسم متجر على إيصال. يمكن العثور على النص المكتوب بالحروف اللاتينية (الإنجليزية والفرنسية والإسبانية…).</string>
+    <string name="search_intro_title">ابحث عن الصور بكلماتها أو مكانها</string>
+    <string name="search_intro_body">اكتب شيئًا تتذكر أنك رأيته، مثل اسم شارع في لقطة شاشة أو اسم متجر على إيصال. يمكن العثور على النص المكتوب بالحروف اللاتينية (الإنجليزية والفرنسية والإسبانية…). ويمكنك أيضًا كتابة اسم مدينة أو بلد، بالعربية أو الإنجليزية.</string>
     <string name="search_no_results">لا صور فيها «%1$s»</string>
     <string name="search_no_results_body">جرّب كلمات أقل أو أقصر. الصور التي ما زالت تُقرأ ستظهر لاحقًا.</string>
     <plurals name="search_results">
@@ -1386,4 +1386,40 @@
         <item quantity="other">%s نسخة فيديو أصغر جاهزة</item>
     </plurals>
     <string name="home_shrunk_body">أزل الأصلية لتوفير %s</string>
+
+    <!-- Places -->
+    <string name="tile_places">الأماكن</string>
+    <string name="places_title">الأماكن</string>
+    <string name="places_empty_title">لا توجد أماكن بعد</string>
+    <string name="places_empty_body">تظهر هنا الصور والفيديوهات التي حفظت مكان التقاطها، حسب الدولة والمدينة.</string>
+    <string name="places_allow_title">اعرف أين التُقطت صورك</string>
+    <string name="places_allow_body">اسمح لـ Sortr بقراءة الموقع المحفوظ في صورك. يبقى على هذا الهاتف: لا يتصل Sortr بالإنترنت.</string>
+    <string name="places_allow">سماح</string>
+    <string name="places_reading">جارٍ قراءة المواقع… بقي %1$s</string>
+    <string name="places_elsewhere">أماكن أخرى في %1$s</string>
+    <string name="places_credit_title">أسماء المدن</string>
+    <string name="places_credit_body">من GeoNames ‏(geonames.org)، بترخيص CC BY 4.0</string>
+    <plurals name="places_cities">
+        <item quantity="zero">لا مدن</item>
+        <item quantity="one">مدينة واحدة</item>
+        <item quantity="two">مدينتان</item>
+        <item quantity="few">%1$s مدن</item>
+        <item quantity="many">%1$s مدينة</item>
+        <item quantity="other">%1$s مدينة</item>
+    </plurals>
+    <string name="share_location_title">حذف الموقع؟</string>
+    <plurals name="share_location_body">
+        <item quantity="zero">حفظت %1$s منها مكان التقاطها. احذفه حتى لا يراه من ترسلها إليه. تبقى نسخك محتفظة به.</item>
+        <item quantity="one">حفظت هذه الصورة مكان التقاطها. احذفه حتى لا يراه من ترسلها إليه. تبقى نسختك محتفظة به.</item>
+        <item quantity="two">حفظت %1$s منها مكان التقاطها. احذفه حتى لا يراه من ترسلها إليه. تبقى نسخك محتفظة به.</item>
+        <item quantity="few">حفظت %1$s منها مكان التقاطها. احذفه حتى لا يراه من ترسلها إليه. تبقى نسخك محتفظة به.</item>
+        <item quantity="many">حفظت %1$s منها مكان التقاطها. احذفه حتى لا يراه من ترسلها إليه. تبقى نسخك محتفظة به.</item>
+        <item quantity="other">حفظت %1$s منها مكان التقاطها. احذفه حتى لا يراه من ترسلها إليه. تبقى نسخك محتفظة به.</item>
+    </plurals>
+    <string name="share_without_location">حذف الموقع</string>
+    <string name="share_with_location">إبقاء الموقع</string>
+    <string name="share_preparing">جارٍ التجهيز للمشاركة…</string>
+
+    <string name="share_location_body_video">حفظ هذا الفيديو مكان تصويره. احذفه حتى لا يراه من ترسله إليه. تبقى نسختك محتفظة به.</string>
+    <string name="share_failed">تعذّرت مشاركة بعض العناصر بدون موقعها، لذا لم تُرسل.</string>
 </resources>

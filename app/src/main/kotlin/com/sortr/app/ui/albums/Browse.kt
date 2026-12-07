@@ -52,14 +52,11 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
-import androidx.core.net.toUri
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewModelScope
 import com.sortr.app.R
 import com.sortr.app.media.DeleteRequestFactory
 import com.sortr.app.media.Favorites
-import com.sortr.app.media.ShareItem
-import com.sortr.app.media.Sharing
 import com.sortr.app.media.WriteRequestFactory
 import com.sortr.app.ui.common.formatCount
 import com.sortr.app.ui.common.formatYear
@@ -73,6 +70,7 @@ import com.sortr.app.ui.design.TintedButton
 import com.sortr.app.ui.design.ToolbarItem
 import com.sortr.app.ui.design.dragToSelect
 import com.sortr.app.ui.library.countSummary
+import com.sortr.app.ui.places.rememberPhotoSharer
 import com.sortr.app.ui.theme.palette
 import com.sortr.app.ui.videos.ShrinkSheet
 import com.sortr.app.ui.videos.shrinkable
@@ -182,6 +180,7 @@ fun PhotoBrowser(
         selected = emptySet()
     }
     BackHandler(enabled = selecting) { stopSelecting() }
+    val share = rememberPhotoSharer()
     val selectedPhotos = items.filter { it.id in selected }
     val markable = selectedPhotos.filter(Favorites::canMark)
     val shrinkableVideos = shrinkable(selectedPhotos)
@@ -212,7 +211,7 @@ fun PhotoBrowser(
                     count = selected.size,
                     items = listOf(
                         ToolbarItem(Icons.Rounded.Share, stringResource(R.string.action_share), {
-                            Sharing.share(context, selectedPhotos.map { ShareItem(it.uri.toUri(), it.mimeType) })
+                            share(selectedPhotos)
                         }, enabled = selected.isNotEmpty()),
                         ToolbarItem(
                             if (unfavorite) Icons.Rounded.HeartBroken else Icons.Rounded.FavoriteBorder,

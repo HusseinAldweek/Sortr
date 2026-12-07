@@ -8,7 +8,6 @@ import com.sortr.data.util.throttleLatest
 import com.sortr.domain.analysis.BlurMeter
 import com.sortr.domain.analysis.CleanCandidate
 import com.sortr.domain.analysis.SmartCategory
-import com.sortr.domain.analysis.TextSearchQuery
 import com.sortr.domain.model.Album
 import com.sortr.domain.model.AlbumPaths
 import com.sortr.domain.model.AnalysisProgress
@@ -151,9 +150,11 @@ class LibraryRepositoryImpl @Inject constructor(
         }
     }.distinctUntilChanged()
 
+    /** Photos with [input] in their text or their place name, the same as a search session. */
     override fun searchText(input: String): Flow<List<Photo>> {
-        val query = TextSearchQuery.build(input) ?: return flowOf(emptyList())
-        return libraryDao.observeTextSearch(query, SEARCH_LIMIT).map { rows -> rows.map { it.toDomain() } }
+        if (input.isBlank()) return flowOf(emptyList())
+        return libraryDao.observePhotos(SessionQueries.browse(SessionFilter.TextSearch(input), SEARCH_LIMIT))
+            .map { rows -> rows.map { it.toDomain() } }
     }
 
     override fun observeScreenshots(): Flow<ScreenshotSummary> {

@@ -29,6 +29,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
@@ -38,6 +39,7 @@ import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.text.input.TextFieldValue
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.SavedStateHandle
@@ -118,6 +120,13 @@ fun SearchScreen(
     val focusManager = LocalFocusManager.current
     var viewerIndex by remember { mutableStateOf<Int?>(null) }
     val results = state.results.orEmpty()
+    // Kept here rather than read back from the view model, whose state arrives a moment later
+    // and would move the cursor while typing.
+    var text by rememberSaveable(stateSaver = TextFieldValue.Saver) { mutableStateOf(TextFieldValue(state.query)) }
+    val setText = { value: TextFieldValue ->
+        text = value
+        viewModel.setQuery(value.text)
+    }
 
     LaunchedEffect(Unit) { if (state.query.isEmpty()) focus.requestFocus() }
 
@@ -142,13 +151,13 @@ fun SearchScreen(
     ) { padding ->
         Column(Modifier.padding(padding)) {
             TextField(
-                value = state.query,
-                onValueChange = viewModel::setQuery,
+                value = text,
+                onValueChange = setText,
                 placeholder = { Text(stringResource(R.string.search_hint)) },
                 leadingIcon = { Icon(Icons.Rounded.Search, contentDescription = null) },
                 trailingIcon = {
-                    if (state.query.isNotEmpty()) {
-                        IconButton(onClick = { viewModel.setQuery("") }) {
+                    if (text.text.isNotEmpty()) {
+                        IconButton(onClick = { setText(TextFieldValue()) }) {
                             Icon(Icons.Rounded.Close, contentDescription = stringResource(R.string.search_clear))
                         }
                     }

@@ -474,7 +474,7 @@ the vault, locking the progress file with a password, moved to 15.4.
 
 ## Phase 11: Places
 
-### 11.1 Read where photos were taken: M
+### 11.1 Read where photos were taken: M · ✅ done (there's no info sheet, so the place name shows under the photo in the viewer instead of raw coordinates)
 
 - **What:** Sortr reads the location saved in your photos and videos (when the camera saved one).
 - **How (technical):**
@@ -486,7 +486,7 @@ the vault, locking the progress file with a password, moved to 15.4.
     the background.
 - **Done when:** photos with GPS show their coordinates in the info sheet.
 
-### 11.2 Offline place names: M
+### 11.2 Offline place names: M · ✅ done (31,772 towns and cities, 8,779 with Arabic names; about 700 KB in the app; city districts like "Paris 16" are left out, and big cities reach further from their centre than small towns)
 
 - **What:** Turn coordinates into a city and country name, with no internet: "Amman, Jordan".
 - **How (technical):**
@@ -501,7 +501,7 @@ the vault, locking the progress file with a password, moved to 15.4.
 - **Watch out:** small villages show the nearest bigger town.
 - **Done when:** test coordinates resolve to the right city in English and Arabic.
 
-### 11.3 Places page and search by place: M
+### 11.3 Places page and search by place: M · ✅ done (cities beyond 50 km are grouped as "Elsewhere in <country>")
 
 - **What:**
   - A **Places** page: countries (with photo counts) → cities → that city's photos.
@@ -516,7 +516,7 @@ the vault, locking the progress file with a password, moved to 15.4.
   2. After a scan, Home → Places → pick a country → a city: those photos appear.
   3. Search for a city name.
 
-### 11.4 Share without location: S
+### 11.4 Share without location: S · ✅ done (asked only when a shared item has a location; videos have their location entries blanked inside the file, HEIC photos are shared as JPEG, and every copy is checked before it's sent)
 
 - **What:** A **"Share without location"** choice when sharing, so friends don't get where the
   photo was taken.
@@ -972,10 +972,10 @@ Tick these off as we go.
 **Phase 10: Vault 2.0:** removed at your request
 
 **Phase 11: Places**
-- [ ] 11.1 Read locations
-- [ ] 11.2 Offline place names
-- [ ] 11.3 Places page and search
-- [ ] 11.4 Share without location
+- [x] 11.1 Read locations
+- [x] 11.2 Offline place names
+- [x] 11.3 Places page and search
+- [x] 11.4 Share without location
 
 **Phase 12: App lock**
 - [ ] 12.1 App lock

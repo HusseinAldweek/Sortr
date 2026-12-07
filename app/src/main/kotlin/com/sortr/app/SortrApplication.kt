@@ -18,6 +18,7 @@ import com.sortr.app.image.FaceCropFetcher
 import com.sortr.app.image.FaceCropKeyer
 import com.sortr.app.image.MediaThumbnailFetcher
 import com.sortr.app.image.MediaThumbnailKeyer
+import com.sortr.app.media.LocationFreeCopies
 import com.sortr.app.vault.VaultLock
 import com.sortr.app.widget.WidgetUpdater
 import com.sortr.data.faces.FaceCropLoader
@@ -56,6 +57,8 @@ class SortrApplication : Application(), SingletonImageLoader.Factory, Configurat
         ScanNotifications.createChannel(this)
         GoalNotifications.createChannel(this)
         widgetUpdater.start()
+        // Copies shared without location in an earlier run have been read by now.
+        Thread { LocationFreeCopies.clear(this) }.start()
     }
 
     override fun newImageLoader(context: PlatformContext): ImageLoader =

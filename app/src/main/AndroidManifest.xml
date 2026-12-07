@@ -11,6 +11,8 @@
     <uses-permission android:name="android.permission.READ_MEDIA_VIDEO" />
     <!-- Android 14+ "Select photos" partial access -->
     <uses-permission android:name="android.permission.READ_MEDIA_VISUAL_USER_SELECTED" />
+    <!-- Where photos were taken, for Places. Read on the phone only; Sortr has no internet access. -->
+    <uses-permission android:name="android.permission.ACCESS_MEDIA_LOCATION" />
 
     <!-- Library scanning (duplicates, blur, faces) runs as a foreground job with a progress notification. -->
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
@@ -87,6 +89,17 @@
                 android:name="android.appwidget.provider"
                 android:resource="@xml/sortr_widget_info" />
         </receiver>
+
+        <!-- Copies of photos without their location, for sharing (see LocationFreeCopies). -->
+        <provider
+            android:name="androidx.core.content.FileProvider"
+            android:authorities="${applicationId}.files"
+            android:exported="false"
+            android:grantUriPermissions="true">
+            <meta-data
+                android:name="android.support.FILE_PROVIDER_PATHS"
+                android:resource="@xml/share_paths" />
+        </provider>
 
         <!-- WorkManager is set up in SortrApplication (Hilt worker factory), not by the startup library. -->
         <provider

@@ -28,6 +28,7 @@ import com.sortr.data.analysis.ExactDuplicateIndexer
 import com.sortr.data.analysis.PhotoAnalysisIndexer
 import com.sortr.data.analysis.SmartIndexer
 import com.sortr.data.faces.FaceIndexer
+import com.sortr.data.places.LocationIndexer
 import com.sortr.data.repository.PeopleBackup
 import com.sortr.domain.model.FaceModelState
 import com.sortr.domain.repository.AppSettings
@@ -105,6 +106,7 @@ class FaceScanWorker @AssistedInject constructor(
     @Assisted params: WorkerParameters,
     private val analysis: PhotoAnalysisIndexer,
     private val exactDuplicates: ExactDuplicateIndexer,
+    private val locations: LocationIndexer,
     private val smart: SmartIndexer,
     private val indexer: FaceIndexer,
     private val people: PeopleRepository,
@@ -120,8 +122,9 @@ class FaceScanWorker @AssistedInject constructor(
         val analysed = analysis.progress()
         val faces = if (facesEnabled) indexer.progress() else null
         val exactPending = exactDuplicates.pending()
+        val locationsPending = locations.pending()
         val smartDone = smart.progress().isComplete
-        if (analysed.isComplete && exactPending == 0 && smartDone && (faces == null || faces.isComplete)) {
+        if (analysed.isComplete && exactPending == 0 && locationsPending == 0 && smartDone && (faces == null || faces.isComplete)) {
             if (faces != null) {
                 restorePeople(final = true)
                 prepareFacePictures()
@@ -143,6 +146,9 @@ class FaceScanWorker @AssistedInject constructor(
         if (analysisResult != null) return analysisResult
         val exactResult = runBatches(ScanStage.Kind.ANALYSIS) { exactDuplicates.fingerprintNextBatch() }
         if (exactResult != null) return exactResult
+        // Locations are quick to read: only the start of each file.
+        val locationResult = runBatches(ScanStage.Kind.ANALYSIS) { locations.readNextBatch() }
+        if (locationResult != null) return locationResult
         if (facesEnabled) {
             val faceResult = runBatches(ScanStage.Kind.FACES) { indexer.indexNextBatch() }
             if (faceResult != null) {

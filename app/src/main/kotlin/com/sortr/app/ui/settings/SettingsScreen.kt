@@ -20,6 +20,7 @@ import androidx.compose.material.icons.rounded.FaceRetouchingOff
 import androidx.compose.material.icons.rounded.Info
 import androidx.compose.material.icons.rounded.Lock
 import androidx.compose.material.icons.rounded.Password
+import androidx.compose.material.icons.rounded.Place
 import androidx.compose.material.icons.rounded.Refresh
 import androidx.compose.material.icons.rounded.RestartAlt
 import androidx.compose.material.icons.rounded.Tune
@@ -308,6 +309,14 @@ fun SettingsScreen(
                         value = stringResource(R.string.settings_version, versionName),
                         showChevron = false,
                         onClick = ::onVersionTapped,
+                    )
+                }
+                row {
+                    ListRow(
+                        title = stringResource(R.string.places_credit_title),
+                        subtitle = stringResource(R.string.places_credit_body),
+                        icon = Icons.Rounded.Place,
+                        iconColor = palette.green,
                     )
                 }
                 row {

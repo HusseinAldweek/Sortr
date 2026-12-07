@@ -8,6 +8,7 @@ import com.sortr.domain.model.MediaTypeFilter
 import com.sortr.domain.model.PhotoStatus
 import com.sortr.domain.model.ScreenshotRules
 import com.sortr.domain.model.SessionFilter
+import com.sortr.domain.places.PlaceText
 import java.time.LocalDate
 import java.time.ZoneId
 import java.util.Locale
@@ -47,10 +48,11 @@ internal object SessionQueries {
     }
 
     /** Everything [filter] matches outside the Trash and the vault, sorted or not, for browsing. */
-    fun browse(filter: SessionFilter): SimpleSQLiteQuery {
+    fun browse(filter: SessionFilter, limit: Int? = null): SimpleSQLiteQuery {
         val clause = clause(filter)
         return SimpleSQLiteQuery(
-            "SELECT * FROM photos WHERE status NOT IN ('TRASHED', 'VAULTED') AND (${clause.sql}) ORDER BY ${clause.order}",
+            "SELECT * FROM photos WHERE status NOT IN ('TRASHED', 'VAULTED') AND (${clause.sql}) ORDER BY ${clause.order}" +
+                if (limit != null) " LIMIT $limit" else "",
             clause.args.toTypedArray(),
         )
     }
@@ -119,9 +121,34 @@ internal object SessionQueries {
         SessionFilter.Favorites -> Clause("isFavorite = 1")
         is SessionFilter.Category -> Clause("(smartCategories & ?) != 0", listOf(filter.category.bit))
         // A query with nothing searchable matches nothing.
-        is SessionFilter.TextSearch -> TextSearchQuery.build(filter.query)
-            ?.let { Clause("mediaStoreId IN (SELECT rowid FROM photo_text WHERE photo_text MATCH ?)", listOf(it)) }
-            ?: Clause("0")
+        is SessionFilter.TextSearch -> textSearch(filter.query)
+        is SessionFilter.Place ->
+            if (filter.cityId == null) {
+                Clause("placeCountry = ?", listOf(filter.countryCode))
+            } else if (filter.cityId == SessionFilter.Place.NO_CITY) {
+                Clause("placeCountry = ? AND placeId IS NULL", listOf(filter.countryCode))
+            } else {
+                Clause("placeCountry = ? AND placeId = ?", listOf<Any>(filter.countryCode, filter.cityId ?: 0))
+            }
+    }
+
+    /** Words read in the photo, or the name of the place it was taken (every word must match). */
+    private fun textSearch(query: String): Clause {
+        val parts = mutableListOf<String>()
+        val args = mutableListOf<Any>()
+        TextSearchQuery.build(query)?.let {
+            parts.add("mediaStoreId IN (SELECT rowid FROM photo_text WHERE photo_text MATCH ?)")
+            args.add(it)
+        }
+        val words = PlaceText.words(query)
+        if (words.isNotEmpty()) {
+            // Place names are stored with spaces around every word, so " amman" matches word starts only.
+            parts.add(words.joinToString(" AND ", prefix = "(", postfix = ")") { "placeText LIKE ?" })
+            // Words are letters and digits only, so they hold no LIKE wildcards.
+            args.addAll(words.map { "% $it%" })
+        }
+        // A query with nothing searchable matches nothing.
+        return if (parts.isEmpty()) Clause("0") else Clause(parts.joinToString(" OR ", prefix = "(", postfix = ")"), args)
     }
 
     private fun screenshots(olderThanDays: Int?): Clause {

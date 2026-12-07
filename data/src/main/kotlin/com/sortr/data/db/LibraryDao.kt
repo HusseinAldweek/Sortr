@@ -100,6 +100,27 @@ interface LibraryDao {
     )
     suspend fun videoHashes(): List<VideoHashRow>
 
+    @Query("SELECT COUNT(*) FROM photos WHERE locationRead = 0 AND $IN_LIBRARY")
+    suspend fun locationsToRead(): Int
+
+    /** Photos and videos whose location hasn't been read, newest first. */
+    @Query("SELECT * FROM photos WHERE locationRead = 0 AND $IN_LIBRARY ORDER BY dateTaken DESC LIMIT :limit")
+    suspend fun unreadLocations(limit: Int): List<PhotoEntity>
+
+    @Query(
+        "UPDATE photos SET latitude = :latitude, longitude = :longitude, placeCountry = :country, placeId = :cityId, " +
+            "placeText = :text, locationRead = 1 WHERE mediaStoreId = :id",
+    )
+    suspend fun setLocation(id: Long, latitude: Double?, longitude: Double?, country: String?, cityId: Int?, text: String?)
+
+    /** Photo counts per country and city. */
+    @Query(
+        "SELECT placeCountry AS countryCode, placeId AS cityId, COUNT(*) AS count, " +
+            "COALESCE(SUM(CASE WHEN $TO_REVIEW THEN 1 ELSE 0 END), 0) AS toReview " +
+            "FROM photos WHERE placeCountry IS NOT NULL AND $IN_LIBRARY GROUP BY placeCountry, placeId",
+    )
+    fun observePlaceCounts(): Flow<List<PlaceCountRow>>
+
     /** Just ids and hashes, so grouping a big library stays light. */
     @Query("SELECT mediaStoreId, dHash FROM photos WHERE dHash IS NOT NULL AND mediaType = 'IMAGE' AND $IN_LIBRARY")
     suspend fun hashes(): List<HashRow>
@@ -172,13 +193,6 @@ interface LibraryDao {
     @Query("DELETE FROM photo_text WHERE rowid NOT IN (SELECT mediaStoreId FROM photos WHERE status != 'VAULTED')")
     suspend fun deleteOrphanText()
 
-    /** Photos whose text matches an FTS query, newest first. */
-    @Query(
-        "SELECT * FROM photos WHERE $IN_LIBRARY AND mediaStoreId IN (SELECT rowid FROM photo_text WHERE photo_text MATCH :query) " +
-            "ORDER BY dateTaken DESC, mediaStoreId DESC LIMIT :limit",
-    )
-    fun observeTextSearch(query: String, limit: Int): Flow<List<PhotoEntity>>
-
     /** Fingerprinted files outside the Trash and the vault. */
     @Query("SELECT mediaStoreId, size, contentHash AS hash FROM photos WHERE contentHash IS NOT NULL AND contentHash != '' AND $IN_LIBRARY")
     suspend fun fingerprints(): List<FingerprintRow>
@@ -221,5 +235,7 @@ data class StatsRow(
 data class AnalysisRow(val total: Int, val analysed: Int)
 
 data class HashRow(val mediaStoreId: Long, val dHash: Long)
+
+data class PlaceCountRow(val countryCode: String, val cityId: Int?, val count: Int, val toReview: Int)
 
 data class VideoHashRow(val mediaStoreId: Long, val durationMs: Long?, val videoHashes: String)

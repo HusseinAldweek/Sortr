@@ -123,6 +123,14 @@ You don't have to do it all at once. Each section stands on its own.
   Trash** → allow Android's dialog → the page empties and the original is in Recently deleted.
 - [ ] **E15** Try Shrink on an HDR video (newer phones film HDR by default) → it's skipped with a
   message, and nothing is made.
+- [ ] **E16** Home → **Places** → **Allow** → "Reading locations…" counts down, then the countries
+  you've been to appear, each with its cities. Check a few you know: right city, right country.
+- [ ] **E17** Tap a city → its photos, with **Sort these photos**. Open one → the place shows under
+  it. A photo from a village shows the nearest bigger town.
+- [ ] **E18** **Search** for a city you've been to, in English and in Arabic → its photos appear.
+- [ ] **E19** Open a photo with a place → **Share** → **Leave out location** → send it to yourself
+  on WhatsApp as a document, save it, and check its details on the PC: no location. The original
+  in your gallery still has it.
 
 ## F. Albums and moving
 
