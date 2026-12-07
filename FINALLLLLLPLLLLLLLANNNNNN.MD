@@ -673,7 +673,7 @@ certificate as the build on your phone). Builds still sign with the original on 
   on this PC only. A big plugin jump that needs code changes gets its own step.
 - **Done when:** everything is on current stable versions and all tests pass.
 
-### 13.2 Refresh the speed profile: S
+### 13.2 Refresh the speed profile: S · ✅ done (recorded with a walk through Home, sorting, Albums and People; it's in the release build; the start-up timing runs on the PC's emulator with `gradle :baselineprofile:connectedBenchmarkReleaseAndroidTest`)
 
 - **What:** Re-generate the baseline profile (the hints that make the app start and scroll faster).
 - **Done when:** the new profile is in the release build, and start-up is no slower than before.
@@ -860,7 +860,7 @@ Tick these off as we go.
 
 **Phase 13: Upgrades**
 - [x] 13.1 Build tools and libraries
-- [ ] 13.2 Speed profile
+- [x] 13.2 Speed profile
 
 **Phase 14: Version 1.0**
 - [ ] 14.1 Final docs and help

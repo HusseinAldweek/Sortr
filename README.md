@@ -41,6 +41,7 @@ work the same, and the next five photos are loaded ahead so nothing waits.
 | Plan 10 | Where photos were taken, offline place names, Places page and search by place, share without location | Done |
 | Plan 11 | Better blur check, best-shot picking (open eyes, smiles), better face grouping, smaller faces in group photos | Done |
 | Plan 12 | Database upgrade tests, automated screen tests, smaller app, battery check, code clean-up | Done |
+| Plan 13 | Build tools and libraries up to date, speed profile for start-up and scrolling | Done |
 
 ## Building
 
@@ -54,6 +55,8 @@ In PowerShell, from the project folder:
 gradle :app:assembleRelease             # builds app\build\outputs\apk\release\app-*-release.apk
 gradle :domain:test :app:testDebugUnitTest   # unit tests
 gradle connectedDebugAndroidTest        # database upgrade tests and screen tests, on the emulator
+gradle :app:generateBaselineProfile     # records the speed profile, on the emulator
+gradle :baselineprofile:connectedBenchmarkReleaseAndroidTest   # start-up time with and without it
 ```
 
 **Run the on-device tests on the emulator only, never on your own phone.** The screen tests
@@ -72,6 +75,21 @@ The screen tests drive the real app the way a person would:
 They also take screenshots of every main screen in English and Arabic (right to left), saved in
 `app/build/outputs/connected_android_test_additional_output/`, and a screenshot of the screen
 whenever a test fails. The vault isn't in the screenshots: Android blanks it on purpose.
+
+### Speed profile
+
+The release build carries a **speed profile** (a baseline profile): the list of code that
+start-up, sorting and scrolling use, so Android prepares it ahead of time instead of while you
+wait. It's stored in `app/src/release/generated/baselineProfiles/baseline-prof.txt`, and the
+`profileinstaller` library installs it on the phone the first time Sortr runs.
+
+The `:baselineprofile` module records it. With the emulator running and Sortr's test photos on
+it, `gradle :app:generateBaselineProfile` opens Sortr, sorts one photo and undoes it, and
+scrolls Home, Albums and People. Record it again after big changes to those screens.
+
+`gradle :baselineprofile:connectedBenchmarkReleaseAndroidTest` measures a cold start five times
+without the profile and five times with it. The times are in the test output
+(`timeToInitialDisplayMs`). Like the other on-device tests, run it on the emulator only.
 
 `local.properties` (not committed) points at the SDK: `sdk.dir=E\:\\android-toolchain\\sdk`.
 

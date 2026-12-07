@@ -223,6 +223,8 @@ You don't have to do it all at once. Each section stands on its own.
 ## N. Speed and battery
 
 - [ ] **N1** Close Sortr completely and open it → Home appears within about a second.
+- [ ] **N1b** Straight after installing the update, open Sortr and scroll Home and Albums → no
+  slower than the version before.
 - [ ] **N2** Scroll Albums, Blurry and a big album fast → no stutter.
 - [ ] **N3** After a night of scanning → Settings → Battery → Sortr's battery use is reasonable
   (tell me the %).
