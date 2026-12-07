@@ -17,7 +17,7 @@ What's left falls into five groups:
    it's lost, the next update won't install and you'd lose the vault. Fixing that comes first,
    together with crash safety, automatic backups and a full test on your real phone.
 2. **New features.** Phone's Trash (30-day undo), favorites, Quick clean, your own swipe setups,
-   shrinking big videos, Places, and an app lock.
+   shrinking big videos, and Places.
 3. **Smarter detection.** A blur check that isn't fooled by plain photos, similar photos found
    by what's in them, best-shot picking, better face grouping, and checking videos too.
 4. **Fixing the README's known limitations.** Every one of them is mapped to a fix below, or
@@ -45,7 +45,7 @@ answer, I'll go with my recommendation.
 | 5 | ~~**Strong vault.**~~ | Dropped with Phase 10 | | |
 | 6 | ~~**Encrypt the whole app database**~~ (sorting history, text read from photos)? | Yes / No | **No.** Android already encrypts app storage while the phone is locked. Encrypting again adds about 4 MB and slows searching, for little gain. | Dropped with Phase 10 |
 | 7 | **Places.** OK for Sortr to ask Android's "photo location" permission? | Yes / No | **Yes.** Locations stay on the phone and are never sent anywhere (Sortr has no internet access). | Phase 11 |
-| 8 | **App lock.** Offer a fingerprint/PIN lock for the whole app? | Yes / No | **Yes, off by default**, switched on in Settings. | Phase 12 |
+| 8 | ~~**App lock.**~~ | Dropped with Phase 12 | | |
 | 9 | **Arabic text search.** Add a second, slower text reader that understands Arabic? | Yes / No | **No**, unless you often search for Arabic text in screenshots. It makes the app about 15 MB bigger and reading takes seconds per photo. | Phase 13 |
 | 10 | **GF mode.** When I build "your own swipe setups", should GF mode stay hidden and behave exactly as now? | Yes / Make it a normal setup | **Yes, keep it hidden and identical.** | Phase 8 |
 
@@ -86,7 +86,7 @@ sessions). These describe how much work an item is, not a promise of dates.
 | 9 | Videos | A better video player, shrinking big videos, similar videos, faces in videos | L |
 | 10 | ~~Vault 2.0~~ | Removed (you don't need a vault) | |
 | 11 | Places | Where photos were taken, offline place names, Places page, share without location | L |
-| 12 | App lock | Lock the whole app, hide it from recent apps | M |
+| 12 | ~~App lock~~ | Removed (you don't want it) | |
 | 13 | Smarter detection | Better blur check, similar by content, best shot, better faces, "more like this" | L |
 | 14 | Quality | Database upgrade tests, screen tests, accessibility, Arabic review, app size, battery | L |
 | 15 | Upgrades | Build tools, libraries, Android 16, speed profile | M–L |
@@ -530,37 +530,10 @@ the vault, locking the progress file with a password, moved to 15.4.
 
 ---
 
-## Phase 12: App lock
+## Phase 12: App lock (removed)
 
-### 12.1 Lock the whole app: M
-
-- **What:** Settings → **App lock** (off by default). When on, opening Sortr asks for your
-  fingerprint or PIN. You choose when it locks again: immediately, after 1 minute, or after 5
-  minutes away.
-- **Why:** Sortr shows every photo on the phone, including trashed and GF-sorted ones. Someone
-  borrowing your unlocked phone shouldn't be able to browse them.
-- **How (technical):**
-  - Reuse the vault's PIN and biometric code. If the vault isn't set up yet, the PIN is set
-    up here.
-  - A lock screen covers the whole app, including the share-into-vault entry and widget taps.
-  - Locks use the process lifecycle with the grace time chosen.
-  - The vault keeps its own separate lock.
-- **Done when:** with app lock on, Sortr can't be opened or seen without the PIN or fingerprint,
-  from any entry point.
-- **Test on your phone:** turn it on (immediately), leave Sortr, come back: asked to unlock.
-  Try the widget too.
-
-### 12.2 Hide Sortr in recent apps: S
-
-- **What:** With app lock on, Sortr's preview in the recent-apps list is blank. An optional
-  switch also blocks screenshots everywhere in Sortr.
-- **How:** `setRecentsScreenshotEnabled(false)`, and `FLAG_SECURE` app-wide when the switch is
-  on. The vault already does this for its own screens.
-- **Watch out:** the widget shows numbers only while app lock is on.
-- **Done when:** the recents preview is blank with app lock on.
-- **Test on your phone:** open recent apps; Sortr's card is blank.
-
-> **Stop after Phase 12.**
+Removed on 7 December 2026 at your request: no lock for the whole app and no hiding from the
+recent apps list. The vault keeps its own lock as before.
 
 ---
 
@@ -977,9 +950,7 @@ Tick these off as we go.
 - [x] 11.3 Places page and search
 - [x] 11.4 Share without location
 
-**Phase 12: App lock**
-- [ ] 12.1 App lock
-- [ ] 12.2 Hide in recent apps
+**Phase 12: App lock:** removed at your request
 
 **Phase 13: Smarter detection**
 - [ ] 13.1 Better blur check
