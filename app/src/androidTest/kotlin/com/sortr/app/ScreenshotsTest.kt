@@ -20,7 +20,7 @@ import java.util.Locale
 
 /**
  * Screenshots of every main screen, in Arabic (right to left) and in English, for checking the
- * layout and for the Arabic review. They're copied off the phone into
+ * layout. They're copied off the phone into
  * `app/build/outputs/connected_android_test_additional_output/`.
  *
  * The vault isn't included: Android blanks screenshots of it on purpose.
