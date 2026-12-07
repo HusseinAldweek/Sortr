@@ -219,7 +219,6 @@ You don't have to do it all at once. Each section stands on its own.
   Settings → Apps → Sortr → Language → **Arabic** → everything in Sortr is in Arabic and
   mirrored right-to-left. Switch back afterwards.
 - [ ] **M2** Dark mode on → Sortr is dark, all text readable.
-- [ ] **M3** Biggest font size (Settings → Display → Font size) → nothing important is cut off.
 
 ## N. Speed and battery
 

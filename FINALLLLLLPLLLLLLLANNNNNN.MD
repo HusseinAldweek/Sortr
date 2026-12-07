@@ -22,10 +22,10 @@ What's left falls into five groups:
    by what's in them, best-shot picking, better face grouping, and checking videos too.
 4. **Fixing the README's known limitations.** Every one of them is mapped to a fix below, or
    marked as impossible with the reason.
-5. **Quality and release.** Automated tests, accessibility, an Arabic review, upgrades for
+5. **Quality and release.** Automated tests, an Arabic review, upgrades for
    Android 16, then version 1.0.
 
-That's **9 phases (6 to 14)** and about 44 items. Every phase works the same way as before: I
+That's **9 phases (6 to 14)** and about 43 items. Every phase works the same way as before: I
 build it, test it on the emulator, update the README, commit and push. Then I **stop**, tell you
 how to test it on your phone, and wait for your go-ahead.
 
@@ -83,7 +83,7 @@ sessions). These describe how much work an item is, not a promise of dates.
 | 9 | Videos | A better video player, shrinking big videos, similar videos, faces in videos | L |
 | 10 | Places | Where photos were taken, offline place names, Places page, share without location | L |
 | 11 | Smarter detection | Better blur check, similar by content, best shot, better faces, "more like this" | L |
-| 12 | Quality | Database upgrade tests, screen tests, accessibility, Arabic review, app size, battery | L |
+| 12 | Quality | Database upgrade tests, screen tests, Arabic review, app size, battery | L |
 | 13 | Upgrades | Build tools, libraries, Android 16, speed profile | M–L |
 | 14 | Version 1.0 | Final docs, 1.0 release, optional publishing, plus a Windows version | M (+ L–XL for Windows) |
 
@@ -645,24 +645,7 @@ certificate as the build on your phone). Builds still sign with the original on 
   - Arabic RTL screenshots of every screen
 - **Done when:** the suite passes and runs with one command.
 
-### 12.3 Accessibility: M
-
-- **What:** Sortr works with TalkBack (the screen reader), large text, and for people who can't
-  swipe.
-- **How (technical):**
-  - Review the 41 images that currently have no description: decorative ones stay silent,
-    buttons get labels.
-  - The swipe card gets TalkBack actions ("Keep", "Delete", "Private", "Skip", or the current
-    setup's names), so sorting works without swiping.
-  - Test at the largest font size and fix cut-off text.
-  - Every tap target at least 48 dp.
-  - Colour contrast checked for the swipe colours.
-  - Respect "Remove animations".
-- **Done when:** a TalkBack pass on the emulator can sort, open the vault and empty the Trash.
-- **Test on your phone (optional):** Settings → Display → Font size → biggest, then use Sortr;
-  tell me anything cut off.
-
-### 12.4 Arabic review: M (needs a person who reads Arabic)
+### 12.3 Arabic review: M (needs a person who reads Arabic)
 
 - **What:** Someone fluent in Arabic reads every Arabic text in Sortr and fixes anything
   unnatural.
@@ -672,7 +655,7 @@ certificate as the build on your phone). Builds still sign with the original on 
   right-to-left layout are checked too.
 - **Done when:** the review file is fully approved.
 
-### 12.5 App size: S–M
+### 12.4 App size: S–M
 
 - **What:** Make the app as small as possible without losing features.
 - **Facts:** about 52 MB for the phone build. Most of that is ML Kit's offline models and native
@@ -683,14 +666,14 @@ certificate as the build on your phone). Builds still sign with the original on 
   most.
 - **Done when:** the size report is in the README with what was trimmed.
 
-### 12.6 Battery check: S
+### 12.5 Battery check: S
 
 - **What:** Make sure background scans don't drain the battery.
 - **How:** Check that every heavy job requires charging or idle, measure on the emulator, and
   check on your phone (Settings → Battery → app usage after a normal day).
 - **Done when:** Sortr isn't in your phone's top battery users on a normal day.
 
-### 12.7 Code clean-up: S
+### 12.6 Code clean-up: S
 
 - **What:** Fix leftover warnings, remove unused code and dev leftovers, and tidy the README.
 - **Done when:** lint and build have no warnings that matter.
@@ -851,7 +834,7 @@ Not possible: F-Droid (the open-source store) doesn't accept apps that use Googl
 | Scan order slightly affects grouping | 11.4 (full regroup on charge) |
 | First visit to a face-heavy page decodes faces | 6.6 (pre-built face cache) |
 | Faces under 80 px ignored | 11.5 ✅ ("Include small faces") |
-| App is large (52 MB / 111 MB) | 12.5 (small wins only; see the reason there) |
+| App is large (52 MB / 111 MB) | 12.4 (small wins only; see the reason there) |
 | Categories are best guesses | 11.6 |
 | Text search doesn't read Arabic | 11.7 (optional) |
 | Text read from photos stored unencrypted | Not planned |
@@ -875,7 +858,7 @@ Not possible: F-Droid (the open-source store) doesn't accept apps that use Googl
 | Changing a moved copy's "date added" | Android controls it | Date taken is kept, which is what Sortr and most galleries sort by |
 | Keeping the vault after uninstall | Android deletes all app data on uninstall | Vault backup + reminders (6.4) |
 | Full protection on a hacked (rooted) phone | Malware running as the phone itself can capture the PIN as you type it | Nothing can protect against a compromised phone |
-| Smaller app without losing features | The offline AI models are the size | Small trims only (12.5) |
+| Smaller app without losing features | The offline AI models are the size | Small trims only (12.4) |
 
 ## Ideas left out on purpose
 
@@ -938,11 +921,10 @@ Tick these off as we go.
 **Phase 12: Quality**
 - [x] 12.1 Database upgrade tests
 - [x] 12.2 Screen tests
-- [ ] 12.3 Accessibility
-- [ ] 12.4 Arabic review
-- [ ] 12.5 App size
-- [ ] 12.6 Battery check
-- [ ] 12.7 Code clean-up
+- [ ] 12.3 Arabic review
+- [ ] 12.4 App size
+- [ ] 12.5 Battery check
+- [ ] 12.6 Code clean-up
 
 **Phase 13: Upgrades**
 - [ ] 13.1 Build tools and libraries
