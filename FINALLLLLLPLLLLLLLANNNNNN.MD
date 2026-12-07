@@ -22,10 +22,9 @@ What's left falls into five groups:
    by what's in them, best-shot picking, better face grouping, and checking videos too.
 4. **Fixing the README's known limitations.** Every one of them is mapped to a fix below, or
    marked as impossible with the reason.
-5. **Quality and release.** Automated tests, upgrades for
-   Android 16, then version 1.0.
+5. **Quality and release.** Automated tests, upgrades, then version 1.0.
 
-That's **9 phases (6 to 14)** and about 42 items. Every phase works the same way as before: I
+That's **9 phases (6 to 14)** and about 41 items. Every phase works the same way as before: I
 build it, test it on the emulator, update the README, commit and push. Then I **stop**, tell you
 how to test it on your phone, and wait for your go-ahead.
 
@@ -84,7 +83,7 @@ sessions). These describe how much work an item is, not a promise of dates.
 | 10 | Places | Where photos were taken, offline place names, Places page, share without location | L |
 | 11 | Smarter detection | Better blur check, similar by content, best shot, better faces, "more like this" | L |
 | 12 | Quality | Database upgrade tests, screen tests, app size, battery | L |
-| 13 | Upgrades | Build tools, libraries, Android 16, speed profile | M–L |
+| 13 | Upgrades | Build tools, libraries, speed profile, password-locked progress file | M |
 | 14 | Version 1.0 | Final docs, 1.0 release, optional publishing, plus a Windows version | M (+ L–XL for Windows) |
 
 Why this order: protecting your data comes first, because a lost key or a crash can cost you the
@@ -663,7 +662,7 @@ certificate as the build on your phone). Builds still sign with the original on 
   check on your phone (Settings → Battery → app usage after a normal day).
 - **Done when:** Sortr isn't in your phone's top battery users on a normal day.
 
-### 12.5 Code clean-up: S · ✅ done (no compiler warnings left; the only lint warnings left are newer library versions and Android 16, which are 13.1 and 13.2)
+### 12.5 Code clean-up: S · ✅ done (no compiler warnings left)
 
 - **What:** Fix leftover warnings, remove unused code and dev leftovers, and tidy the README.
 - **Done when:** lint and build have no warnings that matter.
@@ -685,25 +684,12 @@ certificate as the build on your phone). Builds still sign with the original on 
   on this PC only. A big plugin jump that needs code changes gets its own step.
 - **Done when:** everything is on current stable versions and all tests pass.
 
-### 13.2 Android 16 (targetSdk 36): M
-
-- **What:** Tell Android that Sortr is built for Android 16, and handle what that changes.
-- **How (technical):**
-  - Edge-to-edge can't be turned off any more; check every screen's insets.
-  - Predictive back gestures: enable them and check `BackHandler`s.
-  - Large screens ignore fixed orientation; check that tablets and foldables don't break.
-  - WorkManager and job quota changes.
-  - **16 KB memory pages:** newer phones need native libraries built for them. Check with
-    `zipalign -c -P 16` and update ML Kit/LiteRT if needed (the Play Store also requires it).
-- **Done when:** builds target 36, and an Android 16 emulator passes the full test suite.
-- **Test on your phone:** the usual quick check: sort, vault, Trash, albums.
-
-### 13.3 Refresh the speed profile: S
+### 13.2 Refresh the speed profile: S
 
 - **What:** Re-generate the baseline profile (the hints that make the app start and scroll faster).
 - **Done when:** the new profile is in the release build, and start-up is no slower than before.
 
-### 13.4 Lock the progress file with a password: S
+### 13.3 Lock the progress file with a password: S
 
 - **What:** When saving your sorting progress (or the automatic backup from 6.4), you can choose
   **"Lock with a password"**.
@@ -745,7 +731,7 @@ Only if you want other people to get Sortr. What it takes:
 - A Google Play developer account (one-time fee, paid by you).
 - A **new upload key** (Google refuses the current kind of key). Your own phone keeps the
   sideloaded version; the Play version would be a separate install.
-- An app bundle (AAB) instead of APKs, plus 16 KB page support (13.2).
+- An app bundle (AAB) instead of APKs.
 - A store listing: name, icon, screenshots and description.
 - A privacy policy page on a website. Sortr itself never opens it; Google just needs the link
   on the listing.
@@ -828,7 +814,7 @@ Not possible: F-Droid (the open-source store) doesn't accept apps that use Googl
 | Categories are best guesses | 11.6 |
 | Text search doesn't read Arabic | 11.7 (optional) |
 | Text read from photos stored unencrypted | Not planned |
-| Progress file is plain JSON | 13.4 |
+| Progress file is plain JSON | 13.3 |
 | Widget up to 30 min behind; reminder can be late | Stays: Android's battery rules. 6.5 checks Samsung's settings so it isn't worse than that |
 | Progress bar counts Trash and vault items as sorted | Stays: that's intended (you did sort them) |
 | Merging or renaming albums leaves empty folders | 7.5 |
@@ -913,13 +899,12 @@ Tick these off as we go.
 - [x] 12.2 Screen tests
 - [x] 12.3 App size
 - [x] 12.4 Battery check
-- [ ] 12.5 Code clean-up
+- [x] 12.5 Code clean-up
 
 **Phase 13: Upgrades**
-- [ ] 13.1 Build tools and libraries
-- [ ] 13.2 Android 16
-- [ ] 13.3 Speed profile
-- [ ] 13.4 Password-locked progress file
+- [x] 13.1 Build tools and libraries
+- [ ] 13.2 Speed profile
+- [ ] 13.3 Password-locked progress file
 
 **Phase 14: Version 1.0**
 - [ ] 14.1 Final docs and help
