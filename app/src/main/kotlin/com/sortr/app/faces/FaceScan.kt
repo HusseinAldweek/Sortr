@@ -113,6 +113,7 @@ class FaceScanWorker @AssistedInject constructor(
     private val indexer: FaceIndexer,
     private val people: PeopleRepository,
     private val peopleBackup: PeopleBackup,
+    private val settings: AppSettings,
 ) : CoroutineWorker(context, params) {
 
     private var inForeground = false
@@ -133,6 +134,7 @@ class FaceScanWorker @AssistedInject constructor(
         ) {
             if (faces != null) {
                 restorePeople(final = true)
+                regroupIfDue()
                 prepareFacePictures()
             }
             return Result.success()
@@ -165,12 +167,35 @@ class FaceScanWorker @AssistedInject constructor(
             }
             indexer.cleanUp()
             restorePeople(final = true)
+            regroupIfDue()
         }
         // Categories and text search last: the slowest step, and the least needed for sorting.
         val smartResult = runBatches(ScanStage.Kind.SMART) { smart.indexNextBatch() }
         if (smartResult != null) return smartResult
         if (facesEnabled) prepareFacePictures()
         return Result.success()
+    }
+
+    /**
+     * About once a week, while charging, groups every face again from scratch. Grouping as photos
+     * come in depends a little on their order; this evens that out. People the user named,
+     * merged, hid or corrected stay as they are.
+     */
+    private suspend fun regroupIfDue() {
+        val battery = applicationContext.getSystemService(BatteryManager::class.java) ?: return
+        if (!battery.isCharging || isStopped) return
+        val now = System.currentTimeMillis()
+        val last = settings.lastFaceRegroupAt.first()
+        if (last != null && now - last in 0 until REGROUP_EVERY_MS) return
+        try {
+            people.regroup(settings.faceSimilarityThreshold.first())
+            settings.setLastFaceRegroupAt(now)
+            Log.i(TAG, "Regrouped people")
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            ProblemLog.warn(TAG, "Regrouping people failed", e)
+        }
     }
 
     /** While charging, cuts the face pictures People will show, so it opens without blank squares. */
@@ -233,6 +258,7 @@ class FaceScanWorker @AssistedInject constructor(
 
     private companion object {
         const val TAG = "LibraryScan"
+        const val REGROUP_EVERY_MS = 7L * 24 * 60 * 60 * 1000
     }
 }
 

@@ -183,6 +183,16 @@ class PersonEntity(
     /** Named, merged, hidden or corrected by the user, so regrouping leaves it alone. */
     @ColumnInfo(defaultValue = "0")
     val pinned: Boolean = false,
+    /** The person's looks (FaceMath.encodeLooks); null until worked out. */
+    @ColumnInfo(defaultValue = "NULL")
+    val looks: ByteArray? = null,
+)
+
+/** Two people the user said aren't the same person, so "Same person?" isn't asked again. [low] < [high]. */
+@Entity(tableName = "people_apart", primaryKeys = ["low", "high"])
+class PeopleApartEntity(
+    val low: Long,
+    val high: Long,
 )
 
 /** BOX_SCALE units per photo width or height. */

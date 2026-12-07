@@ -6,16 +6,21 @@ import com.sortr.domain.model.FaceIndexProgress
 import com.sortr.domain.model.FaceModelState
 import com.sortr.domain.model.Person
 import com.sortr.domain.model.Photo
+import com.sortr.domain.repository.AppSettings
 import com.sortr.domain.repository.PeopleRepository
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.FlowPreview
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.debounce
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.mapLatest
+import kotlinx.coroutines.flow.onStart
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
@@ -29,6 +34,8 @@ data class PeopleUiState(
     val progress: FaceIndexProgress = FaceIndexProgress(0, 0),
     val modelState: FaceModelState = FaceModelState.READY,
     val loaded: Boolean = false,
+    /** "Is this…?" and "Same person?" questions waiting. */
+    val questionCount: Int = 0,
 ) {
     val selectedPeople: List<Person> get() = people.filter { it.id in selected }
 }
@@ -38,18 +45,26 @@ data class PeopleUiState(
 class PeopleViewModel @Inject constructor(
     private val repository: PeopleRepository,
     private val photoActions: FacePhotoActions,
+    private val settings: AppSettings,
 ) : ViewModel() {
 
     private val showHidden = MutableStateFlow(false)
     private val selected = MutableStateFlow<Set<Long>>(emptySet())
+
+    /** Worked out again a moment after people or unsorted faces change, e.g. as the scan goes on. */
+    @OptIn(FlowPreview::class)
+    private val questionCount = combine(repository.observePeople(includeHidden = false), repository.observeUnsortedFaces(), ::Pair)
+        .debounce(QUESTIONS_DELAY_MS)
+        .mapLatest { repository.questions(settings.faceSimilarityThreshold.first()).size }
+        .onStart { emit(0) }
 
     val state: StateFlow<PeopleUiState> = combine(
         showHidden.flatMapLatest { repository.observePeople(includeHidden = it) },
         repository.observeUnsortedFaces().map { it.size },
         combine(showHidden, selected, ::Pair),
         repository.observeIndexProgress(),
-        repository.modelState,
-    ) { people, unsorted, (hidden, selection), progress, model ->
+        combine(repository.modelState, questionCount, ::Pair),
+    ) { people, unsorted, (hidden, selection), progress, (model, questions) ->
         val ids = people.mapTo(HashSet()) { it.id }
         PeopleUiState(
             people = people,
@@ -59,6 +74,7 @@ class PeopleViewModel @Inject constructor(
             progress = progress,
             modelState = model,
             loaded = true,
+            questionCount = questions,
         )
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), PeopleUiState())
 
@@ -100,5 +116,9 @@ class PeopleViewModel @Inject constructor(
             chosen.forEach { repository.setHidden(it.id, hide) }
             selected.value = emptySet()
         }
+    }
+
+    private companion object {
+        const val QUESTIONS_DELAY_MS = 1_500L
     }
 }

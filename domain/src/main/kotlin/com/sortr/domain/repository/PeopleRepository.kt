@@ -2,6 +2,7 @@ package com.sortr.domain.repository
 
 import com.sortr.domain.model.FaceIndexProgress
 import com.sortr.domain.model.FaceModelState
+import com.sortr.domain.model.FaceQuestion
 import com.sortr.domain.model.FaceRef
 import com.sortr.domain.model.Person
 import kotlinx.coroutines.flow.Flow
@@ -46,6 +47,19 @@ interface PeopleRepository {
      * user named, merged, hid or corrected are kept as they are.
      */
     suspend fun regroup(threshold: Float)
+
+    /**
+     * Questions that would help the grouping: "Is this…?" about faces that nearly matched
+     * someone, and "Same person?" about people who look alike. Closest calls first.
+     */
+    suspend fun questions(threshold: Float): List<FaceQuestion>
+
+    /**
+     * Acts on an answer. Yes to "Is this…?" adds the face to the person; no stops it being
+     * matched to them. Yes to "Same person?" merges the two; no means they're never asked about
+     * again. Either way the people involved count as checked, so regrouping leaves them alone.
+     */
+    suspend fun answer(question: FaceQuestion, yes: Boolean)
 
     /** Forgets all faces and people so every photo is scanned again. */
     suspend fun resetAll()

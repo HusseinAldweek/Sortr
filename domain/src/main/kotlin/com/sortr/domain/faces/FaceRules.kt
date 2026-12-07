@@ -71,6 +71,18 @@ object FaceRules {
         return kept.sorted()
     }
 
+    /**
+     * Below this sharpness a face is too blurry to shape a person: it can still join one, but
+     * counts as weak. Sharpness here is the variance of the Laplacian on the 112 px face picture
+     * the model sees, divided by the variance of its brightness, so a dark or low-contrast face
+     * isn't mistaken for a blurry one. Sharp test faces score 0.2–0.4, a blurred one 0.02.
+     */
+    const val MIN_FACE_SHARPNESS = 0.08
+
+    /** [laplacianVariance] relative to [brightnessVariance]: see [MIN_FACE_SHARPNESS]. */
+    fun relativeSharpness(laplacianVariance: Double, brightnessVariance: Double): Double =
+        laplacianVariance / (brightnessVariance + 1.0)
+
     /** Null means skip the face: too small, or the head is turned too far. */
     fun classify(widthPx: Int, heightPx: Int, yaw: Float, pitch: Float, roll: Float): FaceQuality? {
         if (minOf(widthPx, heightPx) < MIN_FACE_PX) return null
@@ -78,4 +90,8 @@ object FaceRules {
         val good = minOf(widthPx, heightPx) >= GOOD_FACE_PX && abs(yaw) <= GOOD_YAW && abs(pitch) <= GOOD_PITCH
         return if (good) FaceQuality.GOOD else FaceQuality.WEAK
     }
+
+    /** The quality gate's last check: a blurry face picture is weak whatever its size and angle. */
+    fun withSharpness(quality: FaceQuality, sharpness: Double): FaceQuality =
+        if (sharpness < MIN_FACE_SHARPNESS) FaceQuality.WEAK else quality
 }

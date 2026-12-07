@@ -1090,4 +1090,20 @@
 
     <!-- Best-shot star in similar groups -->
     <string name="dup_photo_best_shot_description">Best shot, picked by Sortr. Photo from %1$s, %2$s</string>
+
+    <!-- Face questions: yes/no answers that help the grouping -->
+    <string name="face_questions_title">Quick questions</string>
+    <plurals name="face_questions_count">
+        <item quantity="one">%1$s question that helps group faces</item>
+        <item quantity="other">%1$s questions that help group faces</item>
+    </plurals>
+    <string name="face_questions_intro">Sortr isn\'t sure about these. Your answers help it group faces better.</string>
+    <string name="face_question_is_this">Is this %1$s?</string>
+    <string name="face_question_is_this_unnamed">Is this the same person?</string>
+    <string name="face_question_same_person">Same person?</string>
+    <string name="face_question_yes">Yes</string>
+    <string name="face_question_no">No</string>
+    <string name="face_questions_left">%1$s left</string>
+    <string name="face_questions_empty_title">No questions right now</string>
+    <string name="face_questions_empty_body">Sortr asks when it isn\'t sure whether a face belongs to someone, or whether two people are the same person.</string>
 </resources>

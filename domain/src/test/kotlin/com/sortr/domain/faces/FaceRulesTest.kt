@@ -72,4 +72,14 @@ class FaceRulesTest {
         // Anna's good face (index 2) wins over her bigger weak one.
         assertEquals(listOf(1, 2), kept)
     }
+
+    @Test
+    fun `a blurry face picture is weak whatever its size`() {
+        assertEquals(FaceQuality.WEAK, FaceRules.withSharpness(FaceQuality.GOOD, FaceRules.MIN_FACE_SHARPNESS - 1))
+        assertEquals(FaceQuality.GOOD, FaceRules.withSharpness(FaceQuality.GOOD, FaceRules.MIN_FACE_SHARPNESS + 1))
+        assertEquals(FaceQuality.WEAK, FaceRules.withSharpness(FaceQuality.WEAK, 1_000.0))
+        // A dark face has weak edges but also little contrast: it's still sharp.
+        assertEquals(0.26, FaceRules.relativeSharpness(29.0, 110.5), 0.01)
+        assertEquals(0.024, FaceRules.relativeSharpness(39.0, 1_640.0), 0.001)
+    }
 }

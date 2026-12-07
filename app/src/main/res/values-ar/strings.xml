@@ -1429,4 +1429,24 @@
 
     <!-- Best-shot star in similar groups -->
     <string name="dup_photo_best_shot_description">أفضل لقطة، اختارها Sortr. صورة من %1$s، %2$s</string>
+
+    <!-- Face questions: yes/no answers that help the grouping -->
+    <string name="face_questions_title">أسئلة سريعة</string>
+    <plurals name="face_questions_count">
+        <item quantity="zero">لا أسئلة</item>
+        <item quantity="one">سؤال واحد يساعد في تجميع الوجوه</item>
+        <item quantity="two">سؤالان يساعدان في تجميع الوجوه</item>
+        <item quantity="few">%1$s أسئلة تساعد في تجميع الوجوه</item>
+        <item quantity="many">%1$s سؤالًا يساعد في تجميع الوجوه</item>
+        <item quantity="other">%1$s سؤال يساعد في تجميع الوجوه</item>
+    </plurals>
+    <string name="face_questions_intro">Sortr غير متأكد من هذه. إجاباتك تساعده على تجميع الوجوه بشكل أفضل.</string>
+    <string name="face_question_is_this">هل هذا %1$s؟</string>
+    <string name="face_question_is_this_unnamed">هل هذا الشخص نفسه؟</string>
+    <string name="face_question_same_person">الشخص نفسه؟</string>
+    <string name="face_question_yes">نعم</string>
+    <string name="face_question_no">لا</string>
+    <string name="face_questions_left">متبقٍ %1$s</string>
+    <string name="face_questions_empty_title">لا أسئلة الآن</string>
+    <string name="face_questions_empty_body">يسأل Sortr عندما لا يكون متأكدًا من أن وجهًا يعود لشخص ما، أو من أن شخصين هما الشخص نفسه.</string>
 </resources>

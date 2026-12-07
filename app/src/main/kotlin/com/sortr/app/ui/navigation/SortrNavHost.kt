@@ -22,6 +22,7 @@ import com.sortr.app.ui.library.CustomSessionScreen
 import com.sortr.app.ui.library.DatesScreen
 import com.sortr.app.ui.library.DuplicatesScreen
 import com.sortr.app.ui.library.StatsScreen
+import com.sortr.app.ui.people.FaceQuestionsScreen
 import com.sortr.app.ui.people.PeopleScreen
 import com.sortr.app.ui.people.PersonScreen
 import com.sortr.app.ui.people.UnsortedFacesScreen
@@ -65,6 +66,9 @@ data class PersonRoute(val personId: Long)
 
 @Serializable
 data object UnsortedFacesRoute
+
+@Serializable
+data object FaceQuestionsRoute
 
 @Serializable
 data object DatesRoute
@@ -275,7 +279,11 @@ fun SortrNavHost(
                 onBack = dropUnlessResumed { navController.popBackStack() },
                 onOpenPerson = { personId -> entry.go(PersonRoute(personId)) },
                 onOpenUnsorted = { entry.go(UnsortedFacesRoute) },
+                onOpenQuestions = { entry.go(FaceQuestionsRoute) },
             )
+        }
+        composable<FaceQuestionsRoute> {
+            FaceQuestionsScreen(onBack = dropUnlessResumed { navController.popBackStack() })
         }
         composable<PersonRoute> { entry ->
             PersonScreen(

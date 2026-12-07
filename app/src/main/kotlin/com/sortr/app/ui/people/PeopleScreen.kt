@@ -19,6 +19,7 @@ import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.DriveFileMove
+import androidx.compose.material.icons.automirrored.rounded.HelpOutline
 import androidx.compose.material.icons.automirrored.rounded.KeyboardArrowRight
 import androidx.compose.material.icons.rounded.FaceRetouchingNatural
 import androidx.compose.material.icons.rounded.MergeType
@@ -71,6 +72,7 @@ fun PeopleScreen(
     onBack: () -> Unit,
     onOpenPerson: (Long) -> Unit,
     onOpenUnsorted: () -> Unit,
+    onOpenQuestions: () -> Unit,
     viewModel: PeopleViewModel = hiltViewModel(),
     mover: MoveToAlbumViewModel = hiltViewModel(),
 ) {
@@ -153,6 +155,11 @@ fun PeopleScreen(
                     ScanProgressLine(indexed = state.progress.indexed, total = state.progress.total)
                 }
             }
+            if (state.questionCount > 0) {
+                item(span = { GridItemSpan(maxLineSpan) }) {
+                    QuestionsCard(count = state.questionCount, onClick = onOpenQuestions)
+                }
+            }
             if (state.unsortedCount > 0) {
                 item(span = { GridItemSpan(maxLineSpan) }) {
                     UnsortedFacesCard(count = state.unsortedCount, onClick = onOpenUnsorted)
@@ -231,6 +238,26 @@ private fun UnsortedFacesCard(count: Int, onClick: () -> Unit) {
                 Text(stringResource(R.string.unsorted_faces_title), style = MaterialTheme.typography.titleMedium)
                 Text(
                     text = pluralStringResource(R.plurals.face_count, count, formatCount(count)),
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
+            Icon(Icons.AutoMirrored.Rounded.KeyboardArrowRight, contentDescription = null, tint = MaterialTheme.colorScheme.onSurfaceVariant)
+        }
+    }
+}
+
+/** "Quick questions": yes/no answers that help the grouping. */
+@Composable
+private fun QuestionsCard(count: Int, onClick: () -> Unit) {
+    ElevatedCard(onClick = onClick, modifier = Modifier.fillMaxWidth()) {
+        Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(16.dp)) {
+            Icon(Icons.AutoMirrored.Rounded.HelpOutline, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
+            Spacer(Modifier.width(16.dp))
+            Column(Modifier.weight(1f)) {
+                Text(stringResource(R.string.face_questions_title), style = MaterialTheme.typography.titleMedium)
+                Text(
+                    text = pluralStringResource(R.plurals.face_questions_count, count, formatCount(count)),
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )

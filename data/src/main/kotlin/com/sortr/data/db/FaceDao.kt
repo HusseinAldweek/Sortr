@@ -2,6 +2,7 @@ package com.sortr.data.db
 
 import androidx.room.Dao
 import androidx.room.Insert
+import androidx.room.OnConflictStrategy
 import androidx.room.Query
 import kotlinx.coroutines.flow.Flow
 
@@ -50,7 +51,7 @@ interface FaceDao {
     @Insert
     suspend fun insertPerson(person: PersonEntity): Long
 
-    @Query("SELECT id, averageEmbedding, faceCount, pinned FROM people")
+    @Query("SELECT id, averageEmbedding, faceCount, pinned, looks FROM people")
     suspend fun centroids(): List<CentroidRow>
 
     @Query("SELECT * FROM people WHERE id = :id")
@@ -79,8 +80,28 @@ interface FaceDao {
     @Query("UPDATE faces SET rejectedPersonId = :personId WHERE id IN (:ids) AND (personId IS NULL OR personId != :personId)")
     suspend fun reject(ids: List<Long>, personId: Long)
 
-    @Query("UPDATE people SET averageEmbedding = :mean, faceCount = :count WHERE id = :id")
-    suspend fun updateCentroid(id: Long, mean: ByteArray, count: Int)
+    @Query("UPDATE people SET averageEmbedding = :mean, faceCount = :count, looks = :looks WHERE id = :id")
+    suspend fun updateCentroid(id: Long, mean: ByteArray, count: Int, looks: ByteArray)
+
+    @Insert(onConflict = OnConflictStrategy.IGNORE)
+    suspend fun insertApart(pair: PeopleApartEntity)
+
+    @Query("SELECT * FROM people_apart")
+    suspend fun apartPairs(): List<PeopleApartEntity>
+
+    @Query("DELETE FROM people_apart WHERE low NOT IN (SELECT id FROM people) OR high NOT IN (SELECT id FROM people)")
+    suspend fun deleteStaleApart()
+
+    /**
+     * Faces on the Unsorted screen (matched to nobody, or alone in an unnamed person), in photos
+     * that are shown, with what's needed to ask about them.
+     */
+    @Query(
+        "SELECT f.id AS faceId, f.photoId, ph.uri AS photoUri, f.`left`, f.top, f.`right`, f.bottom, f.frameMs, " +
+            "f.embedding, f.rejectedPersonId FROM faces f JOIN photos ph ON ph.mediaStoreId = f.photoId " +
+            "WHERE ph.$SHOWN_PHOTO AND $IS_UNSORTED_FACE",
+    )
+    suspend fun unmatchedFaces(): List<UnmatchedFaceRow>
 
     @Query("UPDATE people SET name = :name, pinned = 1 WHERE id = :id")
     suspend fun rename(id: Long, name: String?)
@@ -169,6 +190,20 @@ data class CentroidRow(
     val averageEmbedding: ByteArray,
     val faceCount: Int,
     val pinned: Boolean,
+    val looks: ByteArray?,
+)
+
+data class UnmatchedFaceRow(
+    val faceId: Long,
+    val photoId: Long,
+    val photoUri: String,
+    val left: Int,
+    val top: Int,
+    val right: Int,
+    val bottom: Int,
+    val frameMs: Long?,
+    val embedding: ByteArray,
+    val rejectedPersonId: Long?,
 )
 
 data class FaceVectorRow(

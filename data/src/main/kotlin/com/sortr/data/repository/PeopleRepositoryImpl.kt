@@ -3,20 +3,24 @@ package com.sortr.data.repository
 import androidx.room.withTransaction
 import com.sortr.data.db.BOX_SCALE
 import com.sortr.data.db.FaceRefRow
-import com.sortr.data.db.PersonEntity
+import com.sortr.data.db.PeopleApartEntity
 import com.sortr.data.db.PersonRow
 import com.sortr.data.db.SortrDatabase
 import com.sortr.data.faces.FaceLock
 import com.sortr.data.faces.FaceModel
+import com.sortr.data.faces.PersonCentroids
 import com.sortr.domain.faces.Centroid
 import com.sortr.domain.faces.FaceClusterer
 import com.sortr.domain.faces.FaceMath
+import com.sortr.domain.faces.FaceQuestions
+import com.sortr.domain.faces.OpenFace
 import com.sortr.domain.faces.FaceQuality
 import com.sortr.domain.faces.FaceSample
 import com.sortr.domain.faces.Placement
 import com.sortr.domain.model.FaceBox
 import com.sortr.domain.model.FaceIndexProgress
 import com.sortr.domain.model.FaceModelState
+import com.sortr.domain.model.FaceQuestion
 import com.sortr.domain.model.FaceRef
 import com.sortr.domain.model.Person
 import com.sortr.domain.repository.PeopleRepository
@@ -24,6 +28,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
@@ -88,14 +93,10 @@ class PeopleRepositoryImpl @Inject constructor(
     override suspend fun moveFaces(faceIds: Collection<Long>, personId: Long?): Long = edit {
         val faces = faceDao.faceVectors(faceIds.toList())
         require(faces.isNotEmpty()) { "No faces to move" }
-        val target = personId ?: faceDao.insertPerson(
-            PersonEntity(
-                name = null,
-                averageEmbedding = faces.first().embedding,
-                coverFaceId = null,
-                faceCount = 0,
-                pinned = true,
-            ),
+        val target = personId ?: PersonCentroids.insert(
+            faceDao,
+            Centroid.fromFaces(0, faces.map(PersonCentroids::sample)),
+            pinned = true,
         )
         faces.forEach { faceDao.assign(it.id, target, 1f) }
         faces.mapNotNull { it.personId }.filter { it != target }.toSet().forEach { recalculate(it) }
@@ -108,17 +109,15 @@ class PeopleRepositoryImpl @Inject constructor(
         lock.mutex.withLock {
             withContext(Dispatchers.Default) {
                 val pinned = faceDao.centroids().filter { it.pinned }.map { it.id }.toSet()
-                val faces = faceDao.allFaceVectors()
+                // Oldest faces first, so the result doesn't depend on the order photos were scanned.
+                val faces = faceDao.allFaceVectors().sortedBy { it.id }
                 val (keep, free) = faces.partition { it.personId != null && it.personId in pinned }
 
                 // People the user worked on keep their faces and act as fixed anchors.
                 val centroids = keep.groupBy { it.personId!! }
-                    .map { (id, members) -> Centroid.of(id, members.map { FaceMath.decode(it.embedding) }) }
+                    .map { (id, members) -> Centroid.fromFaces(id, members.map(PersonCentroids::sample)) }
                     .toMutableList()
-                val placements = FaceClusterer(threshold).placeAll(
-                    free.map { FaceSample(FaceMath.decode(it.embedding), qualityOf(it.quality), it.rejectedPersonId) },
-                    centroids,
-                )
+                val placements = FaceClusterer(threshold).regroupAll(free.map(PersonCentroids::sample), centroids)
 
                 // Compute first, then write everything in one go so a cancelled regroup changes nothing.
                 withContext(NonCancellable) {
@@ -126,18 +125,7 @@ class PeopleRepositoryImpl @Inject constructor(
                         faceDao.deleteUnpinnedPeople()
                         val savedIds = HashMap<Long, Long>()
                         for (centroid in centroids) {
-                            if (centroid.personId < 0) {
-                                savedIds[centroid.personId] = faceDao.insertPerson(
-                                    PersonEntity(
-                                        name = null,
-                                        averageEmbedding = FaceMath.encode(centroid.mean),
-                                        coverFaceId = null,
-                                        faceCount = centroid.count,
-                                    ),
-                                )
-                            } else {
-                                faceDao.updateCentroid(centroid.personId, FaceMath.encode(centroid.mean), centroid.count)
-                            }
+                            if (centroid.personId < 0) savedIds[centroid.personId] = PersonCentroids.insert(faceDao, centroid)
                         }
                         free.forEachIndexed { index, face ->
                             val placement = placements[index]
@@ -149,6 +137,71 @@ class PeopleRepositoryImpl @Inject constructor(
                             faceDao.assign(face.id, personId, placement.similarity.coerceAtLeast(0f))
                         }
                         faceDao.deleteEmptyPeople()
+                        // Averages and looks exactly as the faces now are.
+                        faceDao.centroids().forEach { PersonCentroids.rebuild(faceDao, it.id) }
+                        faceDao.deleteStaleApart()
+                    }
+                }
+            }
+        }
+    }
+
+    override suspend fun questions(threshold: Float): List<FaceQuestion> {
+        val shown = faceDao.observePeople(includeHidden = false).first().map { it.toDomain() }.associateBy { it.id }
+        if (shown.isEmpty()) return emptyList()
+        val (people, faces, apart) = edit {
+            Triple(
+                PersonCentroids.loadAll(faceDao).filter { it.personId in shown },
+                faceDao.unmatchedFaces(),
+                faceDao.apartPairs().map { it.low to it.high }.toSet(),
+            )
+        }
+        return withContext(Dispatchers.Default) {
+            val same = FaceQuestions.samePerson(people, apart, threshold, MAX_SAME_PERSON).map {
+                FaceQuestion.SamePerson(shown.getValue(it.first), shown.getValue(it.second))
+            }
+            val byId = faces.associateBy { it.faceId }
+            val open = faces.map { OpenFace(it.faceId, FaceSample(FaceMath.decode(it.embedding), FaceQuality.GOOD, it.rejectedPersonId)) }
+            val isThis = FaceQuestions.isThis(open, people, threshold, MAX_IS_THIS).map { pick ->
+                val face = byId.getValue(pick.faceId)
+                FaceQuestion.IsThis(
+                    face = FaceRef(
+                        faceId = face.faceId,
+                        photoId = face.photoId,
+                        photoUri = face.photoUri,
+                        box = box(face.left, face.top, face.right, face.bottom),
+                        personId = null,
+                        frameMs = face.frameMs,
+                    ),
+                    person = shown.getValue(pick.personId),
+                )
+            }
+            same + isThis
+        }
+    }
+
+    override suspend fun answer(question: FaceQuestion, yes: Boolean) {
+        when (question) {
+            is FaceQuestion.IsThis ->
+                if (yes) {
+                    moveFaces(listOf(question.face.faceId), question.person.id)
+                } else {
+                    edit {
+                        faceDao.reject(listOf(question.face.faceId), question.person.id)
+                        faceDao.pin(question.person.id)
+                    }
+                }
+            is FaceQuestion.SamePerson -> {
+                // The named one (or the bigger one) stays, so its name and page are kept.
+                val (keep, fold) = listOf(question.first, question.second)
+                    .sortedWith(compareBy<Person> { it.name == null }.thenByDescending { it.faceCount })
+                if (yes) {
+                    merge(keep.id, listOf(fold.id))
+                } else {
+                    edit {
+                        faceDao.insertApart(PeopleApartEntity(minOf(keep.id, fold.id), maxOf(keep.id, fold.id)))
+                        faceDao.pin(keep.id)
+                        faceDao.pin(fold.id)
                     }
                 }
             }
@@ -165,22 +218,8 @@ class PeopleRepositoryImpl @Inject constructor(
     private suspend fun <T> edit(block: suspend () -> T): T =
         lock.mutex.withLock { db.withTransaction { block() } }
 
-    /**
-     * Rebuilds a person's average from the faces they actually have now. Deletes the person and
-     * returns false if none are left.
-     */
-    private suspend fun recalculate(personId: Long): Boolean {
-        val members = faceDao.faceVectorsOf(personId)
-        if (members.isEmpty()) {
-            faceDao.deletePeople(listOf(personId))
-            return false
-        }
-        val centroid = Centroid.of(personId, members.map { FaceMath.decode(it.embedding) })
-        faceDao.updateCentroid(personId, FaceMath.encode(centroid.mean), centroid.count)
-        return true
-    }
-
-    private fun qualityOf(ordinal: Int) = FaceQuality.entries.getOrElse(ordinal) { FaceQuality.WEAK }
+    /** Rebuilds a person from the faces they have now. Deletes the person and returns false if none are left. */
+    private suspend fun recalculate(personId: Long): Boolean = PersonCentroids.rebuild(faceDao, personId) != null
 
     private fun PersonRow.toDomain() = Person(
         id = id,
@@ -210,6 +249,11 @@ class PeopleRepositoryImpl @Inject constructor(
         personId = personId,
         frameMs = frameMs,
     )
+
+    private companion object {
+        const val MAX_SAME_PERSON = 10
+        const val MAX_IS_THIS = 30
+    }
 
     private fun box(left: Int, top: Int, right: Int, bottom: Int) = FaceBox(
         left = left.toFloat() / BOX_SCALE,

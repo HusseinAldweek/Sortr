@@ -79,6 +79,11 @@ interface AppSettings {
 
     suspend fun setAutoBackupFolder(value: String?)
 
+    /** When people were last regrouped from scratch in the background. */
+    val lastFaceRegroupAt: Flow<Long?>
+
+    suspend fun setLastFaceRegroupAt(value: Long)
+
     /** When the last automatic progress backup was written. */
     val lastAutoBackupAt: Flow<Long?>
 

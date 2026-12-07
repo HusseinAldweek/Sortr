@@ -16,8 +16,9 @@ import androidx.sqlite.db.SupportSQLiteDatabase
         ActionEntity::class,
         PhotoTextEntity::class,
         RememberedDecisionEntity::class,
+        PeopleApartEntity::class,
     ],
-    version = 14,
+    version = 15,
     exportSchema = true,
     autoMigrations = [
         // v2: vault content hash and dimensions.
@@ -46,6 +47,8 @@ import androidx.sqlite.db.SupportSQLiteDatabase
         AutoMigration(from = 12, to = 13, spec = SortrDatabase.RecheckBlur::class),
         // v14: exposure and faces for picking the best shot; photos are checked again for exposure.
         AutoMigration(from = 13, to = 14, spec = SortrDatabase.RecheckBlur::class),
+        // v15: several looks per person, and people the user said aren't the same.
+        AutoMigration(from = 14, to = 15),
     ],
 )
 @TypeConverters(Converters::class)

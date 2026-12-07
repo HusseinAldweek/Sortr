@@ -195,11 +195,28 @@ grouping turned off. Home and Settings explain why.
   same face, and skip faces under 80 px or with the head turned too far (yaw over 40°, pitch
   over 30°, roll over 45°). Each face is rotated and scaled so the eyes land on the standard
   112×112 ArcFace positions, then embedded with MobileFaceNet.
-- **Grouping:** each face is compared with every person's average embedding by cosine
-  similarity. At or above the threshold (0.60 by default, set by "Grouping strictness" in
-  Settings) it joins the closest person, whose average is updated. Within 0.08 below the
-  threshold it goes to Unsorted faces instead of being guessed. Clearly below, a clear face
-  starts a new person. Small or turned faces never start a new person.
+- **Quality gate:** a face is "weak" when it's small (under 112 px), turned (yaw or pitch over
+  20°), or blurry: the variance of the Laplacian on the 112 px face picture, divided by the
+  variance of its brightness (so a dark face isn't mistaken for a blurry one), below 0.08.
+  Weak faces can join a person but never start one or shape their looks.
+- **Looks:** besides the average of all their faces, each person keeps up to 5 "looks" built
+  from their clear faces only (faces at least 0.75 alike share a look): an angle, an age,
+  glasses or not. A face is compared with the average and with every look that has at least
+  two faces, and the best match counts. A single odd face can't pull strangers in.
+- **Grouping:** at or above the threshold (0.60 by default, set by "Grouping strictness" in
+  Settings) a face joins the closest person, whose average and looks are updated. Within 0.08
+  below the threshold it goes to Unsorted faces instead of being guessed. Clearly below, a
+  clear face starts a new person.
+- **Weekly regroup:** about once a week, after the scan and while charging, every face is
+  grouped again from scratch in two passes: the first groups them, oldest first; the second
+  moves each face to the person it matches best once everyone is complete. That removes the
+  small effect the scanning order had. People you named, merged, hid, corrected or answered
+  questions about stay as they are.
+- **Quick questions** (on People, when there are any): "Is this Sara?" about unsorted faces
+  that came within 0.16 of matching someone, and "Same person?" about two people within 0.08
+  of looking like one, closest calls first, at most 5 about the same person at a time. Yes adds
+  the face (or merges the two, keeping the named one); No stops that face being matched to
+  them (or never asks about those two again). Skip passes for now.
 - **People** show up once they have a name or at least two faces. One-off faces of unnamed
   people are listed under Unsorted faces.
 - **Editing:** rename, merge (from the person page, or long-press several people in the grid),
@@ -682,8 +699,8 @@ losing data.
 - Uninstalling Sortr deletes its review history and the vault. Export a vault backup first.
 - Face grouping is only as good as the model. Very similar-looking people, babies, and photos
   years apart can be grouped wrongly or split. Use merge and "Not them" to correct it.
-- Grouping is incremental, so the order photos are scanned in has a small effect on the result.
-  Changing the strictness regroups everyone except people you've edited.
+- Between weekly regroups, grouping is incremental, so the order photos are scanned in has a
+  small effect. Changing the strictness regroups everyone except people you've edited.
 - The first visit to a page with many faces still decodes each face once; after that they come
   from the cache.
 - Faces smaller than 80 px in the 1280 px scan copy (about 6% of the photo's width) are ignored,

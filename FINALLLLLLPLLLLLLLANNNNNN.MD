@@ -567,7 +567,7 @@ certificate as the build on your phone). Builds still sign with the original on 
 - **Done when:** on test bursts, the starred photo is the one a person would pick.
 - **Test on your phone:** open a group of selfies taken in a row: the starred one is the best.
 
-### 11.4 Better face grouping: L
+### 11.4 Better face grouping: L · ✅ done (the weekly regroup runs after the scan while charging; "No" to a question also marks those people as checked, so later regroups keep them)
 
 - **What:**
   - Fewer people split into two groups, fewer mix-ups.
@@ -930,7 +930,7 @@ Tick these off as we go.
 - [x] 11.1 Better blur check
 - [ ] 11.2 Similar by content
 - [x] 11.3 Best-shot picking
-- [ ] 11.4 Better face grouping
+- [x] 11.4 Better face grouping
 - [ ] 11.5 Smaller faces
 - [ ] 11.6 More like this and better categories
 - [ ] 11.7 (Optional) Arabic text search

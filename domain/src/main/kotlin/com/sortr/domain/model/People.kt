@@ -39,3 +39,12 @@ enum class FaceModelState {
     /** A model file is there, but its inputs or outputs aren't what face grouping needs. */
     UNSUPPORTED,
 }
+
+/** A yes/no question that helps the face grouping. */
+sealed interface FaceQuestion {
+    /** "Is this [person]?" about a face that wasn't matched to anyone. */
+    data class IsThis(val face: FaceRef, val person: Person) : FaceQuestion
+
+    /** "Same person?" about two people who look alike. */
+    data class SamePerson(val first: Person, val second: Person) : FaceQuestion
+}

@@ -5,9 +5,7 @@ import androidx.core.net.toUri
 import androidx.room.withTransaction
 import com.sortr.data.db.BOX_SCALE
 import com.sortr.data.db.FaceEntity
-import com.sortr.data.db.PersonEntity
 import com.sortr.data.db.SortrDatabase
-import com.sortr.domain.faces.Centroid
 import com.sortr.domain.faces.FaceClusterer
 import com.sortr.domain.faces.FaceMath
 import com.sortr.domain.faces.FaceSample
@@ -134,9 +132,7 @@ class FaceIndexer @Inject constructor(
     }
 
     private suspend fun saveFaces(faces: List<Pair<Long, DetectedFace>>, threshold: Float) {
-        val centroids = faceDao.centroids()
-            .map { Centroid(it.id, FaceMath.decode(it.averageEmbedding), it.faceCount) }
-            .toMutableList()
+        val centroids = PersonCentroids.loadAll(faceDao)
         val placements = FaceClusterer(threshold).placeAll(
             faces.map { (_, face) -> FaceSample(face.embedding, face.quality) },
             centroids,
@@ -145,21 +141,10 @@ class FaceIndexer @Inject constructor(
         // New people have negative temporary ids until they're saved.
         val savedIds = HashMap<Long, Long>()
         for (centroid in centroids) {
-            if (centroid.personId < 0) {
-                savedIds[centroid.personId] = faceDao.insertPerson(
-                    PersonEntity(
-                        name = null,
-                        averageEmbedding = FaceMath.encode(centroid.mean),
-                        coverFaceId = null,
-                        faceCount = centroid.count,
-                    ),
-                )
-            }
+            if (centroid.personId < 0) savedIds[centroid.personId] = PersonCentroids.insert(faceDao, centroid)
         }
         val grown = placements.filterIsInstance<Placement.Existing>().map { it.personId }.filter { it > 0 }.toSet()
-        centroids.filter { it.personId in grown }.forEach {
-            faceDao.updateCentroid(it.personId, FaceMath.encode(it.mean), it.count)
-        }
+        centroids.filter { it.personId in grown }.forEach { PersonCentroids.save(faceDao, it) }
 
         faceDao.insertFaces(
             faces.mapIndexed { index, (photoId, face) ->

@@ -39,4 +39,32 @@ object FaceMath {
         val floats = ByteBuffer.wrap(bytes).order(ByteOrder.LITTLE_ENDIAN).asFloatBuffer()
         return FloatArray(floats.remaining()).also(floats::get)
     }
+
+    /** A person's looks as one BLOB: how many, the length of each, then per look its face count and average. */
+    fun encodeLooks(looks: List<Look>): ByteArray {
+        val dimension = looks.firstOrNull()?.mean?.size ?: 0
+        val buffer = ByteBuffer.allocate(8 + looks.size * (4 + dimension * 4)).order(ByteOrder.LITTLE_ENDIAN)
+        buffer.putInt(looks.size).putInt(dimension)
+        for (look in looks) {
+            buffer.putInt(look.count)
+            look.mean.forEach(buffer::putFloat)
+        }
+        return buffer.array()
+    }
+
+    /** The looks stored by [encodeLooks]; empty for null or damaged data. */
+    fun decodeLooks(bytes: ByteArray?): List<Look> {
+        if (bytes == null || bytes.size < 8) return emptyList()
+        val buffer = ByteBuffer.wrap(bytes).order(ByteOrder.LITTLE_ENDIAN)
+        val size = buffer.getInt()
+        val dimension = buffer.getInt()
+        if (size !in 0..MAX_STORED_LOOKS || dimension !in 0..MAX_DIMENSION || bytes.size != 8 + size * (4 + dimension * 4)) return emptyList()
+        return List(size) {
+            val count = buffer.getInt()
+            Look(FloatArray(dimension) { buffer.getFloat() }, count)
+        }
+    }
+
+    private const val MAX_STORED_LOOKS = 64
+    private const val MAX_DIMENSION = 4096
 }

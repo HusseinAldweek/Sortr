@@ -149,6 +149,12 @@ class AppSettingsImpl @Inject constructor(
         store.edit { if (value == null) it.remove(AUTO_BACKUP_FOLDER) else it[AUTO_BACKUP_FOLDER] = value }
     }
 
+    override val lastFaceRegroupAt: Flow<Long?> = preferences.map { it[LAST_FACE_REGROUP_AT] }.distinctUntilChanged()
+
+    override suspend fun setLastFaceRegroupAt(value: Long) {
+        store.edit { it[LAST_FACE_REGROUP_AT] = value }
+    }
+
     override val lastAutoBackupAt: Flow<Long?> = preferences.map { it[LAST_AUTO_BACKUP_AT] }.distinctUntilChanged()
 
     override suspend fun setLastAutoBackupAt(value: Long) {
@@ -188,6 +194,7 @@ class AppSettingsImpl @Inject constructor(
         val ACTIVE_SETUP = longPreferencesKey("active_swipe_setup")
         val AUTO_BACKUP_FOLDER = stringPreferencesKey("auto_backup_folder")
         val LAST_AUTO_BACKUP_AT = longPreferencesKey("last_auto_backup_at")
+        val LAST_FACE_REGROUP_AT = longPreferencesKey("last_face_regroup_at")
         val VAULT_REMINDER_DISMISSED_AT = longPreferencesKey("vault_reminder_dismissed_at")
     }
 }

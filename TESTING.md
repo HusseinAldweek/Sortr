@@ -163,6 +163,8 @@ You don't have to do it all at once. Each section stands on its own.
   blank spots.
 - [ ] **G8** Film a short video of someone who's already in People (face to the camera for a few
   seconds) → after the next scan, it's on their page with a play symbol, once.
+- [ ] **G9** People → **Quick questions** (if it shows) → answer 10. Yes puts the face on that
+  person's page; No means it isn't suggested for them again. Afterwards People looks cleaner.
 
 ## H. WhatsApp
 

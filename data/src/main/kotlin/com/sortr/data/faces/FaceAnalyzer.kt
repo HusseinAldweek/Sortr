@@ -18,6 +18,7 @@ import com.google.mlkit.vision.face.FaceDetectorOptions
 import com.google.mlkit.vision.face.FaceLandmark
 import com.sortr.data.analysis.VideoFrames
 import com.sortr.data.db.BOX_SCALE
+import com.sortr.domain.analysis.BlurMeter
 import com.sortr.domain.analysis.VideoSimilarity
 import com.sortr.domain.faces.FaceAlignment
 import com.sortr.domain.faces.FaceClusterer
@@ -138,11 +139,13 @@ class FaceAnalyzer @Inject constructor(
         }
 
         val crop = Bitmap.createBitmap(size, size, Bitmap.Config.ARGB_8888)
+        var sharpness = 0.0
         val embedding = try {
             Canvas(crop).apply {
                 drawColor(Color.BLACK)
                 drawBitmap(bitmap, transform.toMatrix(), paint)
             }
+            sharpness = sharpness(crop)
             embedder.embed(crop)
         } finally {
             crop.recycle()
@@ -158,10 +161,38 @@ class FaceAnalyzer @Inject constructor(
             right = scaleX(box.right),
             bottom = scaleY(box.bottom),
             embedding = embedding,
-            quality = quality,
+            quality = FaceRules.withSharpness(quality, sharpness),
             frameMs = frameMs,
             sizePx = box.width(),
         )
+    }
+
+    /** Sharpness of the face picture the model sees, for the quality gate. */
+    private fun sharpness(crop: Bitmap): Double {
+        val pixels = IntArray(crop.width * crop.height)
+        crop.getPixels(pixels, 0, crop.width, 0, 0, crop.width, crop.height)
+        val gray = IntArray(pixels.size) { i ->
+            val p = pixels[i]
+            (((p shr 16) and 0xFF) * 299 + ((p shr 8) and 0xFF) * 587 + (p and 0xFF) * 114) / 1000
+        }
+        // The middle only: the edges can be black where the face was near the photo's border.
+        val w = crop.width
+        val h = crop.height
+        val x0 = w / 7
+        val y0 = h / 7
+        val x1 = w * 6 / 7
+        val y1 = h * 6 / 7
+        var sum = 0.0
+        var sumOfSquares = 0.0
+        for (y in y0 until y1) for (x in x0 until x1) {
+            val v = gray[y * w + x].toDouble()
+            sum += v
+            sumOfSquares += v * v
+        }
+        val n = (x1 - x0) * (y1 - y0)
+        val brightnessVariance = sumOfSquares / n - (sum / n) * (sum / n)
+        val edges = BlurMeter.laplacianVariance(gray, w, h, x0 = x0, y0 = y0, x1 = x1, y1 = y1)
+        return FaceRules.relativeSharpness(edges, brightnessVariance).also { Log.v(TAG, "Face sharpness $it") }
     }
 
     /** A software ARGB copy at most [MAX_SIDE] pixels on its longest side, with EXIF rotation applied. */
