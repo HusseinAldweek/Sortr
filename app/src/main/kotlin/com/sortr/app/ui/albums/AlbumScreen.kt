@@ -108,6 +108,7 @@ class AlbumViewModel @Inject constructor(
 fun AlbumScreen(
     onBack: () -> Unit,
     onStartSession: (filterKey: String) -> Unit,
+    onOpenFilter: (filterKey: String) -> Unit,
     viewModel: AlbumViewModel = hiltViewModel(),
 ) {
     val relativePath by viewModel.relativePath.collectAsStateWithLifecycle()
@@ -131,6 +132,7 @@ fun AlbumScreen(
         emptyBody = stringResource(R.string.album_empty_body),
         sortLabel = stringResource(R.string.album_sort_this),
         currentAlbum = relativePath,
+        onMoreLikeThis = { photo -> onOpenFilter(SessionFilter.MoreLikeThis(photo.id).key) },
         menu = {
             Box {
                 IconButton(onClick = { menu = true }) {

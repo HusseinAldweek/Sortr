@@ -113,6 +113,14 @@ You don't have to do it all at once. Each section stands on its own.
 - [ ] **E5b** **Plain** → photos with almost nothing in them (sky, wall, dark night, pocket shots).
 - [ ] **E6** **Videos**, **Large files** → open quickly, largest first for Large files.
 - [ ] **E7** **Categories** → Documents, Receipts, Memes, Food, Pets look mostly right.
+- [ ] **E7b** Open a category with a wrong photo in it → **Select** it → **Remove from
+  <category>** → it leaves the page. If you have a near copy of it in the same category, that
+  leaves too, and a note says so. Come back the next day: it hasn't returned.
+- [ ] **E7c** Open a receipt (or any photo) → tap **More like this** at the top → a page with that
+  photo first, then the photos most like it. For a receipt, most of them should be receipts or
+  other papers. Try 3 different photos and tell me if the results make sense.
+- [ ] **E7d** On the More like this page → **Sort these photos** → the session shows the same
+  photos, in the same order.
 - [ ] **E8** **Search** → type a word you know is written in a photo (a shop name, a sign) →
   that photo is found.
 - [ ] **E9** **On this day** (on Home, when there are any) → photos from today's date in other

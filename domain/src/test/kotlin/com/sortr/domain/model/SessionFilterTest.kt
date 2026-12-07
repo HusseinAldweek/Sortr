@@ -19,6 +19,8 @@ class SessionFilterTest {
             SessionFilter.QuickClean,
             SessionFilter.Category(SmartCategory.RECEIPTS),
             SessionFilter.TextSearch("wifi password: 1234 & more"),
+            SessionFilter.MoreLikeThis(7),
+            SessionFilter.MoreLikeThis(7, listOf(7, 31, 12)),
             SessionFilter.Year(2019),
             SessionFilter.Month(2023, 11),
             SessionFilter.Album("Android/media/com.whatsapp/WhatsApp/Media/WhatsApp Images/"),
@@ -43,7 +45,7 @@ class SessionFilterTest {
 
     @Test
     fun `unknown or broken keys fall back to all photos`() {
-        listOf("nonsense", "person:abc", "month:2023-13", "source:NOPE", "year:").forEach {
+        listOf("nonsense", "person:abc", "month:2023-13", "source:NOPE", "year:", "like:", "like:abc").forEach {
             assertEquals(SessionFilter.AllPhotos, SessionFilter.fromKey(it), it)
         }
     }

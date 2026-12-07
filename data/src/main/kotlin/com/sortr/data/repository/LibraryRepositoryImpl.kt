@@ -219,6 +219,10 @@ class LibraryRepositoryImpl @Inject constructor(
         const val SEARCH_LIMIT = 1_000
         const val BROWSE_THROTTLE_MS = 500L
         const val MORE_LIKE_THIS_LIMIT = 120
-        const val MORE_LIKE_THIS_MIN = 0.75
+        /**
+         * Photos of the same kind (two different receipts) score about 0.3 to 0.9, unrelated ones
+         * mostly under 0.3. At 0.5, More like this on a test receipt gave 93% receipts.
+         */
+        const val MORE_LIKE_THIS_MIN = 0.50
     }
 }

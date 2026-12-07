@@ -7,7 +7,11 @@ package com.sortr.domain.analysis
  */
 object CategoryCorrections {
 
-    /** How alike a photo must be to a corrected one to follow it out of the category. */
+    /**
+     * How alike a photo must be to a corrected one to follow it out of the category. High on
+     * purpose: it catches most copies and bursts of the corrected photo (78% in tests) but only
+     * the very closest photos of the same kind, so correct members aren't taken out.
+     */
     const val MATCH_SIMILARITY = 0.90
 
     /** True when [vector] is close enough to one of [corrected] (photos taken out of the category). */

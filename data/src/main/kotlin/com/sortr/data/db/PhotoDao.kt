@@ -192,6 +192,7 @@ data class PhotoSyncKey(
  * Partial update for an edited or moved photo: keeps its review status but marks it to be
  * scanned and analysed again.
  */
+@Suppress("ArrayInDataClass")
 data class PhotoMetadataUpdate(
     val mediaStoreId: Long,
     val uri: String,
@@ -223,6 +224,8 @@ data class PhotoMetadataUpdate(
     val exposureScore: Double? = null,
     val faceScore: Double? = null,
     val smallFacesChecked: Boolean = false,
+    /** Read by the image model again: an edited photo may show something else now. */
+    val contentVector: ByteArray? = null,
 )
 
 data class SummaryRow(

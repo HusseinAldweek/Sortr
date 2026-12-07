@@ -248,6 +248,7 @@ fun SortrNavHost(
             AlbumScreen(
                 onBack = dropUnlessResumed { navController.popBackStack() },
                 onStartSession = { filterKey -> entry.go(SwipeRoute(filterKey)) },
+                onOpenFilter = { filterKey -> entry.go(FilterRoute(filterKey)) },
             )
         }
         composable<DuplicatesRoute> { entry ->

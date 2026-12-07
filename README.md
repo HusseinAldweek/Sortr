@@ -39,7 +39,7 @@ work the same, and the next five photos are loaded ahead so nothing waits.
 | Plan 8 | Quick clean (the photos most worth deleting, from everywhere, best first), your own swipe setups | Done |
 | Plan 9 | Better video player, shrink big videos to smaller copies, similar videos, faces in videos | Done |
 | Plan 10 | Where photos were taken, offline place names, Places page and search by place, share without location | Done |
-| Plan 11 | Better blur check, best-shot picking (open eyes, smiles), better face grouping, smaller faces in group photos | Done |
+| Plan 11 | Better blur check, similar photos by what's in them, best-shot picking (open eyes, smiles), better face grouping, smaller faces in group photos, More like this and category corrections | Done |
 | Plan 12 | Database upgrade tests, automated screen tests, smaller app, battery check, code clean-up | Done |
 | Plan 13 | Build tools and libraries up to date, speed profile for start-up and scrolling | Done |
 
@@ -348,6 +348,18 @@ labelling and text recognition (newest first, on a copy at most 1600 px wide):
 - The text is kept in a full-text index, so **Search** finds photos by any word in them, as you
   type ("addr" finds "address"). Search results can be sorted as a session.
 - Text read from a photo is deleted when the photo goes into the vault, and with the photo.
+- **Correcting a category.** On a category page, select the photos that don't belong and tap
+  **Remove from <category>**. They leave it, and Sortr remembers the correction. Other photos in
+  that category that look very much like a corrected one (content 0.90 or more, so mostly copies
+  and bursts of it) leave with them, and a note says how many. New photos that look like a
+  corrected one are kept out of the category when they're read. Nothing is trained: it's a
+  check against the corrected photos, stored in the `category_corrections` table.
+- **More like this.** Open a photo from Home's pages, a category or an album and tap the
+  **More like this** button (a picture with a magnifier) at the top. A page opens with that
+  photo first and up to 120 others whose content is closest to it, most alike first, so a
+  receipt brings up your other receipts and a cat photo your other cat photos. Photos scoring
+  under 0.5 are left out. **Sort these photos** starts a session with exactly that list. A photo
+  that hasn't been read by the image model yet shows an empty page with a note.
 
 ### Recently sorted
 
@@ -837,7 +849,10 @@ tests.
 - ML Kit's native code makes the app large: about 50 MB for the arm64 release APK, about 110 MB
   for the universal one, and debug builds bigger still. See **App size**.
 - Categories are best guesses from a general image model and the text in a photo. Memes in
-  particular are guessed from short text in pictures from chat apps.
+  particular are guessed from short text in pictures from chat apps. Taking a wrong photo out
+  of a category also takes out its close look-alikes, but not every photo of the same kind.
+- More like this finds photos that look alike, not ones that mean the same: a receipt photo can
+  bring up other paper documents, and a drawing other drawings.
 - Text search finds text in Latin letters (English, French, Spanish…); ML Kit's bundled reader
   doesn't read Arabic script.
 - Text read from photos is stored unencrypted in the app's private database, like the rest of

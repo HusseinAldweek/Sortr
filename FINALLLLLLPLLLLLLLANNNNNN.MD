@@ -592,7 +592,7 @@ certificate as the build on your phone). Builds still sign with the original on 
 - **Done when:** a test group photo finds back-row faces with the setting on.
 - **Test on your phone:** turn it on, wait for the scan, and open a big group photo's people.
 
-### 11.6 "More like this" and better categories: M
+### 11.6 "More like this" and better categories: M · ✅ done (More like this in the viewer on Home's pages, categories and albums: up to 120 photos scoring 0.5 or more, which gave 93% receipts for a test receipt; "Remove from <category>" on category pages takes out look-alikes scoring 0.90 or more and keeps new ones out)
 
 - **What:** In the photo viewer, **More like this** shows photos with similar content (all your
   receipts, all your cat photos). Correcting a category ("not a meme") teaches Sortr, so
@@ -849,7 +849,7 @@ Tick these off as we go.
 - [x] 11.3 Best-shot picking
 - [x] 11.4 Better face grouping
 - [x] 11.5 Smaller faces
-- [ ] 11.6 More like this and better categories
+- [x] 11.6 More like this and better categories
 
 **Phase 12: Quality**
 - [x] 12.1 Database upgrade tests
