@@ -1087,4 +1087,7 @@
     <!-- Plain photos (little detail: sky, walls, dark shots) -->
     <string name="tile_plain">Plain</string>
     <string name="session_plain">Plain photos</string>
+
+    <!-- Best-shot star in similar groups -->
+    <string name="dup_photo_best_shot_description">Best shot, picked by Sortr. Photo from %1$s, %2$s</string>
 </resources>

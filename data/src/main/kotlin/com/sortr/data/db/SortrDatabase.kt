@@ -17,7 +17,7 @@ import androidx.sqlite.db.SupportSQLiteDatabase
         PhotoTextEntity::class,
         RememberedDecisionEntity::class,
     ],
-    version = 13,
+    version = 14,
     exportSchema = true,
     autoMigrations = [
         // v2: vault content hash and dimensions.
@@ -44,6 +44,8 @@ import androidx.sqlite.db.SupportSQLiteDatabase
         AutoMigration(from = 11, to = 12),
         // v13: how much detail a photo has; photos are checked for blur again with the new check.
         AutoMigration(from = 12, to = 13, spec = SortrDatabase.RecheckBlur::class),
+        // v14: exposure and faces for picking the best shot; photos are checked again for exposure.
+        AutoMigration(from = 13, to = 14, spec = SortrDatabase.RecheckBlur::class),
     ],
 )
 @TypeConverters(Converters::class)
@@ -54,7 +56,7 @@ abstract class SortrDatabase : RoomDatabase() {
     abstract fun faceDao(): FaceDao
     abstract fun libraryDao(): LibraryDao
 
-    /** The blur check changed: photos are looked at again in the background. Their hashes stay. */
+    /** The photo check changed: photos are looked at again in the background. Their hashes stay. */
     class RecheckBlur : AutoMigrationSpec {
         override fun onPostMigrate(db: SupportSQLiteDatabase) {
             db.execSQL("UPDATE photos SET blurScore = NULL WHERE mediaType = 'IMAGE' AND blurScore >= 0")

@@ -7,6 +7,7 @@ import android.media.ExifInterface
 import android.net.Uri
 import android.util.Log
 import com.sortr.domain.analysis.BlurMeter
+import com.sortr.domain.analysis.Exposure
 import com.sortr.domain.analysis.PerceptualHash
 import com.sortr.domain.analysis.Sharpness
 import dagger.hilt.android.qualifiers.ApplicationContext
@@ -22,6 +23,8 @@ import kotlin.math.roundToInt
 class PhotoFingerprint(
     val hash: Long,
     val sharpness: Sharpness,
+    /** 0–1, see [Exposure]. */
+    val exposure: Double,
     /** When the photo says it was taken (EXIF), in epoch millis; null if it doesn't say. */
     val exifDateTaken: Long?,
     /** Full size of the photo, before it was shrunk for analysis. */
@@ -29,7 +32,7 @@ class PhotoFingerprint(
     val height: Int,
 )
 
-/** Photo → perceptual hash, sharpness and detail, from a small greyscale copy. Fully on-device. */
+/** Photo → perceptual hash, sharpness, detail and exposure, from a small greyscale copy. Fully on-device. */
 @Singleton
 class PhotoAnalyzer @Inject constructor(
     @ApplicationContext private val context: Context,
@@ -49,6 +52,7 @@ class PhotoAnalyzer @Inject constructor(
             PhotoFingerprint(
                 hash = PerceptualHash.dHash(gray, width, height),
                 sharpness = BlurMeter.measure(gray, width, height),
+                exposure = Exposure.score(gray, width, height),
                 exifDateTaken = exifDateTaken(uri),
                 width = fullWidth,
                 height = fullHeight,

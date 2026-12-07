@@ -557,7 +557,7 @@ certificate as the build on your phone). Builds still sign with the original on 
   don't.
 - **Test on your phone:** open Similar after the scan and check 10 groups make sense.
 
-### 11.3 Best-shot picking: M
+### 11.3 Best-shot picking: M · ✅ done (faces are read only for photos in similar groups, so it stays quick; tested with a burst made from a test portrait: open eyes beat a sharper blinking copy, a soft one and a dark one)
 
 - **What:** In each similar group, Sortr pre-selects the **best shot** (sharpest, eyes open,
   smiling, well exposed) with a star, so "keep the best, trash the rest" is one tap.
@@ -929,7 +929,7 @@ Tick these off as we go.
 **Phase 11: Smarter detection**
 - [x] 11.1 Better blur check
 - [ ] 11.2 Similar by content
-- [ ] 11.3 Best-shot picking
+- [x] 11.3 Best-shot picking
 - [ ] 11.4 Better face grouping
 - [ ] 11.5 Smaller faces
 - [ ] 11.6 More like this and better categories

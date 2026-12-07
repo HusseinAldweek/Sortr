@@ -90,6 +90,15 @@ data class PhotoEntity(
     /** The location has been looked for (found or not). */
     @ColumnInfo(defaultValue = "0")
     val locationRead: Boolean = false,
+    /** How well exposed the photo is, 0–1 (see Exposure); null until analysed, −1 if unreadable. */
+    @ColumnInfo(defaultValue = "NULL")
+    val exposureScore: Double? = null,
+    /**
+     * How good the faces look (eyes open, smiling; see BestShot.photoScore), only worked out for
+     * photos in a group of similar photos. −1 for no faces; null until checked.
+     */
+    @ColumnInfo(defaultValue = "NULL")
+    val faceScore: Double? = null,
 )
 
 /**

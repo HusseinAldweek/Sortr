@@ -55,6 +55,7 @@ class PhotoAnalysisIndexer @Inject constructor(
                 libraryDao.setAnalysis(
                     photo.mediaStoreId, result?.hash,
                     result?.sharpness?.score ?: UNREADABLE, result?.sharpness?.detail ?: UNREADABLE,
+                    result?.exposure ?: UNREADABLE,
                 )
                 // Without a MediaStore capture date the photo was filed under the day it was
                 // added to the phone. Its own date wins when it's clearly different; a real

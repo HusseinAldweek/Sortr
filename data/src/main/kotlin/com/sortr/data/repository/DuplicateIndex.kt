@@ -50,15 +50,18 @@ class DuplicateIndex @Inject constructor(db: SortrDatabase) {
                 .map { ids -> ids.filter(byId::containsKey) }
                 .filter { it.size >= 2 }
                 .map { ids ->
-                    val members = ids.map { byId.getValue(it).toDomain() }
+                    val rows = ids.map { byId.getValue(it) }
+                    val members = rows.map { it.toDomain() }
                     val bestId = DuplicateFinder.pickBest(
-                        members.map {
+                        rows.map {
                             DuplicateCandidate(
-                                id = it.id,
+                                id = it.mediaStoreId,
                                 pixels = it.width.toLong() * it.height,
                                 sharpness = it.blurScore,
-                                sizeBytes = it.sizeBytes,
+                                sizeBytes = it.size,
                                 dateTaken = it.dateTaken,
+                                faces = it.faceScore,
+                                exposure = it.exposureScore,
                             )
                         },
                     )

@@ -25,6 +25,7 @@ import androidx.compose.material.icons.rounded.Check
 import androidx.compose.material.icons.rounded.ContentCopy
 import androidx.compose.material.icons.rounded.FilterNone
 import androidx.compose.material.icons.rounded.PlayCircle
+import androidx.compose.material.icons.rounded.Star
 import androidx.compose.material.icons.rounded.Style
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.CircularProgressIndicator
@@ -401,6 +402,7 @@ private fun GroupCard(
                 CopyTile(
                     photo = photo,
                     isKeeper = photo.id == group.keeperId,
+                    isBestShot = !exact && photo.id == group.group.bestId,
                     exact = exact,
                     onOpen = { onOpen(photo) },
                     onChoose = { onChoose(photo) },
@@ -423,16 +425,23 @@ private fun GroupCard(
     }
 }
 
-/** Tapping the photo opens it; the circle in its corner makes it the copy to keep. */
+/**
+ * Tapping the photo opens it; the circle in its corner makes it the copy to keep. In similar
+ * groups, a star marks Sortr's pick of the best shot, and stays there if you keep another one.
+ */
 @Composable
-private fun CopyTile(photo: Photo, isKeeper: Boolean, exact: Boolean, onOpen: () -> Unit, onChoose: () -> Unit) {
+private fun CopyTile(photo: Photo, isKeeper: Boolean, isBestShot: Boolean, exact: Boolean, onOpen: () -> Unit, onChoose: () -> Unit) {
     val context = LocalContext.current
     val shape = RoundedCornerShape(12.dp)
     val size = formatBytes(context, photo.sizeBytes)
     // Exact copies all have the same size; where they are is what tells them apart.
     val caption = if (exact) photo.relativePath?.let(AlbumPaths::displayName).orEmpty() else size
     val description = stringResource(
-        if (isKeeper) R.string.dup_photo_best_description else R.string.dup_photo_description,
+        when {
+            isBestShot -> R.string.dup_photo_best_shot_description
+            isKeeper -> R.string.dup_photo_best_description
+            else -> R.string.dup_photo_description
+        },
         formatDate(photo.dateTaken),
         size,
     )
@@ -462,7 +471,7 @@ private fun CopyTile(photo: Photo, isKeeper: Boolean, exact: Boolean, onOpen: ()
                         .size(22.dp),
                 )
             }
-            if (isKeeper) {
+            if (if (exact) isKeeper else isBestShot) {
                 Row(
                     verticalAlignment = Alignment.CenterVertically,
                     modifier = Modifier
@@ -472,7 +481,7 @@ private fun CopyTile(photo: Photo, isKeeper: Boolean, exact: Boolean, onOpen: ()
                         .background(MaterialTheme.colorScheme.primary)
                         .padding(horizontal = 8.dp, vertical = 3.dp),
                 ) {
-                    Icon(Icons.Rounded.Check, contentDescription = null, tint = Color.White, modifier = Modifier.size(14.dp))
+                    Icon(if (exact) Icons.Rounded.Check else Icons.Rounded.Star, contentDescription = null, tint = Color.White, modifier = Modifier.size(14.dp))
                     Spacer(Modifier.width(3.dp))
                     Text(
                         stringResource(if (exact) R.string.exact_keep_badge else R.string.dup_best),

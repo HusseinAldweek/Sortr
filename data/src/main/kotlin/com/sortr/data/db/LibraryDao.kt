@@ -80,8 +80,18 @@ interface LibraryDao {
     @Query("SELECT * FROM photos WHERE blurScore IS NULL AND mediaType = 'IMAGE' AND $IN_LIBRARY ORDER BY dateTaken DESC LIMIT :limit")
     suspend fun unanalysed(limit: Int): List<PhotoEntity>
 
-    @Query("UPDATE photos SET dHash = :hash, blurScore = :blurScore, detailScore = :detailScore WHERE mediaStoreId = :id")
-    suspend fun setAnalysis(id: Long, hash: Long?, blurScore: Double, detailScore: Double)
+    @Query(
+        "UPDATE photos SET dHash = :hash, blurScore = :blurScore, detailScore = :detailScore, exposureScore = :exposureScore " +
+            "WHERE mediaStoreId = :id",
+    )
+    suspend fun setAnalysis(id: Long, hash: Long?, blurScore: Double, detailScore: Double, exposureScore: Double)
+
+    /** Of [ids], the photos whose faces haven't been checked for the best-shot pick yet. */
+    @Query("SELECT mediaStoreId, uri FROM photos WHERE mediaStoreId IN (:ids) AND faceScore IS NULL AND mediaType = 'IMAGE'")
+    suspend fun withoutFaceScore(ids: List<Long>): List<PhotoUriRow>
+
+    @Query("UPDATE photos SET faceScore = :score WHERE mediaStoreId = :id")
+    suspend fun setFaceScore(id: Long, score: Double)
 
     @Query("UPDATE photos SET width = :width, height = :height WHERE mediaStoreId = :id")
     suspend fun setDimensions(id: Long, width: Int, height: Int)

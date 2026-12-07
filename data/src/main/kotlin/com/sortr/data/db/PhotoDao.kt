@@ -209,6 +209,8 @@ data class PhotoMetadataUpdate(
     val placeId: Int? = null,
     val placeText: String? = null,
     val locationRead: Boolean = false,
+    val exposureScore: Double? = null,
+    val faceScore: Double? = null,
 )
 
 data class SummaryRow(

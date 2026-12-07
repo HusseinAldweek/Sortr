@@ -9,6 +9,10 @@ data class DuplicateCandidate(
     val sharpness: Double?,
     val sizeBytes: Long,
     val dateTaken: Long,
+    /** How good the faces look (see [BestShot.faceScore]); −1 for no faces, null if not checked. */
+    val faces: Double? = null,
+    /** 0–1 (see [Exposure]); null or −1 if not known. */
+    val exposure: Double? = null,
 )
 
 /**
@@ -66,14 +70,20 @@ object DuplicateFinder {
     }
 
     /**
-     * The copy to keep: most pixels, then sharpest, then largest file, then the oldest
-     * (usually the original rather than a re-saved copy).
+     * The copy to keep. A smaller copy (more than 10% fewer pixels) never wins over a full-size
+     * one. Among the full-size ones, the best shot ([BestShot.quality]: sharp, eyes open,
+     * smiling, well exposed), then the most pixels, the largest file, and the oldest (usually
+     * the original rather than a re-saved copy).
      */
     fun pickBest(candidates: List<DuplicateCandidate>): Long {
         require(candidates.isNotEmpty()) { "No candidates" }
-        return candidates.maxWith(
-            compareBy<DuplicateCandidate> { it.pixels }
-                .thenBy { it.sharpness ?: 0.0 }
+        val most = candidates.maxOf { it.pixels }
+        val fullSize = candidates.filter { it.pixels * 10 >= most * 9 }
+        val sharpest = fullSize.maxOf { (it.sharpness ?: 0.0).coerceAtLeast(0.0) }
+        val withFaces = fullSize.any { (it.faces ?: -1.0) >= 0 }
+        return fullSize.maxWith(
+            compareBy<DuplicateCandidate> { BestShot.quality(it, sharpest, withFaces) }
+                .thenBy { it.pixels }
                 .thenBy { it.sizeBytes }
                 .thenByDescending { it.dateTaken },
         ).id

@@ -25,6 +25,7 @@ import com.sortr.app.R
 import com.sortr.app.diagnostics.ProblemLog
 import com.sortr.app.ui.common.formatCount
 import com.sortr.data.analysis.ExactDuplicateIndexer
+import com.sortr.data.analysis.ExpressionIndexer
 import com.sortr.data.analysis.PhotoAnalysisIndexer
 import com.sortr.data.analysis.SmartIndexer
 import com.sortr.data.faces.FaceIndexer
@@ -94,8 +95,8 @@ class FaceScanScheduler @Inject constructor(
 }
 
 /**
- * Checks photos for similar copies and blur, then files for exact copies, then scans photos for
- * faces, until nothing is left.
+ * Checks photos for similar copies and blur, then files for exact copies, places, and eyes and
+ * smiles in similar photos for the best shot, then scans photos for faces, until nothing is left.
  * Runs in the foreground with a progress notification so Android doesn't pause it; if that
  * isn't allowed (e.g. started while the app is in the background) it carries on as a normal
  * job. Progress is saved after every batch.
@@ -107,6 +108,7 @@ class FaceScanWorker @AssistedInject constructor(
     private val analysis: PhotoAnalysisIndexer,
     private val exactDuplicates: ExactDuplicateIndexer,
     private val locations: LocationIndexer,
+    private val expressions: ExpressionIndexer,
     private val smart: SmartIndexer,
     private val indexer: FaceIndexer,
     private val people: PeopleRepository,
@@ -124,7 +126,11 @@ class FaceScanWorker @AssistedInject constructor(
         val exactPending = exactDuplicates.pending()
         val locationsPending = locations.pending()
         val smartDone = smart.progress().isComplete
-        if (analysed.isComplete && exactPending == 0 && locationsPending == 0 && smartDone && (faces == null || faces.isComplete)) {
+        // Only worth working out once every photo has a hash: it needs the similar groups.
+        val expressionsPending = if (analysed.isComplete) expressions.pending() else 1
+        if (analysed.isComplete && exactPending == 0 && locationsPending == 0 && expressionsPending == 0 && smartDone &&
+            (faces == null || faces.isComplete)
+        ) {
             if (faces != null) {
                 restorePeople(final = true)
                 prepareFacePictures()
@@ -149,6 +155,9 @@ class FaceScanWorker @AssistedInject constructor(
         // Locations are quick to read: only the start of each file.
         val locationResult = runBatches(ScanStage.Kind.ANALYSIS) { locations.readNextBatch() }
         if (locationResult != null) return locationResult
+        // Eyes and smiles in similar photos, for the best-shot star.
+        val expressionResult = runBatches(ScanStage.Kind.ANALYSIS) { expressions.readNextBatch() }
+        if (expressionResult != null) return expressionResult
         if (facesEnabled) {
             val faceResult = runBatches(ScanStage.Kind.FACES) { indexer.indexNextBatch() }
             if (faceResult != null) {

@@ -387,8 +387,16 @@ notification and the charging setting with the face scan, and runs even without 
   hashes differ in 6 bits or fewer are grouped. Splitting each hash into 7 parts finds the
   matches without comparing every pair (see [Performance](#performance)). Resized, recompressed, lightly edited and blurred copies all land in the same
   group.
-- In each group the **best copy** is the one with the most pixels, then the sharpest, then the
-  largest file, then the oldest. Tap another photo to keep that one instead. **Keep best, trash
+- In each group Sortr stars the **best shot**. A smaller copy (more than 10% fewer pixels)
+  never wins. Among the full-size ones, each gets a score: sharpness (45%, on a log scale
+  against the sharpest in the group), faces (35%: eyes open counts more than a smile, and one
+  person blinking pulls a group photo down) and exposure (20%: not too dark, not blown out).
+  Without faces in the group it's 75% sharpness and 25% exposure. Ties go to the most pixels,
+  the largest file, then the oldest. Tap the circle on another photo to keep that one instead;
+  the star stays on Sortr's pick.
+- Faces are read with ML Kit's bundled face detector (eyes-open and smiling chances), only for
+  photos that are in a group of similar photos, after the similar check. It works without the
+  face-grouping model. **Keep best, trash
   N** sends the others to the Trash, with Undo. **Keep all** marks the group as not duplicates.
   **Clean up all groups** does every group at once, after a confirmation.
 - **Blurry** works on a greyscale copy at most 512 px wide, cut into a 4×4 grid. Each tile gets
@@ -628,7 +636,8 @@ losing data.
 - **Undo.** The last 50 decisions of the current session can be undone, one at a time, and
   any decision from the last 30 days from **Recent**.
 - **Background checks.** One job, in this order: similar/blurry/plain check, exact-copy fingerprints,
-  photo locations, faces, then categories and text. It saves after every batch and carries on where it stopped.
+  photo locations, eyes and smiles in similar photos (for the best shot), faces, then categories
+  and text. It saves after every batch and carries on where it stopped.
 - **Deleting.** Empty Trash asks Android for one confirmation covering every photo, then moves
   them into the **phone's own Trash**, where Android keeps them for 30 days before removing them
   for good. **Delete permanently instead** (or **Delete permanently** on selected photos) skips

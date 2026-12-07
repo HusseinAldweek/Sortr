@@ -1426,4 +1426,7 @@
     <!-- Plain photos (little detail: sky, walls, dark shots) -->
     <string name="tile_plain">بلا تفاصيل</string>
     <string name="session_plain">صور بلا تفاصيل</string>
+
+    <!-- Best-shot star in similar groups -->
+    <string name="dup_photo_best_shot_description">أفضل لقطة، اختارها Sortr. صورة من %1$s، %2$s</string>
 </resources>
