@@ -18,7 +18,7 @@ import androidx.sqlite.db.SupportSQLiteDatabase
         RememberedDecisionEntity::class,
         PeopleApartEntity::class,
     ],
-    version = 16,
+    version = SortrDatabase.VERSION,
     exportSchema = true,
     autoMigrations = [
         // v2: vault content hash and dimensions.
@@ -60,6 +60,11 @@ abstract class SortrDatabase : RoomDatabase() {
     abstract fun vaultDao(): VaultDao
     abstract fun faceDao(): FaceDao
     abstract fun libraryDao(): LibraryDao
+
+    companion object {
+        /** Raise by one with every schema change, and add an AutoMigration above. */
+        const val VERSION = 16
+    }
 
     /** The photo check changed: photos are looked at again in the background. Their hashes stay. */
     class RecheckBlur : AutoMigrationSpec {

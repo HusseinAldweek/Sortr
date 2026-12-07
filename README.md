@@ -52,6 +52,7 @@ In PowerShell, from the project folder:
 . .\scripts\env.ps1                     # sets JAVA_HOME, ANDROID_HOME, GRADLE_USER_HOME, PATH
 gradle :app:assembleRelease             # builds app\build\outputs\apk\release\app-*-release.apk
 gradle :domain:test :app:testDebugUnitTest   # unit tests
+gradle :data:connectedDebugAndroidTest  # database upgrade tests (emulator or phone connected)
 ```
 
 `local.properties` (not committed) points at the SDK: `sdk.dir=E\:\\android-toolchain\\sdk`.
@@ -657,6 +658,10 @@ losing data.
   saved immediately, so leaving halfway loses nothing.
 - **Undo.** The last 50 decisions of the current session can be undone, one at a time, and
   any decision from the last 30 days from **Recent**.
+- **Database upgrades.** Every new version of the database is reached by an automatic upgrade
+  from the one before, so updating Sortr keeps your progress, people, vault and history. Tests
+  upgrade each version to the next, and a database from the very first version, full of sample
+  data, to the latest, and check nothing is lost.
 - **Background checks.** One job, in this order: similar/blurry/plain check, exact-copy fingerprints,
   photo locations, eyes and smiles in similar photos (for the best shot), faces, then categories
   and text. It saves after every batch and carries on where it stopped.

@@ -621,7 +621,7 @@ certificate as the build on your phone). Builds still sign with the original on 
 
 ## Phase 12: Quality
 
-### 12.1 Database upgrade tests: M
+### 12.1 Database upgrade tests: M · ✅ done (each step 1 → 16, plus sample data from versions 1 and 12 upgraded to the latest; `gradle :data:connectedDebugAndroidTest`)
 
 - **What:** Automatic tests prove that every database upgrade (version 1 → 2 → … → latest) keeps
   your data.
@@ -936,7 +936,7 @@ Tick these off as we go.
 - [ ] 11.7 (Optional) Arabic text search
 
 **Phase 12: Quality**
-- [ ] 12.1 Database upgrade tests
+- [x] 12.1 Database upgrade tests
 - [ ] 12.2 Screen tests
 - [ ] 12.3 Accessibility
 - [ ] 12.4 Arabic review
