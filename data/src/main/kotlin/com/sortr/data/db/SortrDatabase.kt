@@ -17,6 +17,7 @@ import androidx.sqlite.db.SupportSQLiteDatabase
         PhotoTextEntity::class,
         RememberedDecisionEntity::class,
         PeopleApartEntity::class,
+        CategoryCorrectionEntity::class,
     ],
     version = SortrDatabase.VERSION,
     exportSchema = true,
@@ -51,6 +52,9 @@ import androidx.sqlite.db.SupportSQLiteDatabase
         AutoMigration(from = 14, to = 15),
         // v16: group photos looked at again for small faces.
         AutoMigration(from = 15, to = 16),
+        // v17: what's in each photo (image model), for similar photos and "More like this", and
+        // photos taken out of a category.
+        AutoMigration(from = 16, to = 17),
     ],
 )
 @TypeConverters(Converters::class)
@@ -63,7 +67,7 @@ abstract class SortrDatabase : RoomDatabase() {
 
     companion object {
         /** Raise by one with every schema change, and add an AutoMigration above. */
-        const val VERSION = 16
+        const val VERSION = 17
     }
 
     /** The photo check changed: photos are looked at again in the background. Their hashes stay. */

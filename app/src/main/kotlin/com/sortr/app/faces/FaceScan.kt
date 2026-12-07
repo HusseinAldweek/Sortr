@@ -24,6 +24,7 @@ import com.sortr.app.MainActivity
 import com.sortr.app.R
 import com.sortr.app.diagnostics.ProblemLog
 import com.sortr.app.ui.common.formatCount
+import com.sortr.data.analysis.ContentIndexer
 import com.sortr.data.analysis.ExactDuplicateIndexer
 import com.sortr.data.analysis.ExpressionIndexer
 import com.sortr.data.analysis.PhotoAnalysisIndexer
@@ -120,8 +121,9 @@ class ScanResumeWorker @AssistedInject constructor(
 }
 
 /**
- * Checks photos for similar copies and blur, then files for exact copies, places, and eyes and
- * smiles in similar photos for the best shot, then scans photos for faces, until nothing is left.
+ * Checks photos for similar copies and blur, then files for exact copies, places, what's in each
+ * photo (image model), and eyes and smiles in similar photos for the best shot, then scans photos
+ * for faces, until nothing is left.
  * Runs in the foreground with a progress notification so Android doesn't pause it; if that
  * isn't allowed (e.g. started while the app is in the background) it carries on as a normal
  * job. Progress is saved after every batch.
@@ -133,6 +135,7 @@ class FaceScanWorker @AssistedInject constructor(
     private val analysis: PhotoAnalysisIndexer,
     private val exactDuplicates: ExactDuplicateIndexer,
     private val locations: LocationIndexer,
+    private val content: ContentIndexer,
     private val expressions: ExpressionIndexer,
     private val smart: SmartIndexer,
     private val indexer: FaceIndexer,
@@ -154,10 +157,11 @@ class FaceScanWorker @AssistedInject constructor(
         val exactPending = exactDuplicates.pending()
         val locationsPending = locations.pending()
         val smartDone = smart.progress().isComplete
-        // Only worth working out once every photo has a hash: it needs the similar groups.
-        val expressionsPending = if (analysed.isComplete) expressions.pending() else 1
+        val contentDone = content.progress().isComplete
+        // Only worth working out once every photo has a hash and a content vector: it needs the similar groups.
+        val expressionsPending = if (analysed.isComplete && contentDone) expressions.pending() else 1
         val smallFacesPending = facesEnabled && indexer.smallFacesPending()
-        if (analysed.isComplete && exactPending == 0 && locationsPending == 0 && expressionsPending == 0 && smartDone &&
+        if (analysed.isComplete && exactPending == 0 && locationsPending == 0 && contentDone && expressionsPending == 0 && smartDone &&
             (faces == null || faces.isComplete) && !smallFacesPending
         ) {
             if (faces != null) {
@@ -185,6 +189,9 @@ class FaceScanWorker @AssistedInject constructor(
         // Locations are quick to read: only the start of each file.
         val locationResult = runBatches(ScanStage.Kind.ANALYSIS) { locations.readNextBatch() }
         if (locationResult != null) return locationResult
+        // What's in each photo, for bursts of the same scene and "More like this".
+        val contentResult = runBatches(ScanStage.Kind.ANALYSIS) { content.indexNextBatch() }
+        if (contentResult != null) return contentResult
         // Eyes and smiles in similar photos, for the best-shot star.
         val expressionResult = runBatches(ScanStage.Kind.ANALYSIS) { expressions.readNextBatch() }
         if (expressionResult != null) return expressionResult
@@ -286,10 +293,12 @@ class FaceScanWorker @AssistedInject constructor(
     private suspend fun currentStage(): ScanStage {
         val analysed = analysis.progress()
         if (!analysed.isComplete) return ScanStage(ScanStage.Kind.ANALYSIS, analysed.analysed, analysed.total)
+        val read = content.progress()
+        if (!read.isComplete) return ScanStage(ScanStage.Kind.ANALYSIS, read.analysed, read.total)
         val faces = if (facesEnabled) indexer.progress() else null
         if (faces != null && !faces.isComplete) return ScanStage(ScanStage.Kind.FACES, faces.indexed, faces.total)
-        val read = smart.progress()
-        return ScanStage(ScanStage.Kind.SMART, read.analysed, read.total)
+        val categories = smart.progress()
+        return ScanStage(ScanStage.Kind.SMART, categories.analysed, categories.total)
     }
 
     override suspend fun getForegroundInfo(): ForegroundInfo = foregroundInfo(currentStage())

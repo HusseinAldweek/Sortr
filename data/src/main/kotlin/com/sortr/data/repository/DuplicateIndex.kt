@@ -5,8 +5,9 @@ import com.sortr.data.db.SortrDatabase
 import com.sortr.data.db.toDomain
 import com.sortr.domain.analysis.DuplicateCandidate
 import com.sortr.domain.analysis.DuplicateFinder
-import com.sortr.domain.analysis.HashedPhoto
 import com.sortr.domain.analysis.HashedVideo
+import com.sortr.domain.analysis.SimilarCandidate
+import com.sortr.domain.analysis.SimilarPhotos
 import com.sortr.domain.analysis.VideoSimilarity
 import com.sortr.domain.model.DuplicateGroup
 import com.sortr.domain.model.Photo
@@ -16,7 +17,10 @@ import kotlinx.coroutines.withContext
 import javax.inject.Inject
 import javax.inject.Singleton
 
-/** Groups of similar photos, and of near-identical videos, worked out from the stored perceptual hashes. */
+/**
+ * Groups of similar photos (copies, and bursts of the same scene), and of near-identical videos,
+ * worked out from the stored hashes and content vectors.
+ */
 @Singleton
 class DuplicateIndex @Inject constructor(db: SortrDatabase) {
 
@@ -27,10 +31,10 @@ class DuplicateIndex @Inject constructor(db: SortrDatabase) {
      * A group where the user kept every copy is treated as "not duplicates" and left out.
      */
     suspend fun groups(): List<DuplicateGroup> {
-        val hashes = libraryDao.hashes()
+        val photos = libraryDao.similarInputs()
         val videos = libraryDao.videoHashes()
         val grouped = withContext(Dispatchers.Default) {
-            DuplicateFinder.groups(hashes.map { HashedPhoto(it.mediaStoreId, it.dHash) }) +
+            SimilarPhotos.groups(photos.map { SimilarCandidate(it.mediaStoreId, it.dHash, it.contentVector, it.dateTaken) }) +
                 VideoSimilarity.groups(
                     videos.map { HashedVideo(it.mediaStoreId, it.durationMs ?: 0, VideoSimilarity.decode(it.videoHashes)) },
                 )

@@ -15,6 +15,7 @@ import com.sortr.domain.model.PhotoStatus
     tableName = "photos",
     indices = [Index("status"), Index("dateTaken"), Index("indexed"), Index("relativePath")],
 )
+@Suppress("ArrayInDataClass")
 data class PhotoEntity(
     @PrimaryKey val mediaStoreId: Long,
     val uri: String,
@@ -102,6 +103,12 @@ data class PhotoEntity(
     /** Looked at again for small faces (the "Include small faces" setting). */
     @ColumnInfo(defaultValue = "0")
     val smallFacesChecked: Boolean = false,
+    /**
+     * What's in the photo, from the image model (see ContentVectors); null until read, empty if
+     * the photo couldn't be read.
+     */
+    @ColumnInfo(defaultValue = "NULL")
+    val contentVector: ByteArray? = null,
 )
 
 /**
@@ -120,6 +127,17 @@ data class RememberedDecisionEntity(
     val status: PhotoStatus,
     val statusChangedAt: Long,
     val rememberedAt: Long,
+)
+
+/**
+ * A photo the user took out of a category ([category] is its SmartCategory bit). Photos that look
+ * very much like it leave the category too (see CategoryCorrections).
+ */
+@Entity(tableName = "category_corrections", primaryKeys = ["photoId", "category"])
+data class CategoryCorrectionEntity(
+    val photoId: Long,
+    val category: Int,
+    val correctedAt: Long,
 )
 
 /** Text read from photos, for searching. Rows of photos that went into the vault are deleted. */

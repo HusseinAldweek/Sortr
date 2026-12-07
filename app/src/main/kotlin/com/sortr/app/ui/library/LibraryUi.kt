@@ -112,6 +112,7 @@ fun sessionTitle(filter: SessionFilter, personName: String? = null): String = wh
     SessionFilter.QuickClean -> stringResource(R.string.quick_clean_title)
     is SessionFilter.Category -> stringResource(filter.category.labelRes)
     is SessionFilter.TextSearch -> stringResource(R.string.session_search, filter.query.trim())
+    is SessionFilter.MoreLikeThis -> stringResource(R.string.more_like_this)
     is SessionFilter.Place -> {
         val name = rememberPlaceName(filter.countryCode, filter.cityId).orEmpty()
         if (filter.cityId == SessionFilter.Place.NO_CITY) stringResource(R.string.places_elsewhere, name) else name

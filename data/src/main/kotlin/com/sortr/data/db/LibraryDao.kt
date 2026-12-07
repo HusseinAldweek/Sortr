@@ -133,12 +133,54 @@ interface LibraryDao {
     )
     fun observePlaceCounts(): Flow<List<PlaceCountRow>>
 
-    /** Just ids and hashes, so grouping a big library stays light. */
-    @Query("SELECT mediaStoreId, dHash FROM photos WHERE dHash IS NOT NULL AND mediaType = 'IMAGE' AND $IN_LIBRARY")
-    suspend fun hashes(): List<HashRow>
+    /** Everything [com.sortr.domain.analysis.SimilarPhotos] needs, and nothing more, so grouping a big library stays light. */
+    @Query("SELECT mediaStoreId, dHash, contentVector, dateTaken FROM photos WHERE dHash IS NOT NULL AND mediaType = 'IMAGE' AND $IN_LIBRARY")
+    suspend fun similarInputs(): List<SimilarRow>
+
+    /** Photos the image model hasn't read yet, newest first. */
+    @Query("SELECT * FROM photos WHERE contentVector IS NULL AND mediaType = 'IMAGE' AND $IN_LIBRARY ORDER BY dateTaken DESC LIMIT :limit")
+    suspend fun unembedded(limit: Int): List<PhotoEntity>
+
+    /** [vector] is empty for a photo that couldn't be read, so it isn't retried forever. */
+    @Query("UPDATE photos SET contentVector = :vector WHERE mediaStoreId = :id")
+    suspend fun setContentVector(id: Long, vector: ByteArray)
+
+    @Query(
+        "SELECT COUNT(*) AS total, COALESCE(SUM(CASE WHEN contentVector IS NOT NULL THEN 1 ELSE 0 END), 0) AS analysed " +
+            "FROM photos WHERE mediaType = 'IMAGE' AND $IN_LIBRARY",
+    )
+    suspend fun contentProgress(): AnalysisRow
+
+    @Query("SELECT contentVector FROM photos WHERE mediaStoreId = :id")
+    suspend fun contentVector(id: Long): ByteArray?
+
+    /** Read photos in the library, for "More like this". */
+    @Query("SELECT mediaStoreId, contentVector FROM photos WHERE length(contentVector) > 0 AND mediaType = 'IMAGE' AND $IN_LIBRARY")
+    suspend fun contentVectors(): List<ContentVectorRow>
 
     @Query("SELECT * FROM photos WHERE mediaStoreId IN (:ids)")
     suspend fun byIds(ids: List<Long>): List<PhotoEntity>
+
+    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    suspend fun insertCorrections(rows: List<CategoryCorrectionEntity>)
+
+    /** Content vectors of the photos taken out of a category, by category bit. */
+    @Query(
+        "SELECT c.category AS category, p.contentVector AS contentVector FROM category_corrections c " +
+            "JOIN photos p ON p.mediaStoreId = c.photoId WHERE length(p.contentVector) > 0",
+    )
+    suspend fun correctionVectors(): List<CorrectionVectorRow>
+
+    /** Photos in the library that are in [bit]'s category, with their content vectors. */
+    @Query(
+        "SELECT mediaStoreId, contentVector FROM photos WHERE (smartCategories & :bit) != 0 " +
+            "AND length(contentVector) > 0 AND $IN_LIBRARY",
+    )
+    suspend fun inCategoryWithVectors(bit: Int): List<ContentVectorRow>
+
+    /** Takes [ids] out of [bit]'s category. */
+    @Query("UPDATE photos SET smartCategories = smartCategories & ~:bit WHERE mediaStoreId IN (:ids)")
+    suspend fun removeCategory(ids: List<Long>, bit: Int)
 
     @RawQuery
     suspend fun photos(query: SupportSQLiteQuery): List<PhotoEntity>
@@ -246,7 +288,14 @@ data class StatsRow(
 
 data class AnalysisRow(val total: Int, val analysed: Int)
 
-data class HashRow(val mediaStoreId: Long, val dHash: Long)
+@Suppress("ArrayInDataClass")
+data class SimilarRow(val mediaStoreId: Long, val dHash: Long, val contentVector: ByteArray?, val dateTaken: Long)
+
+@Suppress("ArrayInDataClass")
+data class ContentVectorRow(val mediaStoreId: Long, val contentVector: ByteArray)
+
+@Suppress("ArrayInDataClass")
+data class CorrectionVectorRow(val category: Int, val contentVector: ByteArray)
 
 data class PlaceCountRow(val countryCode: String, val cityId: Int?, val count: Int, val toReview: Int)
 

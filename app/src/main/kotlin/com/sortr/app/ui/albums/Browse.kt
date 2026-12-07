@@ -27,6 +27,7 @@ import androidx.compose.material.icons.rounded.Compress
 import androidx.compose.material.icons.rounded.Delete
 import androidx.compose.material.icons.rounded.FavoriteBorder
 import androidx.compose.material.icons.rounded.HeartBroken
+import androidx.compose.material.icons.rounded.LabelOff
 import androidx.compose.material.icons.rounded.Share
 import androidx.compose.material.icons.rounded.Style
 import androidx.compose.material3.CircularProgressIndicator
@@ -89,6 +90,7 @@ import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.emptyFlow
 import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
@@ -111,6 +113,9 @@ abstract class BrowseViewModel(
     val trashed: Flow<Int> = _trashed.receiveAsFlow()
 
     private var lastTrash: List<Decision> = emptyList()
+
+    /** After photos were taken out of a category: how many similar ones left it with them. */
+    open val categoryFollowers: Flow<Int> = emptyFlow()
 
     open fun move(photos: List<Photo>, target: String) = startMove(photos, target)
 
@@ -148,6 +153,11 @@ fun PhotoBrowser(
     sortLabel: String = stringResource(R.string.person_sort_photos),
     /** The album these photos are in, left out of the Move to… list. */
     currentAlbum: String? = null,
+    /** Adds "More like this" to the photo viewer. */
+    onMoreLikeThis: ((Photo) -> Unit)? = null,
+    /** A category page: the label of the selection action that takes photos out of it. */
+    removeLabel: String? = null,
+    onRemove: (List<Photo>) -> Unit = {},
     menu: @Composable () -> Unit = {},
 ) {
     val albums by viewModel.albums.collectAsStateWithLifecycle()
@@ -172,6 +182,11 @@ fun PhotoBrowser(
                 duration = SnackbarDuration.Long,
             )
             if (result == SnackbarResult.ActionPerformed) viewModel.undoTrash()
+        }
+    }
+    LaunchedEffect(viewModel) {
+        viewModel.categoryFollowers.collect { count ->
+            if (count > 0) snackbarHostState.showSnackbar(resources.getQuantityString(R.plurals.category_removed_similar, count, formatCount(count)))
         }
     }
 
@@ -236,6 +251,19 @@ fun PhotoBrowser(
                             { shrinking = true },
                             enabled = shrinkableVideos.isNotEmpty(),
                         ),
+                    ) + listOfNotNull(
+                        removeLabel?.let { label ->
+                            ToolbarItem(
+                                Icons.Rounded.LabelOff,
+                                label,
+                                {
+                                    onRemove(selectedPhotos)
+                                    stopSelecting()
+                                },
+                                enabled = selected.isNotEmpty(),
+                            )
+                        },
+                    ) + listOf(
                         ToolbarItem(
                             Icons.Rounded.Delete,
                             stringResource(R.string.action_delete),
@@ -303,7 +331,19 @@ fun PhotoBrowser(
         }
     }
 
-    viewerIndex?.let { index -> FullScreenViewer(items, index, onDismiss = { viewerIndex = null }) }
+    viewerIndex?.let { index ->
+        FullScreenViewer(
+            photos = items,
+            initialIndex = index,
+            onDismiss = { viewerIndex = null },
+            onMoreLikeThis = onMoreLikeThis?.let { open ->
+                { photo ->
+                    viewerIndex = null
+                    open(photo)
+                }
+            },
+        )
+    }
 
     if (picking) {
         AlbumPickerSheet(

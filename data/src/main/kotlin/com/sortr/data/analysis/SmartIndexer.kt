@@ -16,8 +16,10 @@ import com.google.mlkit.vision.text.latin.TextRecognizerOptions
 import com.sortr.data.db.PhotoEntity
 import com.sortr.data.db.PhotoTextEntity
 import com.sortr.data.db.SortrDatabase
+import com.sortr.domain.analysis.CategoryCorrections
 import com.sortr.domain.analysis.ImageSignals
 import com.sortr.domain.analysis.SmartCategories
+import com.sortr.domain.analysis.SmartCategory
 import com.sortr.domain.model.AnalysisProgress
 import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.Dispatchers
@@ -58,10 +60,15 @@ class SmartIndexer @Inject constructor(
         val results = coroutineScope {
             photos.map { photo -> async(dispatcher) { photo to read(photo) } }.awaitAll()
         }
+        // Photos the user took out of a category: ones that look like them stay out too.
+        val corrected = libraryDao.correctionVectors()
+            .mapNotNull { row -> SmartCategory.entries.firstOrNull { it.bit == row.category }?.let { it to row.contentVector } }
+            .groupBy({ it.first }, { it.second })
         db.withTransaction {
             results.forEach { (photo, result) ->
                 // Unreadable photos get 0 (no categories) so they aren't retried forever.
-                libraryDao.setSmartCategories(photo.mediaStoreId, result?.mask ?: 0)
+                val mask = CategoryCorrections.apply(result?.mask ?: 0, photo.contentVector, corrected)
+                libraryDao.setSmartCategories(photo.mediaStoreId, mask)
                 val text = result?.text.orEmpty()
                 if (text.isNotBlank()) libraryDao.insertText(PhotoTextEntity(photo.mediaStoreId, text)) else libraryDao.deleteText(photo.mediaStoreId)
             }

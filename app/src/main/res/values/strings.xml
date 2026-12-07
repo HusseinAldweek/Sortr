@@ -788,6 +788,13 @@
     <string name="category_memes">Memes</string>
     <string name="category_food">Food</string>
     <string name="category_pets">Pets</string>
+    <string name="category_remove">Remove from %1$s</string>
+    <plurals name="category_removed_similar">
+        <item quantity="one">%1$s similar photo left the category too.</item>
+        <item quantity="other">%1$s similar photos left the category too.</item>
+    </plurals>
+    <string name="more_like_this">More like this</string>
+    <string name="more_like_this_empty_body">Nothing looks like this photo yet. If it\'s new, Sortr may still be checking it in the background.</string>
     <plurals name="categories_total">
         <item quantity="one">%1$s photo in all</item>
         <item quantity="other">%1$s photos in all</item>

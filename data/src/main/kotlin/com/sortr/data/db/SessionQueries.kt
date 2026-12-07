@@ -125,6 +125,16 @@ internal object SessionQueries {
         SessionFilter.OnThisDay -> onThisDay()
         SessionFilter.Favorites -> Clause("isFavorite = 1")
         is SessionFilter.Category -> Clause("(smartCategories & ?) != 0", listOf(filter.category.bit))
+        // Most alike first. The ids are numbers worked out by Sortr, so they're written in directly.
+        is SessionFilter.MoreLikeThis ->
+            if (filter.ids.isEmpty()) {
+                Clause("0", order = "mediaStoreId")
+            } else {
+                Clause(
+                    "mediaStoreId IN (${filter.ids.joinToString(",")})",
+                    order = filter.ids.withIndex().joinToString(" ", prefix = "CASE mediaStoreId ", postfix = " END") { (i, id) -> "WHEN $id THEN $i" },
+                )
+            }
         // A query with nothing searchable matches nothing.
         is SessionFilter.TextSearch -> textSearch(filter.query)
         is SessionFilter.Place ->

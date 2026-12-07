@@ -28,6 +28,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material.icons.rounded.Favorite
 import androidx.compose.material.icons.rounded.FavoriteBorder
+import androidx.compose.material.icons.rounded.ImageSearch
 import androidx.compose.material.icons.rounded.Share
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -95,9 +96,17 @@ private const val DOUBLE_TAP_ZOOM = 2.5f
 @Composable
 fun FullScreenViewer(photo: Photo, onDismiss: () -> Unit) = FullScreenViewer(listOf(photo), 0, onDismiss)
 
-/** Several photos and videos: swipe sideways between them. Share sends the one on screen. */
+/**
+ * Several photos and videos: swipe sideways between them. Share sends the one on screen. With
+ * [onMoreLikeThis], photos also get a "More like this" button.
+ */
 @Composable
-fun FullScreenViewer(photos: List<Photo>, initialIndex: Int, onDismiss: () -> Unit) {
+fun FullScreenViewer(
+    photos: List<Photo>,
+    initialIndex: Int,
+    onDismiss: () -> Unit,
+    onMoreLikeThis: ((Photo) -> Unit)? = null,
+) {
     if (photos.isEmpty()) return
     Dialog(
         onDismissRequest = onDismiss,
@@ -199,6 +208,15 @@ fun FullScreenViewer(photos: List<Photo>, initialIndex: Int, onDismiss: () -> Un
                             contentDescription = stringResource(if (isFavorite) R.string.favorite_remove else R.string.favorite_add),
                             tint = if (isFavorite) MaterialTheme.palette.pink else Color.White,
                         )
+                    }
+                    Spacer(Modifier.width(8.dp))
+                }
+                if (onMoreLikeThis != null && !current.isVideo) {
+                    IconButton(
+                        onClick = { onMoreLikeThis(current) },
+                        modifier = Modifier.background(Color.Black.copy(alpha = 0.5f), CircleShape),
+                    ) {
+                        Icon(Icons.Rounded.ImageSearch, contentDescription = stringResource(R.string.more_like_this), tint = Color.White)
                     }
                     Spacer(Modifier.width(8.dp))
                 }

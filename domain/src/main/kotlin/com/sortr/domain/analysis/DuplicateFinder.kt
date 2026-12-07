@@ -31,13 +31,24 @@ object DuplicateFinder {
     /** Groups of two or more ids, each in input order; groups ordered by their first member. */
     fun groups(photos: List<HashedPhoto>, maxDistance: Int = DEFAULT_MAX_DISTANCE): List<List<Long>> {
         if (photos.size < 2) return emptyList()
-        require(maxDistance in 0..63) { "maxDistance must be 0..63" }
-        require(photos.size <= INDEX_MASK) { "Too many photos" }
-        val hashes = LongArray(photos.size) { photos[it].hash }
         val sets = UnionFind(photos.size)
+        forEachClosePair(LongArray(photos.size) { photos[it].hash }, maxDistance) { i, j -> sets.union(i, j) }
+        return photos.indices
+            .groupBy { sets.find(it) }
+            .values
+            .filter { it.size >= 2 }
+            .sortedBy { it.first() }
+            .map { members -> members.map { photos[it].id } }
+    }
+
+    /** Calls [onPair] with the indexes of hashes at most [maxDistance] bits apart (a pair may come more than once). */
+    fun forEachClosePair(hashes: LongArray, maxDistance: Int, onPair: (Int, Int) -> Unit) {
+        if (hashes.size < 2) return
+        require(maxDistance in 0..63) { "maxDistance must be 0..63" }
+        require(hashes.size <= INDEX_MASK) { "Too many photos" }
         // More blocks than maxDistance + 1 is still correct; at least 2 keeps a block within 32 bits.
         val blocks = maxOf(2, maxDistance + 1)
-        val keys = LongArray(photos.size)
+        val keys = LongArray(hashes.size)
         var bit = 0
         for (block in 0 until blocks) {
             // Blocks as even as possible: 64 bits over 7 blocks gives 10, 9, 9, 9, 9, 9, 9.
@@ -54,19 +65,13 @@ object DuplicateFinder {
                     val i = (keys[a] and INDEX_MASK).toInt()
                     for (b in a + 1 until runEnd) {
                         val j = (keys[b] and INDEX_MASK).toInt()
-                        if (PerceptualHash.distance(hashes[i], hashes[j]) <= maxDistance) sets.union(i, j)
+                        if (PerceptualHash.distance(hashes[i], hashes[j]) <= maxDistance) onPair(i, j)
                     }
                 }
                 runStart = runEnd
             }
             bit += width
         }
-        return photos.indices
-            .groupBy { sets.find(it) }
-            .values
-            .filter { it.size >= 2 }
-            .sortedBy { it.first() }
-            .map { members -> members.map { photos[it].id } }
     }
 
     /**
@@ -87,28 +92,6 @@ object DuplicateFinder {
                 .thenBy { it.sizeBytes }
                 .thenByDescending { it.dateTaken },
         ).id
-    }
-
-    private class UnionFind(size: Int) {
-        private val parent = IntArray(size) { it }
-
-        fun find(x: Int): Int {
-            var root = x
-            while (parent[root] != root) root = parent[root]
-            var node = x
-            while (parent[node] != root) {
-                val next = parent[node]
-                parent[node] = root
-                node = next
-            }
-            return root
-        }
-
-        fun union(a: Int, b: Int) {
-            val ra = find(a)
-            val rb = find(b)
-            if (ra != rb) parent[maxOf(ra, rb)] = minOf(ra, rb)
-        }
     }
 
     /** Photo indexes take the low 24 bits of a sort key (up to 16 million photos); block values sit above. */

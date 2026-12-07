@@ -1,5 +1,6 @@
 package com.sortr.domain.repository
 
+import com.sortr.domain.analysis.SmartCategory
 import com.sortr.domain.model.Album
 import com.sortr.domain.model.AnalysisProgress
 import com.sortr.domain.model.CategoryCount
@@ -88,4 +89,13 @@ interface LibraryRepository {
      * is gone, deletes the rest. Returns how many were kept.
      */
     suspend fun completeCopies(copies: Collection<MovedCopy>): Int
+
+    /** "More like this" for [photoId], with the matching photos worked out (none if it hasn't been read yet). */
+    suspend fun moreLikeThis(photoId: Long): SessionFilter.MoreLikeThis
+
+    /**
+     * Takes [photos] out of [category] and remembers it, so photos that look very much like them
+     * leave it too. Returns how many other photos left the category with them.
+     */
+    suspend fun removeFromCategory(photos: Collection<Photo>, category: SmartCategory): Int
 }

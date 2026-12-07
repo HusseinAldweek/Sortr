@@ -1027,6 +1027,17 @@
     <string name="category_memes">ميمز</string>
     <string name="category_food">طعام</string>
     <string name="category_pets">حيوانات أليفة</string>
+    <string name="category_remove">إزالة من %1$s</string>
+    <plurals name="category_removed_similar">
+        <item quantity="zero">لم تُزَل أي صورة مشابهة.</item>
+        <item quantity="one">أُزيلت صورة مشابهة واحدة من الفئة أيضًا.</item>
+        <item quantity="two">أُزيلت صورتان مشابهتان من الفئة أيضًا.</item>
+        <item quantity="few">أُزيلت %1$s صور مشابهة من الفئة أيضًا.</item>
+        <item quantity="many">أُزيلت %1$s صورة مشابهة من الفئة أيضًا.</item>
+        <item quantity="other">أُزيلت %1$s صورة مشابهة من الفئة أيضًا.</item>
+    </plurals>
+    <string name="more_like_this">المزيد مثل هذه</string>
+    <string name="more_like_this_empty_body">لا شيء يشبه هذه الصورة بعد. إذا كانت جديدة، فقد يكون Sortr لا يزال يفحصها في الخلفية.</string>
     <plurals name="categories_total">
         <item quantity="zero">لا صور</item>
         <item quantity="one">صورة واحدة إجمالًا</item>

@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+
+    <!-- Reads Sortr's button labels, so the walk-through finds them in any language. -->
+    <queries>
+        <package android:name="com.sortr.app" />
+    </queries>
+
+</manifest>

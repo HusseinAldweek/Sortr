@@ -12,3 +12,5 @@ captures/
 
 # The face model is supplied by the user and not committed.
 app/src/main/assets/models/*.tflite
+# The image model (similar photos, More like this) is Google's, Apache 2.0: it is committed.
+!app/src/main/assets/models/mobilenet_v3_small.tflite

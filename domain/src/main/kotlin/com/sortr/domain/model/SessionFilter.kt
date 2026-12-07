@@ -113,6 +113,14 @@ sealed interface SessionFilter {
         override val key = "search:${encode(query)}"
     }
 
+    /**
+     * Photos that look like [photoId] ("More like this"), most alike first. [ids] are worked out
+     * once, when the page opens; until then the filter matches nothing.
+     */
+    data class MoreLikeThis(val photoId: Long, val ids: List<Long> = emptyList()) : SessionFilter {
+        override val key = "like:$photoId" + if (ids.isEmpty()) "" else ":" + ids.joinToString(",")
+    }
+
     /** A mix chosen by the user. Empty [albums] means any album. */
     data class Custom(
         val mediaType: MediaTypeFilter = MediaTypeFilter.ALL,
@@ -157,6 +165,10 @@ sealed interface SessionFilter {
                 "search" -> TextSearch(decode(value))
                 "place" -> Place(value.substringBefore(':'), value.substringAfter(':', "").toIntOrNull())
                 "person" -> value.toLongOrNull()?.let(::Person)
+                "like" -> MoreLikeThis(
+                    photoId = value.substringBefore(':').toLong(),
+                    ids = value.substringAfter(':', "").split(',').mapNotNull { it.toLongOrNull() },
+                )
                 "year" -> value.toIntOrNull()?.let(::Year)
                 "month" -> {
                     val (year, month) = value.split('-').map { it.toInt() }

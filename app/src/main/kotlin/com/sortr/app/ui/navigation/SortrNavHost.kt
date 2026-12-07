@@ -192,6 +192,7 @@ fun SortrNavHost(
             FilterScreen(
                 onBack = dropUnlessResumed { navController.popBackStack() },
                 onStartSession = { filterKey -> entry.go(SwipeRoute(filterKey)) },
+                onOpenFilter = { filterKey -> entry.go(FilterRoute(filterKey)) },
             )
         }
         composable<CategoriesRoute> { entry ->

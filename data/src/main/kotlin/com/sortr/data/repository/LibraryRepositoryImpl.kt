@@ -1,12 +1,17 @@
 package com.sortr.data.repository
 
+import androidx.room.withTransaction
+import com.sortr.data.db.CategoryCorrectionEntity
+import com.sortr.data.db.SQL_CHUNK
 import com.sortr.data.db.SessionQueries
 import com.sortr.data.db.SortrDatabase
 import com.sortr.data.db.toDomain
 import com.sortr.data.media.MediaMover
 import com.sortr.data.util.throttleLatest
 import com.sortr.domain.analysis.BlurMeter
+import com.sortr.domain.analysis.CategoryCorrections
 import com.sortr.domain.analysis.CleanCandidate
+import com.sortr.domain.analysis.ContentVectors
 import com.sortr.domain.analysis.SmartCategory
 import com.sortr.domain.model.Album
 import com.sortr.domain.model.AlbumPaths
@@ -27,17 +32,19 @@ import com.sortr.domain.model.ScreenshotSummary
 import com.sortr.domain.model.SessionFilter
 import com.sortr.domain.model.SourceCount
 import com.sortr.domain.repository.LibraryRepository
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.withContext
 import javax.inject.Inject
 import javax.inject.Singleton
 
 @Singleton
 class LibraryRepositoryImpl @Inject constructor(
-    db: SortrDatabase,
+    private val db: SortrDatabase,
     private val duplicates: DuplicateIndex,
     private val exactDuplicates: ExactDuplicateIndex,
     private val mover: MediaMover,
@@ -179,9 +186,39 @@ class LibraryRepositoryImpl @Inject constructor(
 
     override suspend fun completeCopies(copies: Collection<MovedCopy>): Int = mover.completeCopies(copies)
 
+    override suspend fun moreLikeThis(photoId: Long): SessionFilter.MoreLikeThis {
+        val query = libraryDao.contentVector(photoId)
+        if (!ContentVectors.isUsable(query)) return SessionFilter.MoreLikeThis(photoId)
+        val others = libraryDao.contentVectors().filter { it.mediaStoreId != photoId }
+        val ids = withContext(Dispatchers.Default) {
+            ContentVectors.nearest(query!!, others.map { it.mediaStoreId to it.contentVector }, MORE_LIKE_THIS_LIMIT, MORE_LIKE_THIS_MIN)
+        }
+        // The photo itself first, so the page shows what the others are like.
+        return SessionFilter.MoreLikeThis(photoId, listOf(photoId) + ids)
+    }
+
+    override suspend fun removeFromCategory(photos: Collection<Photo>, category: SmartCategory): Int {
+        if (photos.isEmpty()) return 0
+        val ids = photos.map { it.id }
+        val now = System.currentTimeMillis()
+        return db.withTransaction {
+            libraryDao.insertCorrections(ids.map { CategoryCorrectionEntity(it, category.bit, now) })
+            ids.chunked(SQL_CHUNK).forEach { libraryDao.removeCategory(it, category.bit) }
+            // Photos still in the category that look like a corrected one follow it out.
+            val corrected = libraryDao.correctionVectors().filter { it.category == category.bit }.map { it.contentVector }
+            val following = libraryDao.inCategoryWithVectors(category.bit)
+                .filter { CategoryCorrections.followsCorrection(it.contentVector, corrected) }
+                .map { it.mediaStoreId }
+            following.chunked(SQL_CHUNK).forEach { libraryDao.removeCategory(it, category.bit) }
+            following.size
+        }
+    }
+
     private companion object {
         val TO_REVIEW = setOf(PhotoStatus.UNREVIEWED, PhotoStatus.SKIPPED)
         const val SEARCH_LIMIT = 1_000
         const val BROWSE_THROTTLE_MS = 500L
+        const val MORE_LIKE_THIS_LIMIT = 120
+        const val MORE_LIKE_THIS_MIN = 0.75
     }
 }
