@@ -49,6 +49,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
@@ -152,6 +153,7 @@ fun PhotoBrowser(
     val albums by viewModel.albums.collectAsStateWithLifecycle()
     val moving by viewModel.moving.collectAsStateWithLifecycle()
     val context = LocalContext.current
+    val resources = LocalResources.current
     val snackbarHostState = remember { SnackbarHostState() }
     var selected by rememberSaveable { mutableStateOf(setOf<Long>()) }
     var selectMode by rememberSaveable { mutableStateOf(false) }
@@ -165,8 +167,8 @@ fun PhotoBrowser(
     LaunchedEffect(viewModel) {
         viewModel.trashed.collect { count ->
             val result = snackbarHostState.showSnackbar(
-                message = context.resources.getQuantityString(R.plurals.dup_trashed, count, formatCount(count)),
-                actionLabel = context.getString(R.string.action_undo),
+                message = resources.getQuantityString(R.plurals.dup_trashed, count, formatCount(count)),
+                actionLabel = resources.getString(R.string.action_undo),
                 duration = SnackbarDuration.Long,
             )
             if (result == SnackbarResult.ActionPerformed) viewModel.undoTrash()

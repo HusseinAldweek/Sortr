@@ -5,6 +5,9 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.text.input.TextFieldState
+import androidx.compose.foundation.text.input.TextObfuscationMode
+import androidx.compose.foundation.text.input.rememberTextFieldState
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Visibility
 import androidx.compose.material.icons.rounded.VisibilityOff
@@ -13,7 +16,7 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.OutlinedSecureTextField
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -25,13 +28,12 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.KeyboardType
-import androidx.compose.ui.text.input.PasswordVisualTransformation
-import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.DialogProperties
 import com.sortr.app.R
 import com.sortr.app.ui.common.formatCount
 import com.sortr.app.ui.vault.PinFeedback
+import com.sortr.app.ui.vault.PinInput
 import com.sortr.app.ui.vault.pinFeedbackText
 import com.sortr.domain.vault.PinPolicy
 
@@ -47,20 +49,20 @@ fun BackupPasswordDialog(
     onSubmit: (CharArray) -> Unit,
     onDismiss: () -> Unit,
 ) {
-    var password by remember { mutableStateOf("") }
-    var repeat by remember { mutableStateOf("") }
+    val password = rememberTextFieldState()
+    val repeat = rememberTextFieldState()
     var visible by remember { mutableStateOf(false) }
     var showErrors by remember { mutableStateOf(false) }
 
-    val tooShort = confirm && password.length < MIN_BACKUP_PASSWORD
-    val mismatch = confirm && password != repeat
+    val tooShort = confirm && password.text.length < MIN_BACKUP_PASSWORD
+    val mismatch = confirm && !password.text.contentEquals(repeat.text)
     val error = when {
         !showErrors -> null
         tooShort -> pluralStringResource(R.plurals.backup_password_too_short, MIN_BACKUP_PASSWORD, formatCount(MIN_BACKUP_PASSWORD))
         mismatch -> stringResource(R.string.backup_password_mismatch)
         else -> null
     }
-    val transformation = if (visible) VisualTransformation.None else PasswordVisualTransformation()
+    val obfuscation = if (visible) TextObfuscationMode.Visible else TextObfuscationMode.Hidden
     val toggle: @Composable () -> Unit = {
         IconButton(onClick = { visible = !visible }) {
             Icon(
@@ -79,25 +81,21 @@ fun BackupPasswordDialog(
                     Text(stringResource(R.string.backup_password_body), style = MaterialTheme.typography.bodyMedium)
                     Spacer(Modifier.height(16.dp))
                 }
-                OutlinedTextField(
-                    value = password,
-                    onValueChange = { password = it },
+                OutlinedSecureTextField(
+                    state = password,
                     label = { Text(stringResource(R.string.backup_password_label)) },
-                    singleLine = true,
-                    visualTransformation = transformation,
+                    textObfuscationMode = obfuscation,
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password),
                     trailingIcon = toggle,
                     modifier = Modifier.fillMaxWidth(),
                 )
                 if (confirm) {
                     Spacer(Modifier.height(8.dp))
-                    OutlinedTextField(
-                        value = repeat,
-                        onValueChange = { repeat = it },
+                    OutlinedSecureTextField(
+                        state = repeat,
                         label = { Text(stringResource(R.string.backup_password_confirm_label)) },
-                        singleLine = true,
                         isError = error != null,
-                        visualTransformation = transformation,
+                        textObfuscationMode = obfuscation,
                         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password),
                         modifier = Modifier.fillMaxWidth(),
                     )
@@ -114,10 +112,10 @@ fun BackupPasswordDialog(
                     if (tooShort || mismatch) {
                         showErrors = true
                     } else {
-                        onSubmit(password.toCharArray())
+                        onSubmit(password.text.toString().toCharArray())
                     }
                 },
-                enabled = password.isNotEmpty(),
+                enabled = password.text.isNotEmpty(),
             ) { Text(stringResource(R.string.action_continue)) }
         },
         dismissButton = {
@@ -133,13 +131,13 @@ fun ChangePinDialog(
     onSubmit: (current: String, new: String) -> Unit,
     onDismiss: () -> Unit,
 ) {
-    var current by remember { mutableStateOf("") }
-    var new by remember { mutableStateOf("") }
-    var repeat by remember { mutableStateOf("") }
+    val current = rememberTextFieldState()
+    val new = rememberTextFieldState()
+    val repeat = rememberTextFieldState()
     var showErrors by remember { mutableStateOf(false) }
 
-    val newInvalid = !PinPolicy.isValid(new)
-    val mismatch = new != repeat
+    val newInvalid = !PinPolicy.isValid(new.text.toString())
+    val mismatch = !new.text.contentEquals(repeat.text)
     val localError = when {
         !showErrors -> null
         newInvalid -> stringResource(R.string.vault_pin_invalid)
@@ -149,12 +147,11 @@ fun ChangePinDialog(
     val error = localError ?: pinFeedbackText(feedback)
 
     @Composable
-    fun pinField(value: String, label: Int, onChange: (String) -> Unit) = OutlinedTextField(
-        value = value,
-        onValueChange = { input -> onChange(input.filter { it in '0'..'9' }.take(PinPolicy.MAX_LENGTH)) },
+    fun pinField(state: TextFieldState, label: Int) = OutlinedSecureTextField(
+        state = state,
         label = { Text(stringResource(label)) },
-        singleLine = true,
-        visualTransformation = PasswordVisualTransformation(),
+        inputTransformation = PinInput,
+        textObfuscationMode = TextObfuscationMode.Hidden,
         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.NumberPassword),
         modifier = Modifier.fillMaxWidth(),
     )
@@ -164,11 +161,11 @@ fun ChangePinDialog(
         title = { Text(stringResource(R.string.change_pin_title)) },
         text = {
             Column {
-                pinField(current, R.string.change_pin_current) { current = it }
+                pinField(current, R.string.change_pin_current)
                 Spacer(Modifier.height(8.dp))
-                pinField(new, R.string.change_pin_new) { new = it }
+                pinField(new, R.string.change_pin_new)
                 Spacer(Modifier.height(8.dp))
-                pinField(repeat, R.string.change_pin_confirm) { repeat = it }
+                pinField(repeat, R.string.change_pin_confirm)
                 if (error != null) {
                     Spacer(Modifier.height(8.dp))
                     Text(error, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall)
@@ -178,9 +175,9 @@ fun ChangePinDialog(
         confirmButton = {
             TextButton(
                 onClick = {
-                    if (newInvalid || mismatch) showErrors = true else onSubmit(current, new)
+                    if (newInvalid || mismatch) showErrors = true else onSubmit(current.text.toString(), new.text.toString())
                 },
-                enabled = !busy && current.isNotEmpty() && new.isNotEmpty(),
+                enabled = !busy && current.text.isNotEmpty() && new.text.isNotEmpty(),
             ) { Text(stringResource(R.string.action_ok)) }
         },
         dismissButton = {

@@ -13,6 +13,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalResources
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.sortr.app.R
@@ -229,6 +230,7 @@ abstract class MovingViewModel(
 @Composable
 fun MoveEffects(viewModel: MovingViewModel, snackbarHostState: SnackbarHostState) {
     val context = LocalContext.current
+    val resources = LocalResources.current
     var hiddenToConfirm by rememberSaveable { mutableStateOf<Int?>(null) }
     val writeLauncher = rememberLauncherForActivityResult(ActivityResultContracts.StartIntentSenderForResult()) { result ->
         viewModel.onWriteResult(granted = result.resultCode == Activity.RESULT_OK)
@@ -247,14 +249,13 @@ fun MoveEffects(viewModel: MovingViewModel, snackbarHostState: SnackbarHostState
     }
     LaunchedEffect(viewModel) {
         viewModel.outcomes.collect { outcome ->
-            val resources = context.resources
             val movedText = if (outcome.albums > 1) {
                 resources.getQuantityString(R.plurals.moved_result_albums, outcome.moved, formatCount(outcome.moved), formatCount(outcome.albums))
             } else {
                 resources.getQuantityString(R.plurals.moved_result, outcome.moved, formatCount(outcome.moved), outcome.targetName)
             }
             val text = when {
-                outcome.cancelled -> context.getString(R.string.move_cancelled)
+                outcome.cancelled -> resources.getString(R.string.move_cancelled)
                 outcome.failed > 0 && outcome.moved > 0 ->
                     movedText + ". " + resources.getQuantityString(R.plurals.move_failed, outcome.failed, formatCount(outcome.failed))
                 outcome.failed > 0 -> resources.getQuantityString(R.plurals.move_failed, outcome.failed, formatCount(outcome.failed))

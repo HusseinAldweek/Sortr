@@ -32,7 +32,8 @@ class PlaceNames @Inject constructor(@ApplicationContext private val context: Co
     fun lookup(latitude: Double, longitude: Double): PlaceMatch? = index.lookup(latitude, longitude)
 
     fun countryName(code: String, locale: Locale = Locale.getDefault()): String =
-        Locale("", code).getDisplayCountry(locale).takeIf { it.isNotBlank() && it != code } ?: code
+        runCatching { Locale.Builder().setRegion(code).build().getDisplayCountry(locale) }.getOrNull()
+            ?.takeIf { it.isNotBlank() && it != code } ?: code
 
     fun cityName(city: City, locale: Locale = Locale.getDefault()): String =
         if (locale.language == "ar") city.arabicName ?: city.name else city.name

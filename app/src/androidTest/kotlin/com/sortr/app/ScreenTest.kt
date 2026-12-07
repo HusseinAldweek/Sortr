@@ -7,11 +7,11 @@ import androidx.annotation.PluralsRes
 import androidx.annotation.StringRes
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.SemanticsNodeInteraction
+import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasScrollAction
 import androidx.compose.ui.test.hasText
-import androidx.compose.ui.test.junit4.createAndroidComposeRule
-import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.compose.ui.test.onFirst
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
@@ -59,14 +59,21 @@ abstract class ScreenTest {
     val failureShot = object : TestWatcher() {
         override fun failed(e: Throwable?, description: Description) {
             runCatching {
-                val bitmap = InstrumentationRegistry.getInstrumentation().uiAutomation.takeScreenshot() ?: return
-                TestStorage().openOutputFile("failures/${description.testClass.simpleName}.${description.methodName}.png")
-                    .use { bitmap.compress(Bitmap.CompressFormat.PNG, 100, it) }
+                saveScreenshot("failures/${description.testClass.simpleName}.${description.methodName}.png")
             }
         }
     }
 
     protected open fun str(@StringRes id: Int, vararg args: Any): String = context.getString(id, *args)
+
+    /**
+     * A picture of the whole screen, so menus and dialogs are in it too. The build copies it off
+     * the phone after the tests.
+     */
+    protected fun saveScreenshot(path: String) {
+        val bitmap = InstrumentationRegistry.getInstrumentation().uiAutomation.takeScreenshot() ?: return
+        TestStorage().openOutputFile(path).use { bitmap.compress(Bitmap.CompressFormat.PNG, 100, it) }
+    }
 
     protected fun plural(@PluralsRes id: Int, count: Int, vararg args: Any): String =
         context.resources.getQuantityString(id, count, *args)

@@ -2,6 +2,7 @@ package com.sortr.app.image
 
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.unit.IntSize
 import androidx.core.net.toUri
@@ -42,7 +43,7 @@ fun viewerImageRequest(context: PlatformContext, photo: Photo, screen: IntSize):
 fun windowSize(): IntSize {
     val window = LocalWindowInfo.current.containerSize
     if (window.width > 0 && window.height > 0) return window
-    val display = LocalContext.current.resources.displayMetrics
+    val display = LocalResources.current.displayMetrics
     return IntSize(display.widthPixels, display.heightPixels)
 }
 

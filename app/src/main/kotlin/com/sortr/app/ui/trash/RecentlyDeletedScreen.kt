@@ -45,10 +45,11 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
-import androidx.hilt.navigation.compose.hiltViewModel
+import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.sortr.app.R
 import com.sortr.app.ui.common.formatBytes
@@ -76,6 +77,7 @@ fun RecentlyDeletedScreen(
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
     val context = LocalContext.current
+    val resources = LocalResources.current
     val scope = rememberCoroutineScope()
     val snackbarHostState = remember { SnackbarHostState() }
     var selectMode by rememberSaveable { mutableStateOf(false) }
@@ -104,14 +106,14 @@ fun RecentlyDeletedScreen(
                 }
                 is RecentlyDeletedEvent.Restored -> {
                     selectMode = false
-                    context.resources.getQuantityString(R.plurals.trash_restored, event.count, formatCount(event.count))
+                    resources.getQuantityString(R.plurals.trash_restored, event.count, formatCount(event.count))
                 }
                 is RecentlyDeletedEvent.Deleted -> {
                     selectMode = false
-                    context.getString(R.string.trash_freed, formatBytes(context, event.bytes))
+                    resources.getString(R.string.trash_freed, formatBytes(context, event.bytes))
                 }
-                RecentlyDeletedEvent.Cancelled -> context.getString(R.string.recently_deleted_cancelled)
-                RecentlyDeletedEvent.Failed -> context.getString(R.string.recently_deleted_action_failed)
+                RecentlyDeletedEvent.Cancelled -> resources.getString(R.string.recently_deleted_cancelled)
+                RecentlyDeletedEvent.Failed -> resources.getString(R.string.recently_deleted_action_failed)
             }
             if (message != null) scope.launch { snackbarHostState.showSnackbar(message) }
         }

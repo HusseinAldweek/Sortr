@@ -1,6 +1,7 @@
 package com.sortr.data.media
 
 import android.content.Context
+import androidx.core.content.edit
 import dagger.hilt.android.qualifiers.ApplicationContext
 import javax.inject.Inject
 import javax.inject.Singleton
@@ -28,16 +29,16 @@ class GallerySyncState @Inject constructor(
     }
 
     fun save(point: GallerySyncPoint) {
-        prefs.edit()
-            .putString(KEY_VOLUMES, encode(point.volumes))
-            .putString(KEY_ACCESS, point.access)
-            .putLong(KEY_FULL_AT, point.fullSyncAt)
-            .apply()
+        prefs.edit {
+            putString(KEY_VOLUMES, encode(point.volumes))
+            putString(KEY_ACCESS, point.access)
+            putLong(KEY_FULL_AT, point.fullSyncAt)
+        }
     }
 
     /** Forces the next sync to read everything. */
     fun clear() {
-        prefs.edit().clear().apply()
+        prefs.edit { clear() }
     }
 
     companion object {

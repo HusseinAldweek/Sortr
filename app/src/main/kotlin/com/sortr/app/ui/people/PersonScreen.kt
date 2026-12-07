@@ -51,11 +51,12 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
-import androidx.hilt.navigation.compose.hiltViewModel
+import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.sortr.app.R
 import com.sortr.app.media.Sharing
@@ -84,6 +85,7 @@ fun PersonScreen(
     val moving by mover.moving.collectAsStateWithLifecycle()
     val person = state.person
     val context = LocalContext.current
+    val resources = LocalResources.current
     val scope = rememberCoroutineScope()
     val snackbarHostState = remember { SnackbarHostState() }
     val currentOnBack by rememberUpdatedState(onBack)
@@ -111,14 +113,14 @@ fun PersonScreen(
             when (event) {
                 is PersonEvent.FacesRemoved -> scope.launch {
                     snackbarHostState.showSnackbar(
-                        context.resources.getQuantityString(R.plurals.person_faces_removed, event.count, formatCount(event.count)),
+                        resources.getQuantityString(R.plurals.person_faces_removed, event.count, formatCount(event.count)),
                     )
                 }
-                PersonEvent.Merged -> scope.launch { snackbarHostState.showSnackbar(context.getString(R.string.person_merged)) }
+                PersonEvent.Merged -> scope.launch { snackbarHostState.showSnackbar(resources.getString(R.string.person_merged)) }
                 is PersonEvent.PhotosTrashed -> scope.launch {
                     val result = snackbarHostState.showSnackbar(
-                        message = context.resources.getQuantityString(R.plurals.dup_trashed, event.count, formatCount(event.count)),
-                        actionLabel = context.getString(R.string.action_undo),
+                        message = resources.getQuantityString(R.plurals.dup_trashed, event.count, formatCount(event.count)),
+                        actionLabel = resources.getString(R.string.action_undo),
                         duration = SnackbarDuration.Long,
                     )
                     if (result == SnackbarResult.ActionPerformed) viewModel.undoTrash()

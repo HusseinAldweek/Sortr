@@ -674,7 +674,7 @@ certificate as the build on your phone). Builds still sign with the original on 
 
 ## Phase 13: Upgrades
 
-### 13.1 Build tools and libraries: M–L
+### 13.1 Build tools and libraries: M–L · ✅ done (Gradle 9.9.3, Android build plugin 9.5.3, everything else current; Kotlin stays on 2.4.21 because Hilt can't read 2.5 yet; the newest AndroidX libraries need building against Android 17.2, which doesn't change the phones Sortr runs on; password and PIN boxes moved to Android's newer secure text field)
 
 - **What:** Update Gradle (pinned at 8.10.2 for the local toolchain), the Android build plugin
   (8.8.2), Kotlin (2.1.21), Compose, Room, Hilt, Coil, WorkManager, ML Kit, LiteRT and the

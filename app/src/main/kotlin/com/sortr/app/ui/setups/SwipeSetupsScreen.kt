@@ -40,7 +40,7 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
-import androidx.hilt.navigation.compose.hiltViewModel
+import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewModelScope
@@ -344,7 +344,7 @@ fun SwipeSetupEditScreen(
                             checked = current.action == action,
                             onClick = {
                                 choosingAction = null
-                                setup = editing?.let { direction.set(it, SetupStep(action, current.album.takeIf { action == SetupAction.MOVE })) }
+                                setup = direction.set(editing, SetupStep(action, current.album.takeIf { action == SetupAction.MOVE }))
                                 if (action == SetupAction.MOVE && current.album == null) choosingAlbum = direction
                             },
                         )

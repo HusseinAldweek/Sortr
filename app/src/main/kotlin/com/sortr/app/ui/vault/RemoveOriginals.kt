@@ -29,10 +29,11 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
-import androidx.hilt.navigation.compose.hiltViewModel
+import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewModelScope
@@ -218,6 +219,7 @@ fun RemoveOriginalsEffects(
     onRemoved: () -> Unit = {},
 ) {
     val context = LocalContext.current
+    val resources = LocalResources.current
     val scope = rememberCoroutineScope()
     val currentOnRemoved by rememberUpdatedState(onRemoved)
     var hiddenToConfirm by rememberSaveable { mutableStateOf<Int?>(null) }
@@ -239,10 +241,10 @@ fun RemoveOriginalsEffects(
                 }
                 is RemoveOriginalsEvent.Removed -> {
                     currentOnRemoved()
-                    context.resources.getQuantityString(R.plurals.vault_originals_removed, event.count, formatCount(event.count))
+                    resources.getQuantityString(R.plurals.vault_originals_removed, event.count, formatCount(event.count))
                 }
-                RemoveOriginalsEvent.Kept -> context.getString(R.string.vault_originals_kept)
-                RemoveOriginalsEvent.Failed -> context.getString(R.string.vault_originals_failed)
+                RemoveOriginalsEvent.Kept -> resources.getString(R.string.vault_originals_kept)
+                RemoveOriginalsEvent.Failed -> resources.getString(R.string.vault_originals_failed)
             }
             if (message != null) scope.launch { snackbarHostState.showSnackbar(message) }
         }

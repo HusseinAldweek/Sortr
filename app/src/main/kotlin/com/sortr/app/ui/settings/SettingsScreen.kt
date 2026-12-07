@@ -27,7 +27,6 @@ import androidx.compose.material.icons.rounded.RestartAlt
 import androidx.compose.material.icons.rounded.Tune
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Slider
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Switch
@@ -48,9 +47,10 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
-import androidx.hilt.navigation.compose.hiltViewModel
+import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.sortr.app.R
 import com.sortr.app.diagnostics.ProblemLog
@@ -62,6 +62,7 @@ import com.sortr.app.ui.design.IconBadge
 import com.sortr.app.ui.design.LargeTitleScaffold
 import com.sortr.app.ui.design.ListRow
 import com.sortr.app.ui.design.ScreenPadding
+import com.sortr.app.ui.design.ValueSlider
 import com.sortr.app.ui.theme.palette
 import com.sortr.app.ui.vault.VaultAuthDialog
 import com.sortr.app.ui.whatsapp.WhatsAppSettingsSection
@@ -84,6 +85,7 @@ fun SettingsScreen(
     rapidViewModel: RapidModeViewModel = hiltViewModel(),
 ) {
     val context = LocalContext.current
+    val resources = LocalResources.current
     val scope = rememberCoroutineScope()
     val state by viewModel.state.collectAsStateWithLifecycle()
     val progress by viewModel.progress.collectAsStateWithLifecycle()
@@ -109,7 +111,7 @@ fun SettingsScreen(
             versionTaps = 0
             val revealed = gfViewModel.toggleUnlocked()
             scope.launch {
-                snackbarHostState.showSnackbar(context.getString(if (revealed) R.string.gf_unlocked else R.string.gf_hidden))
+                snackbarHostState.showSnackbar(resources.getString(if (revealed) R.string.gf_unlocked else R.string.gf_hidden))
             }
         }
     }
@@ -166,21 +168,21 @@ fun SettingsScreen(
     LaunchedEffect(viewModel) {
         viewModel.events.collect { event ->
             val message = when (event) {
-                SettingsEvent.ResetDone -> context.getString(R.string.settings_reset_done)
-                SettingsEvent.VaultEmpty -> context.getString(R.string.backup_vault_empty)
+                SettingsEvent.ResetDone -> resources.getString(R.string.settings_reset_done)
+                SettingsEvent.VaultEmpty -> resources.getString(R.string.backup_vault_empty)
                 is SettingsEvent.ExportDone ->
-                    context.resources.getQuantityString(R.plurals.backup_export_done, event.count, formatCount(event.count))
-                SettingsEvent.ExportFailed -> context.getString(R.string.backup_export_failed)
+                    resources.getQuantityString(R.plurals.backup_export_done, event.count, formatCount(event.count))
+                SettingsEvent.ExportFailed -> resources.getString(R.string.backup_export_failed)
                 is SettingsEvent.ImportDone -> {
-                    val imported = context.resources.getQuantityString(R.plurals.backup_import_done, event.imported, formatCount(event.imported))
+                    val imported = resources.getQuantityString(R.plurals.backup_import_done, event.imported, formatCount(event.imported))
                     if (event.skipped == 0) {
                         imported
                     } else {
-                        val skipped = context.resources.getQuantityString(R.plurals.backup_import_skipped, event.skipped, formatCount(event.skipped))
-                        context.getString(R.string.backup_import_summary, imported, skipped)
+                        val skipped = resources.getQuantityString(R.plurals.backup_import_skipped, event.skipped, formatCount(event.skipped))
+                        resources.getString(R.string.backup_import_summary, imported, skipped)
                     }
                 }
-                is SettingsEvent.ImportFailed -> context.getString(
+                is SettingsEvent.ImportFailed -> resources.getString(
                     when (event.reason) {
                         VaultBackupException.Reason.WRONG_PASSWORD -> R.string.backup_wrong_password
                         VaultBackupException.Reason.NOT_A_BACKUP -> R.string.backup_not_a_backup
@@ -189,9 +191,9 @@ fun SettingsScreen(
                         null -> R.string.backup_import_failed
                     },
                 )
-                SettingsEvent.PinChanged -> context.getString(R.string.change_pin_done)
-                SettingsEvent.Regrouped -> context.getString(R.string.settings_people_regrouped)
-                SettingsEvent.RescanStarted -> context.getString(R.string.settings_rescan_started)
+                SettingsEvent.PinChanged -> resources.getString(R.string.change_pin_done)
+                SettingsEvent.Regrouped -> resources.getString(R.string.settings_people_regrouped)
+                SettingsEvent.RescanStarted -> resources.getString(R.string.settings_rescan_started)
             }
             scope.launch { snackbarHostState.showSnackbar(message) }
         }
@@ -474,7 +476,7 @@ private fun PeopleSettings(
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     modifier = Modifier.padding(top = 8.dp),
                 )
-                Slider(
+                ValueSlider(
                     value = threshold,
                     onValueChange = { threshold = it },
                     onValueChangeFinished = { if (threshold != state.faceThreshold) onThresholdChosen(threshold) },

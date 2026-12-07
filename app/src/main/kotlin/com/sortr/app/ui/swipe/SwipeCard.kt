@@ -54,6 +54,7 @@ import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.input.pointer.util.VelocityTracker
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
@@ -382,7 +383,7 @@ private fun BoxScope.SwipeOverlay(action: SwipeChoice, label: String, progress: 
         Icon(action.icon, contentDescription = null, tint = Color.White, modifier = Modifier.size(32.dp))
         Spacer(Modifier.width(8.dp))
         Text(
-            text = label.uppercase(Locale.getDefault()),
+            text = label.uppercase(LocalConfiguration.current.locales[0]),
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
             color = Color.White,

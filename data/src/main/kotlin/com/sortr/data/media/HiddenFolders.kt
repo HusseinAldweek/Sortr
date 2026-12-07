@@ -5,6 +5,7 @@ import android.content.Intent
 import android.net.Uri
 import android.provider.DocumentsContract
 import android.util.Log
+import androidx.core.net.toUri
 import com.sortr.domain.model.AlbumPaths
 import com.sortr.domain.model.MediaType
 import com.sortr.domain.repository.AppSettings
@@ -50,7 +51,7 @@ class HiddenFolders @Inject constructor(
     private val settings: AppSettings,
 ) {
     val folders: Flow<List<HiddenFolder>> = settings.hiddenFolders.map { uris ->
-        uris.mapNotNull { uri -> appOf(Uri.parse(uri))?.let { HiddenFolder(uri, it) } }.sortedBy { it.app }
+        uris.mapNotNull { uri -> appOf(uri.toUri())?.let { HiddenFolder(uri, it) } }.sortedBy { it.app }
     }
 
     /** Where the folder picker should open: the app's media folder on internal storage. */
@@ -77,7 +78,7 @@ class HiddenFolders @Inject constructor(
     /** Stops reading a folder; its items leave Sortr on the next gallery sync. */
     suspend fun remove(treeUri: String) = withContext(Dispatchers.IO) {
         runCatching {
-            val uri = Uri.parse(treeUri)
+            val uri = treeUri.toUri()
             val held = context.contentResolver.persistedUriPermissions.firstOrNull { it.uri == uri }
             val flags = (if (held?.isReadPermission == true) Intent.FLAG_GRANT_READ_URI_PERMISSION else 0) or
                 (if (held?.isWritePermission == true) Intent.FLAG_GRANT_WRITE_URI_PERMISSION else 0)

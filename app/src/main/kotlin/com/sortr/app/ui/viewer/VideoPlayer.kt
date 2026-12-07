@@ -27,7 +27,6 @@ import androidx.compose.material.icons.rounded.Replay
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Slider
 import androidx.compose.material3.SliderDefaults
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -58,6 +57,7 @@ import androidx.media3.exoplayer.ExoPlayer
 import androidx.media3.ui.AspectRatioFrameLayout
 import androidx.media3.ui.PlayerView
 import com.sortr.app.R
+import com.sortr.app.ui.design.ValueSlider
 import kotlinx.coroutines.delay
 
 /**
@@ -211,7 +211,7 @@ fun VideoPlayer(
                 val shown = (scrub?.let { (it * duration).toLong() } ?: position).let { if (duration > 0) it.coerceAtMost(duration) else it }
                 Text(formatClock(shown), color = Color.White, style = MaterialTheme.typography.labelMedium)
                 Spacer(Modifier.width(8.dp))
-                Slider(
+                ValueSlider(
                     value = if (duration > 0) (shown.toFloat() / duration).coerceIn(0f, 1f) else 0f,
                     onValueChange = { scrub = it },
                     onValueChangeFinished = {

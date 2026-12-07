@@ -6,6 +6,7 @@ import android.net.Uri
 import android.provider.DocumentsContract
 import android.provider.MediaStore
 import android.util.Log
+import androidx.core.content.edit
 import com.sortr.data.db.SortrDatabase
 import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.Dispatchers
@@ -37,7 +38,7 @@ class EmptyFolders @Inject constructor(
     private fun tracked(): Set<String> = prefs.getStringSet(KEY, emptySet()).orEmpty()
 
     private fun save(paths: Set<String>) {
-        prefs.edit().putStringSet(KEY, paths).apply()
+        prefs.edit { putStringSet(KEY, paths) }
         _count.value = paths.size
     }
 

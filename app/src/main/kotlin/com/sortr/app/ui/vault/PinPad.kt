@@ -31,6 +31,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
@@ -55,6 +56,7 @@ fun PinPad(
     var pin by remember(resetKey) { mutableStateOf("") }
     val view = LocalView.current
     val context = LocalContext.current
+    val resources = LocalResources.current
     val numberFormat = remember { NumberFormat.getIntegerInstance() }
 
     fun press(digit: Char) {
@@ -64,7 +66,7 @@ fun PinPad(
     }
 
     Column(horizontalAlignment = Alignment.CenterHorizontally) {
-        val dotsDescription = context.resources.getQuantityString(R.plurals.pin_digits_entered, pin.length, pin.length)
+        val dotsDescription = resources.getQuantityString(R.plurals.pin_digits_entered, pin.length, pin.length)
         Row(
             horizontalArrangement = Arrangement.spacedBy(14.dp),
             modifier = Modifier

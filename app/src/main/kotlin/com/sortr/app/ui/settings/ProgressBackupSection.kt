@@ -22,10 +22,11 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.core.net.toUri
-import androidx.hilt.navigation.compose.hiltViewModel
+import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewModelScope
@@ -156,6 +157,7 @@ fun ProgressBackupSection(snackbarHostState: SnackbarHostState, viewModel: Progr
     val busy by viewModel.busy.collectAsStateWithLifecycle()
     val auto by viewModel.auto.collectAsStateWithLifecycle()
     val context = LocalContext.current
+    val resources = LocalResources.current
     val palette = MaterialTheme.palette
 
     val createFile = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/json")) { uri ->
@@ -170,7 +172,6 @@ fun ProgressBackupSection(snackbarHostState: SnackbarHostState, viewModel: Progr
 
     LaunchedEffect(viewModel) {
         viewModel.events.collect { event ->
-            val resources = context.resources
             val message = when (event) {
                 is ProgressEvent.Saved -> resources.getQuantityString(R.plurals.progress_saved, event.count, formatCount(event.count))
                 is ProgressEvent.Restored -> buildString {
@@ -189,9 +190,9 @@ fun ProgressBackupSection(snackbarHostState: SnackbarHostState, viewModel: Progr
                         append(resources.getQuantityString(R.plurals.progress_people_waiting, result.peopleWaiting, formatCount(result.peopleWaiting)))
                     }
                 }
-                ProgressEvent.NotAProgressFile -> context.getString(R.string.progress_not_a_file)
-                ProgressEvent.Failed -> context.getString(R.string.progress_failed)
-                ProgressEvent.AutoBackupOff -> context.getString(R.string.progress_auto_turned_off)
+                ProgressEvent.NotAProgressFile -> resources.getString(R.string.progress_not_a_file)
+                ProgressEvent.Failed -> resources.getString(R.string.progress_failed)
+                ProgressEvent.AutoBackupOff -> resources.getString(R.string.progress_auto_turned_off)
             }
             snackbarHostState.showSnackbar(message)
         }

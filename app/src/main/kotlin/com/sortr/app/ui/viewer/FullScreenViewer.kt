@@ -261,7 +261,7 @@ fun ZoomableImage(
         return Offset(value.x.coerceIn(-maxX, maxX), value.y.coerceIn(-maxY, maxY))
     }
 
-    val transformState = rememberTransformableState { zoomChange, panChange, _ ->
+    val transformState = rememberTransformableState { _, zoomChange, panChange, _ ->
         val dismissing = onDismiss != null && scale == 1f && zoomChange == 1f &&
             (dismissDrag > 0f || (panChange.y > 0f && abs(panChange.y) > abs(panChange.x)))
         if (dismissing) {

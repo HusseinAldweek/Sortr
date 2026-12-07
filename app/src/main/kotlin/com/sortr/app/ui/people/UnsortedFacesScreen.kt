@@ -45,10 +45,11 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
-import androidx.hilt.navigation.compose.hiltViewModel
+import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewModelScope
@@ -206,6 +207,7 @@ fun UnsortedFacesScreen(
     val state by viewModel.state.collectAsStateWithLifecycle()
     val moving by mover.moving.collectAsStateWithLifecycle()
     val context = LocalContext.current
+    val resources = LocalResources.current
     val scope = rememberCoroutineScope()
     val snackbarHostState = remember { SnackbarHostState() }
     val regrouping by viewModel.regrouping.collectAsStateWithLifecycle()
@@ -223,7 +225,7 @@ fun UnsortedFacesScreen(
     LaunchedEffect(viewModel) {
         viewModel.grouped.collect { count ->
             selectMode = false
-            val message = context.resources.getQuantityString(R.plurals.unsorted_grouped, count, formatCount(count))
+            val message = resources.getQuantityString(R.plurals.unsorted_grouped, count, formatCount(count))
             scope.launch { snackbarHostState.showSnackbar(message) }
         }
     }
@@ -233,15 +235,15 @@ fun UnsortedFacesScreen(
                 is UnsortedEvent.PhotosTrashed -> scope.launch {
                     selectMode = false
                     val result = snackbarHostState.showSnackbar(
-                        message = context.resources.getQuantityString(R.plurals.dup_trashed, event.count, formatCount(event.count)),
-                        actionLabel = context.getString(R.string.action_undo),
+                        message = resources.getQuantityString(R.plurals.dup_trashed, event.count, formatCount(event.count)),
+                        actionLabel = resources.getString(R.string.action_undo),
                         duration = SnackbarDuration.Long,
                     )
                     if (result == SnackbarResult.ActionPerformed) viewModel.undoTrash()
                 }
                 is UnsortedEvent.Regrouped -> scope.launch {
                     snackbarHostState.showSnackbar(
-                        context.resources.getQuantityString(R.plurals.unsorted_regrouped, event.left, formatCount(event.left)),
+                        resources.getQuantityString(R.plurals.unsorted_regrouped, event.left, formatCount(event.left)),
                     )
                 }
             }

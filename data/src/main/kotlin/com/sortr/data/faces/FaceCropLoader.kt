@@ -10,6 +10,7 @@ import android.graphics.Rect
 import android.net.Uri
 import android.os.Build
 import android.util.Log
+import androidx.core.graphics.scale
 import androidx.core.net.toUri
 import androidx.exifinterface.media.ExifInterface
 import com.sortr.data.analysis.VideoFrames
@@ -54,7 +55,7 @@ class FaceCropLoader @Inject constructor(
             Log.w(TAG, "Couldn't crop face ${face.faceId}", e)
             null
         } ?: return@withContext null
-        val square = Bitmap.createScaledBitmap(crop, SIZE_PX, SIZE_PX, true).also { if (it !== crop) crop.recycle() }
+        val square = crop.scale(SIZE_PX, SIZE_PX).also { if (it !== crop) crop.recycle() }
         runCatching {
             file.parentFile?.mkdirs()
             val temp = File(file.path + ".tmp")

@@ -18,6 +18,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
@@ -39,6 +40,7 @@ import kotlinx.coroutines.withContext
 @Composable
 fun rememberPhotoSharer(): (List<Photo>) -> Unit {
     val context = LocalContext.current
+    val resources = LocalResources.current
     val scope = rememberCoroutineScope()
     var asking by remember { mutableStateOf<List<Photo>?>(null) }
     var preparing by remember { mutableStateOf(false) }
@@ -76,7 +78,7 @@ fun rememberPhotoSharer(): (List<Photo>) -> Unit {
                             preparing = false
                             asking = null
                             if (items.size < photos.size) {
-                                Toast.makeText(context, context.getString(R.string.share_failed), Toast.LENGTH_LONG).show()
+                                Toast.makeText(context, resources.getString(R.string.share_failed), Toast.LENGTH_LONG).show()
                             }
                             if (items.isNotEmpty()) Sharing.share(context, items)
                         }

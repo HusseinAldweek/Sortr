@@ -127,8 +127,8 @@ class GallerySyncManager @Inject constructor(
         var readChanges = incremental
         if (readChanges) {
             items = readable.flatMap { type ->
-                marks!!.keys.flatMap { volume ->
-                    media.queryChanged(type, volume, previous!!.volumes.getValue(volume).generation) ?: return
+                marks.keys.flatMap { volume ->
+                    media.queryChanged(type, volume, previous.volumes.getValue(volume).generation) ?: return
                 }
             }.distinctBy { it.id }
             seen = readable.flatMapTo(HashSet()) { type -> media.queryIds(type) ?: return }

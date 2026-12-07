@@ -65,6 +65,7 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
@@ -76,7 +77,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
-import androidx.hilt.navigation.compose.hiltViewModel
+import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.sortr.app.R
 import com.sortr.app.media.Favorites
@@ -126,6 +127,7 @@ fun SwipeScreen(
     val ready = state as? SwipeUiState.Ready
     val snackbarHostState = remember { SnackbarHostState() }
     val context = LocalContext.current
+    val resources = LocalResources.current
     val scope = rememberCoroutineScope()
     var viewerPhoto by remember { mutableStateOf<Photo?>(null) }
     var askVaultSetup by remember { mutableStateOf(false) }
@@ -157,7 +159,7 @@ fun SwipeScreen(
                 SwipeMessage.VAULT_FAILED -> R.string.swipe_vault_error
                 SwipeMessage.UNDO_BLOCKED -> R.string.swipe_undo_vault_blocked
             }
-            scope.launch { snackbarHostState.showSnackbar(context.getString(text)) }
+            scope.launch { snackbarHostState.showSnackbar(resources.getString(text)) }
         }
     }
 
@@ -178,7 +180,7 @@ fun SwipeScreen(
                     val text = if (rapid) R.string.swipe_rapid_off else R.string.swipe_rapid_on
                     scope.launch {
                         snackbarHostState.currentSnackbarData?.dismiss()
-                        snackbarHostState.showSnackbar(context.getString(text))
+                        snackbarHostState.showSnackbar(resources.getString(text))
                     }
                 },
                 onBack = onBack,
@@ -229,7 +231,7 @@ fun SwipeScreen(
                         canCommit = { choice -> viewModel.canCommit(current, choice) },
                         onBlocked = {
                             if (current.isVideo) {
-                                scope.launch { snackbarHostState.showSnackbar(context.getString(R.string.swipe_video_private_blocked)) }
+                                scope.launch { snackbarHostState.showSnackbar(resources.getString(R.string.swipe_video_private_blocked)) }
                             } else {
                                 askVaultSetup = true
                             }
@@ -331,7 +333,7 @@ private fun SwipeTopBar(
                 Text(stringResource(R.string.swipe_undo), style = MaterialTheme.typography.bodyLarge)
             }
         },
-        colors = TopAppBarDefaults.centerAlignedTopAppBarColors(containerColor = MaterialTheme.colorScheme.background),
+        colors = TopAppBarDefaults.topAppBarColors(containerColor = MaterialTheme.colorScheme.background),
     )
 }
 

@@ -23,8 +23,8 @@ import androidx.compose.foundation.lazy.grid.rememberLazyGridState
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Check
 import androidx.compose.material.icons.rounded.DeleteForever
-import androidx.compose.material.icons.rounded.History
 import androidx.compose.material.icons.rounded.DeleteOutline
+import androidx.compose.material.icons.rounded.History
 import androidx.compose.material.icons.rounded.RestoreFromTrash
 import androidx.compose.material.icons.rounded.Share
 import androidx.compose.material3.AlertDialog
@@ -46,13 +46,14 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.core.net.toUri
-import androidx.hilt.navigation.compose.hiltViewModel
+import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.sortr.app.R
 import com.sortr.app.media.ShareItem
@@ -83,6 +84,7 @@ fun TrashScreen(
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
     val context = LocalContext.current
+    val resources = LocalResources.current
     val scope = rememberCoroutineScope()
     val snackbarHostState = remember { SnackbarHostState() }
     var freedBytes by rememberSaveable { mutableStateOf<Long?>(null) }
@@ -118,18 +120,18 @@ fun TrashScreen(
                 }
                 is TrashEvent.ConfirmHiddenDeletion -> hiddenToConfirm = event.count
                 TrashEvent.HiddenNotDeleted -> scope.launch {
-                    snackbarHostState.showSnackbar(context.getString(R.string.hidden_needs_folder_again))
+                    snackbarHostState.showSnackbar(resources.getString(R.string.hidden_needs_folder_again))
                 }
                 TrashEvent.DeletionCancelled -> scope.launch {
-                    snackbarHostState.showSnackbar(context.getString(R.string.trash_delete_cancelled))
+                    snackbarHostState.showSnackbar(resources.getString(R.string.trash_delete_cancelled))
                 }
                 TrashEvent.DeletionFailed -> scope.launch {
-                    snackbarHostState.showSnackbar(context.getString(R.string.trash_delete_failed))
+                    snackbarHostState.showSnackbar(resources.getString(R.string.trash_delete_failed))
                 }
                 is TrashEvent.Restored -> scope.launch {
                     selectMode = false
                     snackbarHostState.showSnackbar(
-                        context.resources.getQuantityString(R.plurals.trash_restored, event.count, formatCount(event.count)),
+                        resources.getQuantityString(R.plurals.trash_restored, event.count, formatCount(event.count)),
                     )
                 }
             }

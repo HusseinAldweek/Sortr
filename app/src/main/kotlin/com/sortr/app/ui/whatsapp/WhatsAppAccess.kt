@@ -26,9 +26,10 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
-import androidx.hilt.navigation.compose.hiltViewModel
+import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewModelScope
@@ -126,6 +127,7 @@ class WhatsAppAccessViewModel @Inject constructor(
 @Composable
 fun rememberFolderPicker(viewModel: WhatsAppAccessViewModel, snackbarHostState: SnackbarHostState): (HiddenFolderApp) -> Unit {
     val context = LocalContext.current
+    val resources = LocalResources.current
     val launcher = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocumentTree()) { uri ->
         if (uri != null) viewModel.onPicked(uri)
     }
@@ -135,7 +137,7 @@ fun rememberFolderPicker(viewModel: WhatsAppAccessViewModel, snackbarHostState: 
                 WhatsAppMessage.ADDED -> R.string.whatsapp_added
                 WhatsAppMessage.WRONG_FOLDER -> R.string.whatsapp_wrong_folder
             }
-            snackbarHostState.showSnackbar(context.getString(text))
+            snackbarHostState.showSnackbar(resources.getString(text))
         }
     }
     return { app -> launcher.launch(viewModel.initialUri(app)) }

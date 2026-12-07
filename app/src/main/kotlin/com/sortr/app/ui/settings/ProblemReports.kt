@@ -14,6 +14,7 @@ import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
@@ -41,6 +42,7 @@ fun ProblemReportsRow(count: Int, onClick: () -> Unit) {
 @Composable
 fun ProblemReportsDialog(reports: List<ProblemReport>, onCleared: () -> Unit, onDismiss: () -> Unit) {
     val context = LocalContext.current
+    val resources = LocalResources.current
     val newest = reports.firstOrNull()
     AlertDialog(
         onDismissRequest = onDismiss,
@@ -84,7 +86,7 @@ fun ProblemReportsDialog(reports: List<ProblemReport>, onCleared: () -> Unit, on
                     ) { Text(stringResource(R.string.problems_delete), color = MaterialTheme.palette.red) }
                     TextButton(
                         onClick = {
-                            Sharing.shareText(context, context.getString(R.string.problems_share_subject), ProblemLog.shareText(context))
+                            Sharing.shareText(context, resources.getString(R.string.problems_share_subject), ProblemLog.shareText(context))
                         },
                     ) { Text(stringResource(R.string.action_share)) }
                 }

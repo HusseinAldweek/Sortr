@@ -50,6 +50,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
@@ -59,7 +60,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.core.net.toUri
-import androidx.hilt.navigation.compose.hiltViewModel
+import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -244,6 +245,7 @@ fun DuplicatesScreen(
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
     val context = LocalContext.current
+    val resources = LocalResources.current
     val snackbarHostState = remember { SnackbarHostState() }
     var confirmAll by rememberSaveable { mutableStateOf(false) }
     /** A group's photos open in the viewer, and which one is showing. */
@@ -254,17 +256,17 @@ fun DuplicatesScreen(
             when (message) {
                 is DuplicatesMessage.Trashed -> {
                     val result = snackbarHostState.showSnackbar(
-                        message = context.resources.getQuantityString(
+                        message = resources.getQuantityString(
                             if (state.exact) R.plurals.exact_trashed else R.plurals.dup_trashed,
                             message.count,
                             formatCount(message.count),
                         ),
-                        actionLabel = context.getString(R.string.action_undo),
+                        actionLabel = resources.getString(R.string.action_undo),
                         duration = SnackbarDuration.Long,
                     )
                     if (result == SnackbarResult.ActionPerformed) viewModel.undo()
                 }
-                DuplicatesMessage.Failed -> snackbarHostState.showSnackbar(context.getString(R.string.swipe_error_save))
+                DuplicatesMessage.Failed -> snackbarHostState.showSnackbar(resources.getString(R.string.swipe_error_save))
             }
         }
     }

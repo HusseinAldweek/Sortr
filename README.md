@@ -44,7 +44,7 @@ work the same, and the next five photos are loaded ahead so nothing waits.
 
 ## Building
 
-The build uses the toolchain in `E:\android-toolchain` (JDK 17, Android SDK, Gradle 8.10.2).
+The build uses the toolchain in `E:\android-toolchain` (JDK 17, Android SDK, Gradle 9.9.3).
 Nothing is installed to `C:`. Gradle's download cache lives in `E:\android-toolchain\gradle-home`.
 
 In PowerShell, from the project folder:
@@ -75,14 +75,19 @@ whenever a test fails. The vault isn't in the screenshots: Android blanks it on 
 
 `local.properties` (not committed) points at the SDK: `sdk.dir=E\:\\android-toolchain\\sdk`.
 
-`gradlew.bat` also works, but it downloads its own copy of Gradle 8.10.2 the first time.
+`gradlew.bat` also works, but it downloads its own copy of Gradle 9.9.3 the first time.
 
 ### Versions
 
-Gradle is pinned to 8.10.2, which limits the Android Gradle Plugin to 8.8.x. That supports up
-to API 35, so the app uses `compileSdk 35` / `targetSdk 35` with `minSdk 30` (Android 11).
-This is fine for installing on your own phone. Publishing on Google Play would need a newer
-Gradle and target SDK.
+Gradle 9.9.3 and the Android Gradle Plugin 9.5.3, which compiles the Kotlin code itself (there's
+no separate Kotlin Android plugin any more). Kotlin 2.4.21, KSP 2.3.15, Hilt 2.61, and the
+current AndroidX, Compose, Coil, ML Kit and LiteRT libraries.
+
+- **Kotlin stays on 2.4** for now: 2.5.0 came out on 2 December 2026 and Hilt's code generator
+  can't read it yet. Move up once a Hilt release supports it.
+- **Built against Android 17.2** (`compileSdk 37.2`), which the newest AndroidX libraries require.
+  That only affects building: Sortr runs on Android 11 and later (`minSdk 30`) and targets
+  Android 15 (`targetSdk 35`).
 
 ### Offline guarantee
 

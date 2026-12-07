@@ -1,9 +1,7 @@
 import com.android.build.api.artifact.SingleArtifact
-import org.jetbrains.kotlin.gradle.dsl.JvmTarget
 
 plugins {
     alias(libs.plugins.android.application)
-    alias(libs.plugins.kotlin.android)
     alias(libs.plugins.kotlin.compose)
     alias(libs.plugins.kotlin.serialization)
     alias(libs.plugins.ksp)
@@ -12,7 +10,11 @@ plugins {
 
 android {
     namespace = "com.sortr.app"
-    compileSdk = 35
+    // Built against Android 17.2, which the newest AndroidX libraries need. This doesn't
+    // change which phones Sortr runs on (minSdk) or how Android treats it (targetSdk).
+    compileSdk {
+        version = release(37) { minorApiLevel = 2 }
+    }
 
     defaultConfig {
         applicationId = "com.sortr.app"
@@ -24,6 +26,9 @@ android {
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         // Screen tests: every test starts from a freshly installed app (no settings, no vault).
         testInstrumentationRunnerArguments["clearPackageData"] = "true"
+        // Screenshots go through the test services app, so clearing Sortr's data between tests
+        // doesn't delete them before they're copied off the phone.
+        testInstrumentationRunnerArguments["useTestStorageService"] = "true"
     }
 
     testOptions {
@@ -82,12 +87,6 @@ android {
     }
 }
 
-kotlin {
-    compilerOptions {
-        jvmTarget.set(JvmTarget.JVM_17)
-    }
-}
-
 dependencies {
     implementation(project(":domain"))
     implementation(project(":data"))
@@ -114,7 +113,7 @@ dependencies {
 
     implementation(libs.hilt.android)
     ksp(libs.hilt.compiler)
-    implementation(libs.hilt.navigation.compose)
+    implementation(libs.hilt.lifecycle.viewmodel.compose)
     implementation(libs.hilt.work)
     ksp(libs.hilt.androidx.compiler)
     implementation(libs.androidx.work.runtime.ktx)

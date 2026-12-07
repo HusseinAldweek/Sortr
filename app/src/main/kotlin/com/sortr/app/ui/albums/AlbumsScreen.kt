@@ -50,12 +50,13 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import androidx.hilt.navigation.compose.hiltViewModel
+import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewModelScope
 import com.sortr.app.R
@@ -205,16 +206,17 @@ fun AlbumsScreen(
     var askAccess by remember { mutableStateOf<TidyEvent.AskAccess?>(null) }
     var confirmTidy by remember { mutableStateOf<List<String>?>(null) }
     val context = LocalContext.current
+    val resources = LocalResources.current
     val folderPicker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocumentTree()) { viewModel.onFolderAccess(it) }
     LaunchedEffect(viewModel) {
         viewModel.tidyEvents.collect { event ->
             when (event) {
                 is TidyEvent.AskAccess -> askAccess = event
                 is TidyEvent.Confirm -> confirmTidy = event.paths
-                TidyEvent.NothingToRemove -> snackbarHostState.showSnackbar(context.getString(R.string.tidy_nothing))
-                TidyEvent.WrongFolder -> snackbarHostState.showSnackbar(context.getString(R.string.tidy_wrong_folder))
+                TidyEvent.NothingToRemove -> snackbarHostState.showSnackbar(resources.getString(R.string.tidy_nothing))
+                TidyEvent.WrongFolder -> snackbarHostState.showSnackbar(resources.getString(R.string.tidy_wrong_folder))
                 is TidyEvent.Removed -> snackbarHostState.showSnackbar(
-                    context.resources.getQuantityString(R.plurals.tidy_removed, event.count, formatCount(event.count)),
+                    resources.getQuantityString(R.plurals.tidy_removed, event.count, formatCount(event.count)),
                 )
             }
         }

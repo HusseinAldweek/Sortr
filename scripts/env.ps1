@@ -14,7 +14,7 @@ $env:ANDROID_AVD_HOME = "$toolchain\avd"
 
 $env:Path = @(
     "$env:JAVA_HOME\bin",
-    "$toolchain\gradle-8.10.2\bin",
+    "$toolchain\gradle-9.9.3\bin",
     "$env:ANDROID_HOME\platform-tools",
     "$env:ANDROID_HOME\emulator",
     "$env:ANDROID_HOME\cmdline-tools\latest\bin",

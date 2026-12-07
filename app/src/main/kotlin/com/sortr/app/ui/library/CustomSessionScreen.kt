@@ -24,7 +24,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
-import androidx.hilt.navigation.compose.hiltViewModel
+import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewModelScope
@@ -37,8 +37,8 @@ import com.sortr.app.ui.design.Capsule
 import com.sortr.app.ui.design.CheckRow
 import com.sortr.app.ui.design.GroupedCard
 import com.sortr.app.ui.design.GroupedSection
-import com.sortr.app.ui.design.ListRow
 import com.sortr.app.ui.design.LargeTitleScaffold
+import com.sortr.app.ui.design.ListRow
 import com.sortr.app.ui.design.PillButton
 import com.sortr.app.ui.design.ScreenPadding
 import com.sortr.app.ui.design.SegmentedControl

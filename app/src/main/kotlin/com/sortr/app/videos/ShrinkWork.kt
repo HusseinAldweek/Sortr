@@ -8,6 +8,7 @@ import android.content.Context
 import android.content.pm.ServiceInfo
 import android.os.Build
 import androidx.core.app.NotificationCompat
+import androidx.core.content.edit
 import androidx.hilt.work.HiltWorker
 import androidx.work.CoroutineWorker
 import androidx.work.ExistingWorkPolicy
@@ -78,7 +79,7 @@ class ShrinkResults @Inject constructor(@ApplicationContext private val context:
 
     private fun save(list: List<ShrunkVideo>) {
         _items.value = list.sortedBy { it.originalId }
-        prefs.edit().putStringSet(KEY, list.map { "${it.originalId},${it.copyId},${it.bytesBefore},${it.bytesAfter}" }.toSet()).apply()
+        prefs.edit { putStringSet(KEY, list.map { "${it.originalId},${it.copyId},${it.bytesBefore},${it.bytesAfter}" }.toSet()) }
     }
 
     private fun parse(line: String): ShrunkVideo? = runCatching {

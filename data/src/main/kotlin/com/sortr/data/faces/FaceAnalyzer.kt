@@ -9,6 +9,7 @@ import android.graphics.Matrix
 import android.graphics.Paint
 import android.net.Uri
 import android.util.Log
+import androidx.core.graphics.createBitmap
 import com.google.android.gms.tasks.Tasks
 import com.google.mlkit.vision.common.InputImage
 import com.google.mlkit.vision.face.Face
@@ -176,7 +177,7 @@ class FaceAnalyzer @Inject constructor(
             FaceAlignment.boxToCrop(box.left.toFloat(), box.top.toFloat(), box.right.toFloat(), box.bottom.toFloat(), size)
         }
 
-        val crop = Bitmap.createBitmap(size, size, Bitmap.Config.ARGB_8888)
+        val crop = createBitmap(size, size)
         var sharpness = 0.0
         val embedding = try {
             Canvas(crop).apply {

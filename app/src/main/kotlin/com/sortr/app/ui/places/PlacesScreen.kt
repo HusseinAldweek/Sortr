@@ -40,12 +40,13 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.rotate
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
-import androidx.hilt.navigation.compose.hiltViewModel
+import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -296,7 +297,7 @@ interface PlacesEntryPoint {
 fun rememberPlaceName(countryCode: String?, cityId: Int?): String? {
     val context = LocalContext.current.applicationContext
     val places = remember { EntryPointAccessors.fromApplication(context, PlacesEntryPoint::class.java).places() }
-    val locale = Locale.getDefault()
+    val locale = LocalConfiguration.current.locales[0]
     return produceState<String?>(null, countryCode, cityId, locale) {
         value = countryCode?.let { places.placeName(it, cityId) }
     }.value

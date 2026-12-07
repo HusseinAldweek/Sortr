@@ -3,7 +3,6 @@ package com.sortr.app
 import android.app.LocaleManager
 import android.content.Context
 import android.content.res.Configuration
-import android.graphics.Bitmap
 import android.os.LocaleList
 import android.util.Log
 import androidx.compose.ui.test.hasScrollAction
@@ -11,8 +10,6 @@ import androidx.compose.ui.test.onFirst
 import androidx.compose.ui.test.performScrollToIndex
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.swipeUp
-import androidx.test.platform.app.InstrumentationRegistry
-import androidx.test.services.storage.TestStorage
 import org.junit.After
 import org.junit.Test
 import java.text.NumberFormat
@@ -153,9 +150,7 @@ class ScreenshotsTest : ScreenTest() {
 
     private fun shot(name: String) {
         compose.waitForIdle()
-        // The whole screen, so menus and dialogs are in the picture too.
-        val bitmap = InstrumentationRegistry.getInstrumentation().uiAutomation.takeScreenshot() ?: return
-        TestStorage().openOutputFile("screens/$language/$name.png").use { bitmap.compress(Bitmap.CompressFormat.PNG, 100, it) }
+        saveScreenshot("screens/$language/$name.png")
     }
 
     private companion object {

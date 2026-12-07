@@ -41,11 +41,12 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
 import androidx.core.content.ContextCompat
-import androidx.hilt.navigation.compose.hiltViewModel
+import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewModelScope
@@ -100,6 +101,7 @@ class GoalSettingsViewModel @Inject constructor(
 fun GoalSettingsSection(snackbarHostState: SnackbarHostState, viewModel: GoalSettingsViewModel = hiltViewModel()) {
     val state by viewModel.state.collectAsStateWithLifecycle()
     val context = LocalContext.current
+    val resources = LocalResources.current
     val scope = rememberCoroutineScope()
     val palette = MaterialTheme.palette
     var pickingGoal by rememberSaveable { mutableStateOf(false) }
@@ -109,7 +111,7 @@ fun GoalSettingsSection(snackbarHostState: SnackbarHostState, viewModel: GoalSet
         if (granted) {
             viewModel.setReminder(DailyGoal.DEFAULT_REMINDER_MINUTES)
         } else {
-            scope.launch { snackbarHostState.showSnackbar(context.getString(R.string.settings_reminder_needs_permission)) }
+            scope.launch { snackbarHostState.showSnackbar(resources.getString(R.string.settings_reminder_needs_permission)) }
         }
     }
     fun setReminderOn(on: Boolean) {

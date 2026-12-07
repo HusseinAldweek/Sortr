@@ -56,11 +56,12 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
-import androidx.hilt.navigation.compose.hiltViewModel
+import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import coil3.ImageLoader
 import coil3.compose.AsyncImage
@@ -193,6 +194,7 @@ private fun VaultContent(
     onBackUp: () -> Unit,
 ) {
     val context = LocalContext.current
+    val resources = LocalResources.current
     val scope = rememberCoroutineScope()
     val snackbarHostState = remember { SnackbarHostState() }
     var openItemId by rememberSaveable { mutableStateOf<Long?>(null) }
@@ -207,7 +209,7 @@ private fun VaultContent(
                 VaultEvent.Failed -> R.string.vault_action_failed
             }
             if (event == VaultEvent.Restored || event == VaultEvent.Deleted) openItemId = null
-            scope.launch { snackbarHostState.showSnackbar(context.getString(message)) }
+            scope.launch { snackbarHostState.showSnackbar(resources.getString(message)) }
         }
     }
 
