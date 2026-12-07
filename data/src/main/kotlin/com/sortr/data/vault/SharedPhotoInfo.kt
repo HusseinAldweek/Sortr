@@ -1,7 +1,7 @@
 package com.sortr.data.vault
 
 import android.graphics.BitmapFactory
-import android.media.ExifInterface
+import androidx.exifinterface.media.ExifInterface
 import java.io.ByteArrayInputStream
 import java.text.SimpleDateFormat
 import java.util.Locale

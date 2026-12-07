@@ -824,8 +824,6 @@
     <string name="choice_general">General</string>
     <string name="choice_where_to">Where to…</string>
     <string name="swipe_gf_label">GF mode</string>
-    <string name="swipe_gf_mode_on">Switch to GF mode</string>
-    <string name="swipe_gf_mode_off">Switch to normal sorting</string>
     <string name="swipe_where_to_title">Where should it go?</string>
     <plurals name="pending_moves_bar">
         <item quantity="one">%1$s waiting to move</item>
@@ -982,7 +980,10 @@
     <string name="setups_title">Swipe setups</string>
     <string name="setups_row_body">Choose what each swipe does, like sending photos straight into an album</string>
     <string name="setups_intro">Make your own set of swipes, then pick it with the sliders button while sorting. Photos sent to albums move together, with one confirmation.</string>
-    <string name="setups_max">You can have up to %d setups.</string>
+    <plurals name="setups_max">
+        <item quantity="one">You can have up to %1$s setup.</item>
+        <item quantity="other">You can have up to %1$s setups.</item>
+    </plurals>
     <string name="setups_new">New setup</string>
     <string name="setups_edit">Edit setup</string>
     <string name="setups_swipe_right">Swipe right</string>

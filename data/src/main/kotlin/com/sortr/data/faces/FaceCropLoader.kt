@@ -7,11 +7,11 @@ import android.graphics.BitmapRegionDecoder
 import android.graphics.ImageDecoder
 import android.graphics.Matrix
 import android.graphics.Rect
-import android.media.ExifInterface
 import android.net.Uri
 import android.os.Build
 import android.util.Log
 import androidx.core.net.toUri
+import androidx.exifinterface.media.ExifInterface
 import com.sortr.data.analysis.VideoFrames
 import com.sortr.domain.model.FaceBox
 import com.sortr.domain.model.FaceRef

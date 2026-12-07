@@ -2,9 +2,9 @@
 
 An Android app for cleaning up your photo and video gallery by swiping, with photos grouped by
 the people in them, similar and blurry photos found for you, albums you can merge, rename and
-split by year, WhatsApp's hidden photos and videos included, exact duplicates, smart categories
-and text search, a daily goal and a home screen widget. Everything runs on the phone. The app has no internet permission, no analytics and no
-cloud services.
+split by year, WhatsApp's hidden photos and videos included, exact duplicates, smart categories,
+text search, places, a daily goal and a home screen widget. Everything runs on the phone. The
+app has no internet permission, no analytics and no cloud services.
 
 | Swipe | Meaning |
 |---|---|
@@ -31,15 +31,16 @@ work the same, and the next five photos are loaded ahead so nothing waits.
 | 3 | Offline face grouping, People grid, person sessions | Done |
 | 4 | Videos, similar and blurry photos, sessions by year/month/album/app/size, albums (merge, rename, move), custom sessions, stats, new look | Done |
 | 5 | Apple-style look everywhere, faster face pictures, big-gallery tuning, swipe-down viewer, restore to original album, Arabic-ready layout | Done |
-| Final plan 1 | Rapid mode (no card animation, flick to sort) | Done |
-| Final plan 2 | Version numbers, problem reports kept on the phone, weekly automatic progress backup with people's names, vault backup reminder | Done |
-| Final plan 3 | Checklist for testing on the phone (`TESTING.md`), speed with 30,000+ photos | Done |
-| Final plan 4 | Phone's Trash with a Recently deleted page, Favorites, restored photos count as kept, limited access keeps decisions, tidy empty folders, vault stays open while picking a backup file | Done |
-| Final plan 5 | Quick clean (the photos most worth deleting, from everywhere, best first), your own swipe setups | Done |
-| Final plan 6 | Better video player, shrink big videos to smaller copies | Done |
-| Extras 3 | Browse before sorting (every category opens its photos first), tap a photo to open it everywhere, hidden GF mode | Done |
-| Extras 2 | Screenshots page and tidy-up, On this day, daily goal with streak and reminder, home screen widget, Arabic translation, exact duplicates (photos and videos), Recently sorted with Undo, save/restore sorting progress, share into the vault, smart categories, text search | Done |
 | Extras | WhatsApp's hidden media and a WhatsApp page, cleaner Home, hold and drag to select, Share everywhere, organize by year, moves that copy when Android refuses, View/Delete/Share/Move for faces and people, "Try again" for unsorted faces, photo checks on several cores, purple icon again | Done |
+| Extras 2 | Screenshots page and tidy-up, On this day, daily goal with streak and reminder, home screen widget, Arabic translation, exact duplicates (photos and videos), Recently sorted with Undo, save/restore sorting progress, share into the vault, smart categories, text search | Done |
+| Extras 3 | Browse before sorting (every category opens its photos first), tap a photo to open it everywhere, hidden GF mode | Done |
+| Plan 6 | Rapid mode (no card animation, flick to sort), version numbers, problem reports kept on the phone, weekly automatic progress backup with people's names, vault backup reminder, checklist for testing on the phone (`TESTING.md`), speed with 30,000+ photos | Done |
+| Plan 7 | Phone's Trash with a Recently deleted page, Favorites, restored photos count as kept, limited access keeps decisions, tidy empty folders, vault stays open while picking a backup file | Done |
+| Plan 8 | Quick clean (the photos most worth deleting, from everywhere, best first), your own swipe setups | Done |
+| Plan 9 | Better video player, shrink big videos to smaller copies, similar videos, faces in videos | Done |
+| Plan 10 | Where photos were taken, offline place names, Places page and search by place, share without location | Done |
+| Plan 11 | Better blur check, best-shot picking (open eyes, smiles), better face grouping, smaller faces in group photos | Done |
+| Plan 12 | Database upgrade tests, automated screen tests, smaller app, battery check, code clean-up | Done |
 
 ## Building
 

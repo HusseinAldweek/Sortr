@@ -3,9 +3,9 @@ package com.sortr.data.analysis
 import android.content.Context
 import android.graphics.Bitmap
 import android.graphics.ImageDecoder
-import android.media.ExifInterface
 import android.net.Uri
 import android.util.Log
+import androidx.exifinterface.media.ExifInterface
 import com.sortr.domain.analysis.BlurMeter
 import com.sortr.domain.analysis.Exposure
 import com.sortr.domain.analysis.PerceptualHash

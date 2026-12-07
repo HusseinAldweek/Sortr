@@ -22,8 +22,6 @@ android {
         versionCode = providers.gradleProperty("sortr.versionCode").get().toInt()
         versionName = providers.gradleProperty("sortr.versionName").get()
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
-        // Sortr is in English and Arabic: libraries' texts in other languages are left out.
-        resourceConfigurations += listOf("en", "ar")
         // Screen tests: every test starts from a freshly installed app (no settings, no vault).
         testInstrumentationRunnerArguments["clearPackageData"] = "true"
     }
@@ -67,6 +65,8 @@ android {
     }
 
     androidResources {
+        // Sortr is in English and Arabic: libraries' texts in other languages are left out.
+        localeFilters += listOf("en", "ar")
         // ML Kit's face outline model: Sortr never asks for outlines (contour mode is off).
         ignoreAssetsPatterns += "!contours.tfl"
     }
@@ -99,6 +99,7 @@ dependencies {
     implementation(libs.androidx.lifecycle.process)
     implementation(libs.androidx.activity.compose)
     implementation(libs.androidx.fragment.ktx)
+    implementation(libs.androidx.exifinterface)
     implementation(libs.androidx.biometric)
     implementation(libs.androidx.navigation.compose)
 

@@ -1,5 +1,8 @@
 package com.sortr.app.image
 
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.unit.IntSize
 import androidx.core.net.toUri
 import coil3.PlatformContext
@@ -29,6 +32,18 @@ fun viewerImageRequest(context: PlatformContext, photo: Photo, screen: IntSize):
         .data(photo.uri.toUri())
         .size(width, height)
         .build()
+}
+
+/**
+ * The size of Sortr's window in pixels, for sizing full screen images. Falls back to the
+ * display size for the moment before the window has been measured.
+ */
+@Composable
+fun windowSize(): IntSize {
+    val window = LocalWindowInfo.current.containerSize
+    if (window.width > 0 && window.height > 0) return window
+    val display = LocalContext.current.resources.displayMetrics
+    return IntSize(display.widthPixels, display.heightPixels)
 }
 
 private const val MAX_VIEWER_PX = 4096

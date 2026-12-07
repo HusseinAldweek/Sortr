@@ -21,8 +21,8 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.DriveFileMove
 import androidx.compose.material.icons.automirrored.rounded.HelpOutline
 import androidx.compose.material.icons.automirrored.rounded.KeyboardArrowRight
+import androidx.compose.material.icons.automirrored.rounded.MergeType
 import androidx.compose.material.icons.rounded.FaceRetouchingNatural
-import androidx.compose.material.icons.rounded.MergeType
 import androidx.compose.material.icons.rounded.MoreHoriz
 import androidx.compose.material.icons.rounded.People
 import androidx.compose.material.icons.rounded.Visibility
@@ -126,7 +126,7 @@ fun PeopleScreen(
                             stringResource(if (allHidden) R.string.people_unhide else R.string.people_hide),
                             viewModel::toggleHiddenForSelected,
                         ),
-                        ToolbarItem(Icons.Rounded.MergeType, stringResource(R.string.people_merge), { confirmMerge = true }, enabled = state.selected.size >= 2),
+                        ToolbarItem(Icons.AutoMirrored.Rounded.MergeType, stringResource(R.string.people_merge), { confirmMerge = true }, enabled = state.selected.size >= 2),
                         ToolbarItem(Icons.AutoMirrored.Rounded.DriveFileMove, stringResource(R.string.album_move_to), {
                             scope.launch { mover.choose(viewModel.photosOfSelected()) }
                         }, enabled = !moving),

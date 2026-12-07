@@ -3,11 +3,11 @@ package com.sortr.app.media
 import android.content.Context
 import android.graphics.Bitmap
 import android.graphics.ImageDecoder
-import android.media.ExifInterface
 import android.media.MediaMetadataRetriever
 import android.util.Log
 import androidx.core.content.FileProvider
 import androidx.core.net.toUri
+import androidx.exifinterface.media.ExifInterface
 import com.sortr.domain.model.Photo
 import com.sortr.domain.places.Iso6709
 import com.sortr.domain.places.Mp4Locations
@@ -101,7 +101,7 @@ object LocationFreeCopies {
         }
     }
 
-    private fun hasGps(file: File): Boolean = runCatching { ExifInterface(file.path).getLatLong(FloatArray(2)) }.getOrDefault(false)
+    private fun hasGps(file: File): Boolean = runCatching { ExifInterface(file.path).latLong != null }.getOrDefault(false)
 
     private fun clearGps(file: File) {
         if (!hasGps(file)) return

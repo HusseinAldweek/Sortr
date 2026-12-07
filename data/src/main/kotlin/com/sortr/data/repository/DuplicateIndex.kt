@@ -1,7 +1,5 @@
 package com.sortr.data.repository
 
-import android.os.SystemClock
-import android.util.Log
 import com.sortr.data.db.SQL_CHUNK
 import com.sortr.data.db.SortrDatabase
 import com.sortr.data.db.toDomain
@@ -29,22 +27,17 @@ class DuplicateIndex @Inject constructor(db: SortrDatabase) {
      * A group where the user kept every copy is treated as "not duplicates" and left out.
      */
     suspend fun groups(): List<DuplicateGroup> {
-        val t0 = SystemClock.elapsedRealtime()
         val hashes = libraryDao.hashes()
         val videos = libraryDao.videoHashes()
-        val t1 = SystemClock.elapsedRealtime()
         val grouped = withContext(Dispatchers.Default) {
             DuplicateFinder.groups(hashes.map { HashedPhoto(it.mediaStoreId, it.dHash) }) +
                 VideoSimilarity.groups(
                     videos.map { HashedVideo(it.mediaStoreId, it.durationMs ?: 0, VideoSimilarity.decode(it.videoHashes)) },
                 )
         }
-        val t2 = SystemClock.elapsedRealtime()
         if (grouped.isEmpty()) return emptyList()
         // Full rows only for photos that are in a group, usually a small part of the library.
         val byId = grouped.flatten().chunked(SQL_CHUNK).flatMap { libraryDao.byIds(it) }.associateBy { it.mediaStoreId }
-        val t3 = SystemClock.elapsedRealtime()
-        Log.d("DuplicateIndex", "hashes ${hashes.size}+${videos.size} ${t1 - t0} ms, groups ${grouped.size} ${t2 - t1} ms, rows ${byId.size} ${t3 - t2} ms")
         return withContext(Dispatchers.Default) {
             grouped
                 .map { ids -> ids.filter(byId::containsKey) }

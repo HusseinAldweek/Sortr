@@ -3,12 +3,12 @@ package com.sortr.data.places
 import android.Manifest
 import android.content.Context
 import android.content.pm.PackageManager
-import android.media.ExifInterface
 import android.media.MediaMetadataRetriever
 import android.net.Uri
 import android.provider.MediaStore
 import android.util.Log
 import androidx.core.net.toUri
+import androidx.exifinterface.media.ExifInterface
 import androidx.room.withTransaction
 import com.sortr.data.db.PhotoEntity
 import com.sortr.data.db.SortrDatabase
@@ -85,10 +85,9 @@ class LocationIndexer @Inject constructor(
 
     private fun photoLocation(uri: Uri): Pair<Double, Double>? =
         context.contentResolver.openInputStream(uri)?.use { stream ->
-            val point = FloatArray(2)
-            if (!ExifInterface(stream).getLatLong(point)) return@use null
-            val lat = point[0].toDouble()
-            val lon = point[1].toDouble()
+            val point = ExifInterface(stream).latLong ?: return@use null
+            val lat = point[0]
+            val lon = point[1]
             (lat to lon).takeIf { PlaceIndex.isValid(lat, lon) }
         }
 

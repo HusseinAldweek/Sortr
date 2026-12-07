@@ -54,9 +54,7 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.layout.onSizeChanged
-import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.IntSize
@@ -73,6 +71,7 @@ import coil3.compose.LocalPlatformContext
 import com.sortr.app.R
 import com.sortr.app.image.MediaThumbnail
 import com.sortr.app.image.viewerImageRequest
+import com.sortr.app.image.windowSize
 import com.sortr.app.media.Favorites
 import com.sortr.app.ui.common.formatBytes
 import com.sortr.app.ui.common.formatCount
@@ -106,10 +105,7 @@ fun FullScreenViewer(photos: List<Photo>, initialIndex: Int, onDismiss: () -> Un
     ) {
         val platformContext = LocalPlatformContext.current
         val context = LocalContext.current
-        val configuration = LocalConfiguration.current
-        val screen = with(LocalDensity.current) {
-            IntSize(configuration.screenWidthDp.dp.roundToPx(), configuration.screenHeightDp.dp.roundToPx())
-        }
+        val screen = windowSize()
         val pager = rememberPagerState(initialPage = initialIndex.coerceIn(0, photos.lastIndex)) { photos.size }
         // Fades out while the photo is dragged down to close.
         var dismissProgress by remember { mutableFloatStateOf(0f) }

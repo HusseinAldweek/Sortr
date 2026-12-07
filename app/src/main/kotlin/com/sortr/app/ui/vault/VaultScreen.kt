@@ -55,9 +55,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
-import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
@@ -69,6 +67,7 @@ import coil3.compose.AsyncImage
 import coil3.compose.LocalPlatformContext
 import coil3.request.ImageRequest
 import com.sortr.app.R
+import com.sortr.app.image.windowSize
 import com.sortr.app.ui.common.formatBytes
 import com.sortr.app.ui.common.formatCount
 import com.sortr.app.ui.common.formatDate
@@ -342,15 +341,12 @@ private fun VaultViewer(
 ) {
     val context = LocalContext.current
     val platformContext = LocalPlatformContext.current
-    val configuration = LocalConfiguration.current
-    val density = LocalDensity.current
+    val window = windowSize()
     var confirmRestore by remember { mutableStateOf(false) }
     var confirmDelete by remember { mutableStateOf(false) }
 
-    val request = remember(item.id) {
-        val maxPx = with(density) {
-            (maxOf(configuration.screenWidthDp, configuration.screenHeightDp).dp.roundToPx() * 2).coerceAtMost(4096)
-        }
+    val request = remember(item.id, window) {
+        val maxPx = (maxOf(window.width, window.height) * 2).coerceAtMost(4096)
         ImageRequest.Builder(platformContext)
             .data(VaultImage(item.id, thumbnail = false))
             .size(maxPx, maxPx)

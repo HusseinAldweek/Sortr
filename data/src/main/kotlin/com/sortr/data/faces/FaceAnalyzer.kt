@@ -230,7 +230,7 @@ class FaceAnalyzer @Inject constructor(
         val n = (x1 - x0) * (y1 - y0)
         val brightnessVariance = sumOfSquares / n - (sum / n) * (sum / n)
         val edges = BlurMeter.laplacianVariance(gray, w, h, x0 = x0, y0 = y0, x1 = x1, y1 = y1)
-        return FaceRules.relativeSharpness(edges, brightnessVariance).also { Log.v(TAG, "Face sharpness $it") }
+        return FaceRules.relativeSharpness(edges, brightnessVariance)
     }
 
     /** A software ARGB copy at most [MAX_SIDE] pixels on its longest side, with EXIF rotation applied. */

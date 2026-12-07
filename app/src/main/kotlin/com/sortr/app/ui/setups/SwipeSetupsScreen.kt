@@ -34,6 +34,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.selected
@@ -46,6 +47,7 @@ import androidx.lifecycle.viewModelScope
 import com.sortr.app.R
 import com.sortr.app.ui.albums.AlbumNameDialog
 import com.sortr.app.ui.albums.AlbumPickerSheet
+import com.sortr.app.ui.common.formatCount
 import com.sortr.app.ui.design.BarTextButton
 import com.sortr.app.ui.design.CheckRow
 import com.sortr.app.ui.design.GroupedCard
@@ -139,7 +141,7 @@ fun SwipeSetupsScreen(
                 modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
             )
             GroupedSection(
-                footer = if (list.size >= SwipeSetup.MAX) stringResource(R.string.setups_max, SwipeSetup.MAX) else null,
+                footer = if (list.size >= SwipeSetup.MAX) pluralStringResource(R.plurals.setups_max, SwipeSetup.MAX, formatCount(SwipeSetup.MAX)) else null,
             ) {
                 list.forEach { setup ->
                     row {

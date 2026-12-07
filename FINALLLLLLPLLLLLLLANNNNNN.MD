@@ -663,7 +663,7 @@ certificate as the build on your phone). Builds still sign with the original on 
   check on your phone (Settings → Battery → app usage after a normal day).
 - **Done when:** Sortr isn't in your phone's top battery users on a normal day.
 
-### 12.5 Code clean-up: S
+### 12.5 Code clean-up: S · ✅ done (no compiler warnings left; the only lint warnings left are newer library versions and Android 16, which are 13.1 and 13.2)
 
 - **What:** Fix leftover warnings, remove unused code and dev leftovers, and tidy the README.
 - **Done when:** lint and build have no warnings that matter.

@@ -1075,8 +1075,6 @@
     <string name="choice_general">عام</string>
     <string name="choice_where_to">إلى أين…</string>
     <string name="swipe_gf_label">وضع حبيبتي</string>
-    <string name="swipe_gf_mode_on">التبديل إلى وضع حبيبتي</string>
-    <string name="swipe_gf_mode_off">التبديل إلى الفرز العادي</string>
     <string name="swipe_where_to_title">إلى أين تذهب؟</string>
     <plurals name="pending_moves_bar">
         <item quantity="zero">لا شيء بانتظار النقل</item>
@@ -1293,7 +1291,14 @@
     <string name="setups_title">إعدادات السحب</string>
     <string name="setups_row_body">اختر ما تفعله كل سحبة، مثل إرسال الصور مباشرة إلى ألبوم</string>
     <string name="setups_intro">أنشئ مجموعة سحبات خاصة بك، ثم اخترها من زر المنزلقات أثناء الفرز. الصور المرسلة إلى الألبومات تُنقل معًا بتأكيد واحد.</string>
-    <string name="setups_max">يمكنك إنشاء %d إعدادات كحد أقصى.</string>
+    <plurals name="setups_max">
+        <item quantity="zero">يمكنك إنشاء %1$s إعداد كحد أقصى.</item>
+        <item quantity="one">يمكنك إنشاء إعداد واحد كحد أقصى.</item>
+        <item quantity="two">يمكنك إنشاء إعدادين كحد أقصى.</item>
+        <item quantity="few">يمكنك إنشاء %1$s إعدادات كحد أقصى.</item>
+        <item quantity="many">يمكنك إنشاء %1$s إعدادًا كحد أقصى.</item>
+        <item quantity="other">يمكنك إنشاء %1$s إعداد كحد أقصى.</item>
+    </plurals>
     <string name="setups_new">إعداد جديد</string>
     <string name="setups_edit">تعديل الإعداد</string>
     <string name="setups_swipe_right">السحب لليمين</string>
