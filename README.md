@@ -52,8 +52,25 @@ In PowerShell, from the project folder:
 . .\scripts\env.ps1                     # sets JAVA_HOME, ANDROID_HOME, GRADLE_USER_HOME, PATH
 gradle :app:assembleRelease             # builds app\build\outputs\apk\release\app-*-release.apk
 gradle :domain:test :app:testDebugUnitTest   # unit tests
-gradle :data:connectedDebugAndroidTest  # database upgrade tests (emulator or phone connected)
+gradle connectedDebugAndroidTest        # database upgrade tests and screen tests, on the emulator
 ```
+
+**Run the on-device tests on the emulator only, never on your own phone.** The screen tests
+clear Sortr's data before each test (settings, progress, people and the vault), and add and
+remove a few test photos in `Pictures/SortrTestA` and `Pictures/SortrTestB`.
+
+The screen tests drive the real app the way a person would:
+
+- every swipe direction, the buttons, and Undo
+- the Trash: restore, and Empty Trash up to Android's confirmation (answered "Deny")
+- setting up the vault, locking a photo in it, and opening it with the PIN
+- moving a photo to another album
+- GF mode (revealed with 7 taps on the version) and a swipe setup of your own
+- browsing an album → Sort this album
+
+They also take screenshots of every main screen in English and Arabic (right to left), saved in
+`app/build/outputs/connected_android_test_additional_output/`, and a screenshot of the screen
+whenever a test fails. The vault isn't in the screenshots: Android blanks it on purpose.
 
 `local.properties` (not committed) points at the SDK: `sdk.dir=E\:\\android-toolchain\\sdk`.
 
@@ -643,7 +660,8 @@ scripts/  env.ps1 for the local toolchain.
 ```
 
 The database schema is exported to `data/schemas/` so future changes can be migrated without
-losing data.
+losing data. `data/src/androidTest` tests every upgrade; `app/src/androidTest` holds the screen
+tests.
 
 ## How it works
 

@@ -632,7 +632,7 @@ certificate as the build on your phone). Builds still sign with the original on 
   sample rows, run on the emulator.
 - **Done when:** all upgrade tests pass on the emulator.
 
-### 12.2 Automated screen tests: L
+### 12.2 Automated screen tests: L · ✅ done (8 tests, about 5 minutes on the emulator: `gradle connectedDebugAndroidTest`; each test starts from cleared app data)
 
 - **What:** Tests that tap through the app like a person would.
 - **How:** Compose UI tests with a Hilt test runner, on the emulator with seeded photos. They cover:
@@ -937,7 +937,7 @@ Tick these off as we go.
 
 **Phase 12: Quality**
 - [x] 12.1 Database upgrade tests
-- [ ] 12.2 Screen tests
+- [x] 12.2 Screen tests
 - [ ] 12.3 Accessibility
 - [ ] 12.4 Arabic review
 - [ ] 12.5 App size

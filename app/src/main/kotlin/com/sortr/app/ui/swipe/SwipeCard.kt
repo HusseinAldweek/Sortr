@@ -56,6 +56,7 @@ import androidx.compose.ui.input.pointer.util.VelocityTracker
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.CustomAccessibilityAction
 import androidx.compose.ui.semantics.customActions
@@ -89,6 +90,9 @@ private val FlingVelocity = 1200.dp // per second
 /** Rapid mode: a flick this long sorts the photo. */
 private val RapidFlickDistance = 40.dp
 private const val MAX_ROTATION_DEGREES = 12f
+
+/** Lets screen tests find the photo on top, to swipe it. */
+const val SWIPE_CARD_TAG = "swipe_card"
 
 /** Position of the top card. One instance per card, so a new card always starts centred. */
 @Stable
@@ -210,7 +214,9 @@ internal fun SwipeStack(
                 onCommit = onCommit,
                 onOpen = { onOpen(current) },
                 reason = reasonOf(current),
-                modifier = Modifier.fillMaxSize(),
+                modifier = Modifier
+                    .fillMaxSize()
+                    .testTag(SWIPE_CARD_TAG),
             )
         }
     }

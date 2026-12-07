@@ -21,6 +21,13 @@ android {
         // Set in gradle.properties, so there's one place to bump.
         versionCode = providers.gradleProperty("sortr.versionCode").get().toInt()
         versionName = providers.gradleProperty("sortr.versionName").get()
+        testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
+        // Screen tests: every test starts from a freshly installed app (no settings, no vault).
+        testInstrumentationRunnerArguments["clearPackageData"] = "true"
+    }
+
+    testOptions {
+        execution = "ANDROIDX_TEST_ORCHESTRATOR"
     }
 
     // One APK per processor type, since ML Kit's native code is about 35 MB per type: most phones
@@ -114,6 +121,19 @@ dependencies {
 
     testImplementation(libs.junit)
     testImplementation(libs.kotlin.test)
+
+    // Screen tests, run on the emulator: gradle :app:connectedDebugAndroidTest
+    androidTestImplementation(platform(libs.compose.bom))
+    androidTestImplementation(libs.compose.ui.test.junit4)
+    debugImplementation(libs.compose.ui.test.manifest)
+    androidTestImplementation(libs.androidx.test.runner)
+    androidTestImplementation(libs.androidx.test.rules)
+    androidTestImplementation(libs.androidx.test.ext.junit)
+    androidTestImplementation(libs.androidx.test.uiautomator)
+    androidTestImplementation(libs.androidx.test.storage)
+    androidTestImplementation(libs.kotlin.test)
+    androidTestUtil(libs.androidx.test.orchestrator)
+    androidTestUtil(libs.androidx.test.services)
 }
 
 /**
