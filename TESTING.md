@@ -102,6 +102,10 @@ You don't have to do it all at once. Each section stands on its own.
 - [ ] **E4** **Similar** → near-identical photos grouped, the best shot starred. In a group of
   selfies taken in a row, the starred one has open eyes and is sharp. Tap the circle on another
   to keep it instead: the star stays put.
+- [ ] **E4a** Take 3 photos of the same thing a few seconds apart, moving the phone a little
+  between them, and photograph something unrelated → after the scan, the 3 are one group in
+  **Similar** and the unrelated photo isn't in it. Then look through 10 groups: tell me any
+  that don't make sense.
 - [ ] **E4b** Get a second copy of a video, e.g. send it to yourself on WhatsApp, or Shrink it and
   keep the original → after the next scan, both are grouped in **Similar**.
 - [ ] **E5** **Blurry** → out-of-focus and shaken photos. Plain skies and walls aren't there, and a

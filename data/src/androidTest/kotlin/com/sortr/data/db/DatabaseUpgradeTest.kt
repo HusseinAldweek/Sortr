@@ -146,6 +146,15 @@ class DatabaseUpgradeTest {
                 c.moveToFirst()
                 assertEquals("KEPT", c.getString(0))
             }
+            // v17: every photo is read by the image model again, and no category corrections yet.
+            db.query("SELECT COUNT(*) FROM photos WHERE contentVector IS NULL").use { c ->
+                c.moveToFirst()
+                assertEquals(3, c.getInt(0))
+            }
+            db.query("SELECT COUNT(*) FROM category_corrections").use { c ->
+                c.moveToFirst()
+                assertEquals(0, c.getInt(0))
+            }
         }
     }
 

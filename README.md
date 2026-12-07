@@ -452,10 +452,25 @@ A background job checks every photo once, newest first, in batches of 48, workin
 photos at a time (half the phone's cores). It shares the
 notification and the charging setting with the face scan, and runs even without the face model.
 
-- **Similar** uses a 64-bit difference hash (dHash) of a 9×8 greyscale thumbnail. Photos whose
-  hashes differ in 6 bits or fewer are grouped. Splitting each hash into 7 parts finds the
-  matches without comparing every pair (see [Performance](#performance)). Resized, recompressed, lightly edited and blurred copies all land in the same
-  group.
+- **Similar** uses two signals:
+  - A 64-bit difference hash (dHash) of a 9×8 greyscale thumbnail, for copies. Photos whose
+    hashes differ in 6 bits or fewer are candidates. Splitting each hash into 7 parts finds the
+    matches without comparing every pair (see [Performance](#performance)).
+  - **What's in the photo**, from a small image model that runs on the phone (Google's
+    MobileNet-V3 image embedder, see [Image model](#image-model)). It turns each photo into 256
+    numbers; photos of the same scene or the same kind of thing get numbers that point the same
+    way, and Sortr measures how close two photos are from 0 (unrelated) to 1 (the same).
+  - A hash match counts as a copy only if the content is also close (0.75 or more). Resized,
+    recompressed, lightly edited and blurred copies stay together, while pictures that only share
+    a layout, like the same drawing in different colours, are often kept apart.
+  - Photos taken **within 5 minutes** of each other whose content is very close (0.85 or more)
+    are grouped too, even when their hashes differ: a burst where the subject moved, or the same
+    view shot twice.
+  - Photos the model hasn't read yet are grouped by hash alone, as before.
+- **Reading what's in each photo** is a background step after the similar/blurry check. It works
+  on a 224×224 copy of the whole photo, 32 photos per batch, newest first, and stores 256 bytes per
+  photo (about 13 MB for 50,000 photos). After the update that brought it, every photo is read
+  once; Similar improves as it goes.
 - In each group Sortr stars the **best shot**. A smaller copy (more than 10% fewer pixels)
   never wins. Among the full-size ones, each gets a score: sharpness (45%, on a log scale
   against the sharpest in the group), faces (35%: eyes open counts more than a smile, and one
@@ -480,6 +495,20 @@ notification and the charging setting with the face scan, and runs even without 
   copy and on a copy 8 times smaller. A blurry photo still has shapes on the small copy; a clear
   sky, a white wall or a dark night has almost nothing at either size. Under 1% is plain, and
   plain photos are never listed as blurry.
+- The thresholds were tuned with the model itself on test pictures (public-domain photos from
+  scikit-image and matplotlib, plus made-up receipts and phone screenshots):
+
+  | Pictures compared | Content score |
+  |---|---|
+  | A photo against a shifted, turned or relit copy of itself | 0.82 to 0.99 |
+  | A photo against a heavily recompressed or 15% zoomed copy | 0.75 to 0.99 |
+  | A photo against a 30% zoomed or heavily blurred copy | 0.43 to 0.99, mostly above 0.7 |
+  | Two unrelated photos | −0.2 to 0.26 (two grey ground textures: 0.83) |
+  | The same drawing in different colours | 0.46 to 0.91 |
+  | Two different receipts, or two different screenshots | 0.25 to 0.97, half above 0.5 |
+
+  The model's numbers are spread around zero, so unrelated photos already score near 0 and no
+  extra correction is needed.
 - After the update that brought the Plain group, every photo is checked again in the
   background. Similar groups stay as they were while that runs.
 - While checking, Sortr also reads the date stored in the photo itself. MediaStore leaves the
@@ -684,10 +713,20 @@ builds; release builds shrink the code to a few MB.
 | ML Kit and TensorFlow Lite native code (text reading 11.1 MB, shared ML Kit engine 11.0 MB, face detection 8.5 MB, TensorFlow Lite 4.5 MB) | 35.1 MB |
 | Face recognition model (MobileFaceNet) | 5.2 MB |
 | ML Kit face detection models | 2.9 MB |
+| Image model for similar photos and More like this (MobileNet-V3 small) | 4.1 MB |
 | Image labelling model (categories) | 2.1 MB (3.0 MB unpacked) |
 | Text reading models (search) | 1.3 MB |
 | Town and city list (Places) | 0.8 MB (1.5 MB unpacked) |
 | Texts, layouts and icons | about 0.6 MB |
+
+### Image model
+
+Similar photos and **More like this** use Google's **MobileNet-V3 (small) image embedder**
+(`app/src/main/assets/models/mobilenet_v3_small.tflite`, 4.1 MB), from the MediaPipe Image
+Embedder page: <https://ai.google.dev/edge/mediapipe/solutions/vision/image_embedder>. It's
+released by Google under the **Apache License 2.0**, ships inside the app, and runs with LiteRT
+like the face model. It takes a 224×224 RGB picture with values from 0 to 1 and gives 1,024
+numbers; a fixed random ±1 projection brings them down to 256, one signed byte each.
 
 The native code and the models are what keep everything offline, so they stay. They're stored
 uncompressed on purpose: Android then uses them straight from the app file instead of unpacking
@@ -738,8 +777,8 @@ tests.
   upgrade each version to the next, and a database from the very first version, full of sample
   data, to the latest, and check nothing is lost.
 - **Background checks.** One job, in this order: similar/blurry/plain check, exact-copy fingerprints,
-  photo locations, eyes and smiles in similar photos (for the best shot), faces, then categories
-  and text. It saves after every batch and carries on where it stopped.
+  photo locations, what's in each photo (image model), eyes and smiles in similar photos (for the
+  best shot), faces, then categories and text. It saves after every batch and carries on where it stopped.
 - **Deleting.** Empty Trash asks Android for one confirmation covering every photo, then moves
   them into the **phone's own Trash**, where Android keeps them for 30 days before removing them
   for good. **Delete permanently instead** (or **Delete permanently** on selected photos) skips
@@ -765,9 +804,12 @@ tests.
 - Very dark photos have weak edges even when they're in focus, so a sharp but badly
   underexposed photo can show up under Blurry. Slightly soft or lightly shaken photos aren't
   flagged. Look before trashing.
-- Similar photos are found by overall structure, so the same drawing in different colours, or
-  photos of the same scene taken seconds apart, also count as similar. That's usually what you
-  want for bursts, but check the group before cleaning up.
+- Similar photos need close content as well as a close outline, but the image model sees some
+  recoloured drawings (a gift box in four colours, say) as the same thing, so those can still be
+  grouped. Two photos of the same view taken within 5 minutes are grouped even when they're not
+  copies, which is usually what you want for bursts. Check the group before cleaning up.
+- A photo that hasn't been read by the image model yet (right after it's taken, or during the
+  first scan after updating) is grouped by its outline alone until it has.
 - The swipe screen's Undo covers the current session; older decisions are undone from Recent,
   which keeps 30 days.
 - The fingerprint and PIN guard the vault screens, but they aren't part of the encryption key.

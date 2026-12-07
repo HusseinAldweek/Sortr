@@ -17,11 +17,19 @@ class SimilarCandidate(val id: Long, val hash: Long, val vector: ByteArray?, val
  */
 object SimilarPhotos {
 
-    /** A hash match is a copy unless the content is less alike than this. */
-    const val COPY_MIN_SIMILARITY = 0.80
+    /**
+     * A hash match is a copy unless the content is less alike than this. Tuned on test photos:
+     * 93% of copy and burst pairs whose hashes matched scored at least this, while more than
+     * half of the recoloured drawings that matched by hash scored below it.
+     */
+    const val COPY_MIN_SIMILARITY = 0.75
 
-    /** Photos taken this close together count as one scene when their content is this alike. */
-    const val SAME_SCENE_MIN_SIMILARITY = 0.88
+    /**
+     * Photos taken this close together count as one scene when their content is this alike.
+     * Tuned on test photos: shifted, turned or relit copies of a photo scored 0.82 to 0.99,
+     * unrelated photos mostly under 0.3.
+     */
+    const val SAME_SCENE_MIN_SIMILARITY = 0.85
     const val SAME_SCENE_WINDOW_MS = 5L * 60 * 1000
 
     /** In a long run of photos with the same time (a restored backup), only this many neighbours are compared. */

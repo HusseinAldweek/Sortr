@@ -531,7 +531,7 @@ certificate as the build on your phone). Builds still sign with the original on 
 - **Test on your phone:** after the re-scan, open Blurry and look through 30 photos. Tell me how
   many are wrongly there.
 
-### 11.2 Similar photos by what's in them: L
+### 11.2 Similar photos by what's in them: L · ✅ done (Google's MobileNet-V3 small image embedder, Apache 2.0, 4.1 MB; thresholds tuned on test pictures: copies need content 0.75 or more, photos within 5 minutes group at 0.85; the model's numbers centre on zero, so no library-wide correction was needed)
 
 - **What:** Similar groups are found by **content**, not just overall shape. Two shots of the
   same scene a second apart group together even if slightly different, while unrelated
@@ -845,7 +845,7 @@ Tick these off as we go.
 
 **Phase 11: Smarter detection**
 - [x] 11.1 Better blur check
-- [ ] 11.2 Similar by content
+- [x] 11.2 Similar by content
 - [x] 11.3 Best-shot picking
 - [x] 11.4 Better face grouping
 - [x] 11.5 Smaller faces
