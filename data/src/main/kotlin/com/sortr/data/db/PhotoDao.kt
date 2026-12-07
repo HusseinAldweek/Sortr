@@ -198,6 +198,7 @@ data class PhotoMetadataUpdate(
     val indexed: Boolean = false,
     val dHash: Long? = null,
     val blurScore: Double? = null,
+    val detailScore: Double? = null,
     val contentHash: String? = null,
     val smartCategories: Int? = null,
     val pendingMovePath: String? = null,

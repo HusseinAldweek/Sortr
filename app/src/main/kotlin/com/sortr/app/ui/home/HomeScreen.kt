@@ -27,6 +27,7 @@ import androidx.compose.material.icons.automirrored.rounded.DriveFileMove
 import androidx.compose.material.icons.rounded.AutoAwesome
 import androidx.compose.material.icons.rounded.BarChart
 import androidx.compose.material.icons.rounded.BlurOn
+import androidx.compose.material.icons.rounded.CropSquare
 import androidx.compose.material.icons.rounded.CalendarMonth
 import androidx.compose.material.icons.rounded.Category
 import androidx.compose.material.icons.rounded.Check
@@ -446,6 +447,12 @@ private fun LazyListScope.browseSection(state: HomeUiState, actions: HomeActions
                     SmartTile(
                         stringResource(R.string.tile_blurry), Icons.Rounded.BlurOn, palette.teal,
                         { actions.openFilter(SessionFilter.Blurry.key) }, m, formatCount(counts.blurryToReview),
+                    )
+                },
+                { m ->
+                    SmartTile(
+                        stringResource(R.string.tile_plain), Icons.Rounded.CropSquare, palette.blue,
+                        { actions.openFilter(SessionFilter.Plain.key) }, m, formatCount(counts.plainToReview),
                     )
                 },
                 { m ->

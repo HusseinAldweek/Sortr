@@ -100,6 +100,7 @@ fun sessionTitle(filter: SessionFilter, personName: String? = null): String = wh
     is SessionFilter.Source -> stringResource(filter.source.labelRes)
     SessionFilter.Videos -> stringResource(R.string.session_videos)
     SessionFilter.Blurry -> stringResource(R.string.session_blurry)
+    SessionFilter.Plain -> stringResource(R.string.session_plain)
     SessionFilter.Duplicates -> stringResource(R.string.session_duplicates)
     SessionFilter.ExactDuplicates -> stringResource(R.string.session_exact_duplicates)
     SessionFilter.Largest -> stringResource(R.string.session_largest)

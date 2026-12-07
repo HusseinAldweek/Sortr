@@ -83,7 +83,7 @@ class LibraryRepositoryImpl @Inject constructor(
     }.distinctUntilChanged()
 
     override fun observeQuickCounts(): Flow<QuickCounts> = combine(
-        libraryDao.observeQuickCounts(BlurMeter.BLURRY_THRESHOLD, SessionFilter.LARGE_FILE_BYTES),
+        libraryDao.observeQuickCounts(BlurMeter.BLURRY_THRESHOLD, BlurMeter.PLAIN_DETAIL, SessionFilter.LARGE_FILE_BYTES),
         observeAlbums(),
         observeDateBuckets(),
     ) { counts, albums, buckets ->
@@ -91,6 +91,7 @@ class LibraryRepositoryImpl @Inject constructor(
             videosToReview = counts.videosToReview,
             videos = counts.videos,
             blurryToReview = counts.blurryToReview,
+            plainToReview = counts.plainToReview,
             largeToReview = counts.largeToReview,
             albums = albums.size,
             years = buckets.map { it.year }.distinct().size,

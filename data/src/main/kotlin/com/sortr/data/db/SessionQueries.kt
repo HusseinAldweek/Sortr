@@ -108,9 +108,14 @@ internal object SessionQueries {
         is SessionFilter.Source -> Clause(filter.source.patterns.joinToString(" OR ") { "relativePath LIKE ?" }, filter.source.patterns)
         SessionFilter.Videos -> Clause("mediaType = 'VIDEO'")
         SessionFilter.Blurry -> Clause(
-            "mediaType = 'IMAGE' AND blurScore >= 0 AND blurScore < ?",
-            listOf(BlurMeter.BLURRY_THRESHOLD),
+            "mediaType = 'IMAGE' AND blurScore >= 0 AND blurScore < ? AND detailScore >= ?",
+            listOf(BlurMeter.BLURRY_THRESHOLD, BlurMeter.PLAIN_DETAIL),
             order = "blurScore ASC, mediaStoreId DESC",
+        )
+        SessionFilter.Plain -> Clause(
+            "mediaType = 'IMAGE' AND detailScore >= 0 AND detailScore < ?",
+            listOf(BlurMeter.PLAIN_DETAIL),
+            order = "detailScore ASC, mediaStoreId DESC",
         )
         SessionFilter.Largest -> Clause("size >= ?", listOf(SessionFilter.LARGE_FILE_BYTES), order = "size DESC, mediaStoreId DESC")
         SessionFilter.Duplicates, SessionFilter.ExactDuplicates, SessionFilter.QuickClean ->

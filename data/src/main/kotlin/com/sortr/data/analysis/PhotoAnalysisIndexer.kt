@@ -51,8 +51,11 @@ class PhotoAnalysisIndexer @Inject constructor(
         }
         db.withTransaction {
             results.forEach { (photo, result) ->
-                // Photos that can't be read get −1 so they aren't retried forever or flagged as blurry.
-                libraryDao.setAnalysis(photo.mediaStoreId, result?.hash, result?.blurScore ?: UNREADABLE)
+                // Photos that can't be read get −1 so they aren't retried forever or flagged as blurry or plain.
+                libraryDao.setAnalysis(
+                    photo.mediaStoreId, result?.hash,
+                    result?.sharpness?.score ?: UNREADABLE, result?.sharpness?.detail ?: UNREADABLE,
+                )
                 // Without a MediaStore capture date the photo was filed under the day it was
                 // added to the phone. Its own date wins when it's clearly different; a real
                 // MediaStore date is never more than a time-zone difference away from it.

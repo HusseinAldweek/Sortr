@@ -103,7 +103,9 @@ You don't have to do it all at once. Each section stands on its own.
   instead.
 - [ ] **E4b** Get a second copy of a video, e.g. send it to yourself on WhatsApp, or Shrink it and
   keep the original → after the next scan, both are grouped in **Similar**.
-- [ ] **E5** **Blurry** → mostly out-of-focus photos (plain skies and walls can show up too).
+- [ ] **E5** **Blurry** → out-of-focus and shaken photos. Plain skies and walls aren't there, and a
+  portrait with a sharp face on a soft background isn't either. Look through 30: how many are wrong?
+- [ ] **E5b** **Plain** → photos with almost nothing in them (sky, wall, dark night, pocket shots).
 - [ ] **E6** **Videos**, **Large files** → open quickly, largest first for Large files.
 - [ ] **E7** **Categories** → Documents, Receipts, Memes, Food, Pets look mostly right.
 - [ ] **E8** **Search** → type a word you know is written in a photo (a shop name, a sign) →

@@ -89,6 +89,7 @@ data class QuickCounts(
     val videosToReview: Int = 0,
     val videos: Int = 0,
     val blurryToReview: Int = 0,
+    val plainToReview: Int = 0,
     val largeToReview: Int = 0,
     val albums: Int = 0,
     val years: Int = 0,

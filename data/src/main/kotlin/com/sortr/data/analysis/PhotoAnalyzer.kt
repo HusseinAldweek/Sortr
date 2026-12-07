@@ -8,6 +8,7 @@ import android.net.Uri
 import android.util.Log
 import com.sortr.domain.analysis.BlurMeter
 import com.sortr.domain.analysis.PerceptualHash
+import com.sortr.domain.analysis.Sharpness
 import dagger.hilt.android.qualifiers.ApplicationContext
 import java.time.LocalDateTime
 import java.time.ZoneId
@@ -20,7 +21,7 @@ import kotlin.math.roundToInt
 
 class PhotoFingerprint(
     val hash: Long,
-    val blurScore: Double,
+    val sharpness: Sharpness,
     /** When the photo says it was taken (EXIF), in epoch millis; null if it doesn't say. */
     val exifDateTaken: Long?,
     /** Full size of the photo, before it was shrunk for analysis. */
@@ -28,7 +29,7 @@ class PhotoFingerprint(
     val height: Int,
 )
 
-/** Photo → perceptual hash and sharpness score, from a small greyscale copy. Fully on-device. */
+/** Photo → perceptual hash, sharpness and detail, from a small greyscale copy. Fully on-device. */
 @Singleton
 class PhotoAnalyzer @Inject constructor(
     @ApplicationContext private val context: Context,
@@ -47,7 +48,7 @@ class PhotoAnalyzer @Inject constructor(
             val gray = gray(bitmap)
             PhotoFingerprint(
                 hash = PerceptualHash.dHash(gray, width, height),
-                blurScore = BlurMeter.laplacianVariance(gray, width, height),
+                sharpness = BlurMeter.measure(gray, width, height),
                 exifDateTaken = exifDateTaken(uri),
                 width = fullWidth,
                 height = fullHeight,

@@ -222,7 +222,7 @@ hidden media (this one can be dismissed). Then, when there's something to show, 
 **daily goal** with your streak, and **On this day**: photos taken on today's date in earlier
 years, as their own session. Below that:
 
-Tiles and rows that stand for a group of photos (Blurry, Videos, Large files, Categories, a year
+Tiles and rows that stand for a group of photos (Blurry, Plain, Videos, Large files, Categories, a year
 or month, an app, On this day, Screenshots, WhatsApp's parts) open that group's photos first:
 everything in it, sorted or not, with a **Sort these photos** button. Tapping a photo there opens
 it full screen; **Select** (or holding one and dragging) picks photos to share, move or delete.
@@ -232,7 +232,8 @@ it full screen; **Select** (or holding one and dragging) picks photos to share, 
   - **Albums:** every folder with photos or videos.
   - **Duplicates:** exact copies of the same photo or video.
   - **Similar:** groups of near-identical photos.
-  - **Blurry:** photos that look out of focus.
+  - **Blurry:** photos that look out of focus or shaken.
+  - **Plain:** photos with almost nothing in them: a clear sky, a white wall, a dark night.
   - **Videos.**
   - **Large files:** 5 MB and over, largest first.
   - **Categories:** documents, receipts, memes, food and pets.
@@ -376,7 +377,7 @@ and names are blanked out and nothing from a photo is included. The newest 10 ar
 The version in Settings → About comes from `sortr.versionName` and `sortr.versionCode` in
 `gradle.properties`; the code goes up by one for every build sent to the phone.
 
-### Similar and blurry photos
+### Similar, blurry and plain photos
 
 A background job checks every photo once, newest first, in batches of 48, working on 2 to 4
 photos at a time (half the phone's cores). It shares the
@@ -390,8 +391,20 @@ notification and the charging setting with the face scan, and runs even without 
   largest file, then the oldest. Tap another photo to keep that one instead. **Keep best, trash
   N** sends the others to the Trash, with Undo. **Keep all** marks the group as not duplicates.
   **Clean up all groups** does every group at once, after a confirmation.
-- **Blurry** uses the variance of the Laplacian (an edge filter) on a copy at most 512 px wide.
-  Below 60 counts as blurry.
+- **Blurry** works on a greyscale copy at most 512 px wide, cut into a 4×4 grid. Each tile gets
+  the variance of the Laplacian (an edge filter), and the photo's score is the average of its
+  two sharpest tiles, so a sharp subject on a soft background isn't called blurry. Below 100
+  counts as blurry.
+- **Shake** smears a photo in one direction. Sortr compares the edge strength left–right with
+  up–down (and the two diagonals). When one direction has far less than the other, and the
+  photo's broad shapes aren't that one-sided themselves (blinds and stripes are), the score is
+  lowered, so shaken photos show up under Blurry even when the edges across the shake are sharp.
+- **Plain** is measured separately: the share of the photo with visible edges, on the 512 px
+  copy and on a copy 8 times smaller. A blurry photo still has shapes on the small copy; a clear
+  sky, a white wall or a dark night has almost nothing at either size. Under 1% is plain, and
+  plain photos are never listed as blurry.
+- After the update that brought the Plain group, every photo is checked again in the
+  background. Similar groups stay as they were while that runs.
 - While checking, Sortr also reads the date stored in the photo itself. MediaStore leaves the
   date empty for photos whose camera didn't record a time zone, and those photos would
   otherwise be filed under the day they were added to the phone.
@@ -614,7 +627,7 @@ losing data.
   saved immediately, so leaving halfway loses nothing.
 - **Undo.** The last 50 decisions of the current session can be undone, one at a time, and
   any decision from the last 30 days from **Recent**.
-- **Background checks.** One job, in this order: similar/blurry check, exact-copy fingerprints,
+- **Background checks.** One job, in this order: similar/blurry/plain check, exact-copy fingerprints,
   photo locations, faces, then categories and text. It saves after every batch and carries on where it stopped.
 - **Deleting.** Empty Trash asks Android for one confirmation covering every photo, then moves
   them into the **phone's own Trash**, where Android keeps them for 30 days before removing them
@@ -638,8 +651,9 @@ losing data.
 - Videos are checked from three stills each, so a clip that only shares a few seconds with
   another one (a trimmed copy, say) isn't found as similar, and a person seen only between those
   stills isn't found.
-- The blur check can't tell a blurry photo from a plain one: a clear sky, a white wall or a
-  dark night shot can also show up under Blurry. Look before trashing.
+- Very dark photos have weak edges even when they're in focus, so a sharp but badly
+  underexposed photo can show up under Blurry. Slightly soft or lightly shaken photos aren't
+  flagged. Look before trashing.
 - Similar photos are found by overall structure, so the same drawing in different colours, or
   photos of the same scene taken seconds apart, also count as similar. That's usually what you
   want for bursts, but check the group before cleaning up.

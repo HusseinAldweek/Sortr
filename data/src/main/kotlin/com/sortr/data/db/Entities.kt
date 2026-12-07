@@ -36,6 +36,9 @@ data class PhotoEntity(
     val dHash: Long? = null,
     /** Sharpness score; null until analysed, −1 if the photo couldn't be read. */
     val blurScore: Double? = null,
+    /** How much detail the photo has (see BlurMeter); null until analysed, −1 if unreadable. */
+    @ColumnInfo(defaultValue = "NULL")
+    val detailScore: Double? = null,
     @ColumnInfo(defaultValue = "'IMAGE'")
     val mediaType: MediaType = MediaType.IMAGE,
     /** Video length in milliseconds; null for photos. */

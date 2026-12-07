@@ -43,13 +43,15 @@ interface LibraryDao {
     @Query(
         "SELECT COALESCE(SUM(CASE WHEN mediaType = 'VIDEO' AND $TO_REVIEW THEN 1 ELSE 0 END), 0) AS videosToReview, " +
             "COALESCE(SUM(CASE WHEN mediaType = 'VIDEO' THEN 1 ELSE 0 END), 0) AS videos, " +
-            "COALESCE(SUM(CASE WHEN mediaType = 'IMAGE' AND blurScore >= 0 AND blurScore < :blurThreshold AND $TO_REVIEW " +
-            "THEN 1 ELSE 0 END), 0) AS blurryToReview, " +
+            "COALESCE(SUM(CASE WHEN mediaType = 'IMAGE' AND blurScore >= 0 AND blurScore < :blurThreshold " +
+            "AND detailScore >= :plainDetail AND $TO_REVIEW THEN 1 ELSE 0 END), 0) AS blurryToReview, " +
+            "COALESCE(SUM(CASE WHEN mediaType = 'IMAGE' AND detailScore >= 0 AND detailScore < :plainDetail AND $TO_REVIEW " +
+            "THEN 1 ELSE 0 END), 0) AS plainToReview, " +
             "COALESCE(SUM(CASE WHEN size >= :largeBytes AND $TO_REVIEW THEN 1 ELSE 0 END), 0) AS largeToReview, " +
             "COALESCE(SUM(isFavorite), 0) AS favorites " +
             "FROM photos WHERE $IN_LIBRARY",
     )
-    fun observeQuickCounts(blurThreshold: Double, largeBytes: Long): Flow<QuickCountsRow>
+    fun observeQuickCounts(blurThreshold: Double, plainDetail: Double, largeBytes: Long): Flow<QuickCountsRow>
 
     @Query(
         "SELECT (SELECT COUNT(*) FROM actions WHERE action = 'KEEP') AS kept, " +
@@ -78,8 +80,8 @@ interface LibraryDao {
     @Query("SELECT * FROM photos WHERE blurScore IS NULL AND mediaType = 'IMAGE' AND $IN_LIBRARY ORDER BY dateTaken DESC LIMIT :limit")
     suspend fun unanalysed(limit: Int): List<PhotoEntity>
 
-    @Query("UPDATE photos SET dHash = :hash, blurScore = :blurScore WHERE mediaStoreId = :id")
-    suspend fun setAnalysis(id: Long, hash: Long?, blurScore: Double)
+    @Query("UPDATE photos SET dHash = :hash, blurScore = :blurScore, detailScore = :detailScore WHERE mediaStoreId = :id")
+    suspend fun setAnalysis(id: Long, hash: Long?, blurScore: Double, detailScore: Double)
 
     @Query("UPDATE photos SET width = :width, height = :height WHERE mediaStoreId = :id")
     suspend fun setDimensions(id: Long, width: Int, height: Int)
@@ -220,7 +222,7 @@ data class AlbumRow(
 
 data class DateBucketRow(val year: Int, val month: Int, val count: Int, val sizeBytes: Long, val toReview: Int)
 
-data class QuickCountsRow(val videosToReview: Int, val videos: Int, val blurryToReview: Int, val largeToReview: Int, val favorites: Int)
+data class QuickCountsRow(val videosToReview: Int, val videos: Int, val blurryToReview: Int, val plainToReview: Int, val largeToReview: Int, val favorites: Int)
 
 data class StatsRow(
     val kept: Int,

@@ -517,7 +517,7 @@ certificate as the build on your phone). Builds still sign with the original on 
 
 ## Phase 11: Smarter detection
 
-### 11.1 Better blur check: M
+### 11.1 Better blur check: M · ✅ done (tuned on 68 test photos made from real ones: sharp, out of focus, shaken, plain, and a sharp subject on a soft background; very dark photos can still show as blurry)
 
 - **What:** Blurry stops listing clear-but-plain photos (sky, white wall, dark night) as blurry.
   Those go to a separate **Plain** group, so you can still clean them up if you want.
@@ -927,7 +927,7 @@ Tick these off as we go.
 - [x] 10.4 Share without location
 
 **Phase 11: Smarter detection**
-- [ ] 11.1 Better blur check
+- [x] 11.1 Better blur check
 - [ ] 11.2 Similar by content
 - [ ] 11.3 Best-shot picking
 - [ ] 11.4 Better face grouping

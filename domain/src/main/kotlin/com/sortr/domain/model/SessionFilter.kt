@@ -43,9 +43,14 @@ sealed interface SessionFilter {
         override val key = "videos"
     }
 
-    /** Photos with a low sharpness score, blurriest first. */
+    /** Photos with a low sharpness score, blurriest first. Plain photos aren't included. */
     data object Blurry : SessionFilter {
         override val key = "blurry"
+    }
+
+    /** Photos with almost nothing in them (a clear sky, a white wall, a dark night), plainest first. */
+    data object Plain : SessionFilter {
+        override val key = "plain"
     }
 
     /** In each group of similar photos, every copy except the best one. */
@@ -140,6 +145,7 @@ sealed interface SessionFilter {
                 "unsorted-faces" -> UnsortedFaces
                 "videos" -> Videos
                 "blurry" -> Blurry
+                "plain" -> Plain
                 "duplicates" -> Duplicates
                 "exact-duplicates" -> ExactDuplicates
                 "largest" -> Largest

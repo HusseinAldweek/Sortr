@@ -26,6 +26,7 @@ class SessionFilterTest {
             SessionFilter.Source(MediaSource.SNAPCHAT),
             SessionFilter.Videos,
             SessionFilter.Blurry,
+            SessionFilter.Plain,
             SessionFilter.Duplicates,
             SessionFilter.ExactDuplicates,
             SessionFilter.Largest,

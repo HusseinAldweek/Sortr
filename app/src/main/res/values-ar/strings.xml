@@ -1422,4 +1422,8 @@
 
     <string name="share_location_body_video">حفظ هذا الفيديو مكان تصويره. احذفه حتى لا يراه من ترسله إليه. تبقى نسختك محتفظة به.</string>
     <string name="share_failed">تعذّرت مشاركة بعض العناصر بدون موقعها، لذا لم تُرسل.</string>
+
+    <!-- Plain photos (little detail: sky, walls, dark shots) -->
+    <string name="tile_plain">بلا تفاصيل</string>
+    <string name="session_plain">صور بلا تفاصيل</string>
 </resources>

@@ -1083,4 +1083,8 @@
 
     <string name="share_location_body_video">This video saved where it was filmed. Leave it out so people you send it to can\'t see it. Your own copy keeps it.</string>
     <string name="share_failed">Some items couldn\'t be shared without their location, so they were left out.</string>
+
+    <!-- Plain photos (little detail: sky, walls, dark shots) -->
+    <string name="tile_plain">Plain</string>
+    <string name="session_plain">Plain photos</string>
 </resources>
