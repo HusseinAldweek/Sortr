@@ -28,10 +28,14 @@ class ExpressionIndexer @Inject constructor(
     /** Photos still to read, worked out once per run of the background job. */
     private var queue: ArrayDeque<Long>? = null
 
-    /** How many photos in similar groups haven't had their faces read. Works the groups out afresh. */
+    /**
+     * How many photos in similar groups haven't had their faces read. Works the groups out afresh
+     * and doesn't keep the answer: asked before the gallery is read, it would be "none", and later
+     * runs would skip photos that were added since.
+     */
     suspend fun pending(): Int {
         queue = null
-        return load().size
+        return findPending().size
     }
 
     /** Reads the next batch. Returns how many photos it handled; 0 means everything is done. */
@@ -52,11 +56,11 @@ class ExpressionIndexer @Inject constructor(
         return ids.size
     }
 
-    private suspend fun load(): ArrayDeque<Long> {
-        queue?.let { return it }
+    private suspend fun load(): ArrayDeque<Long> = queue ?: ArrayDeque(findPending()).also { queue = it }
+
+    private suspend fun findPending(): List<Long> {
         val inGroups = duplicates.groups().flatMap { group -> group.photos.filterNot { it.isVideo }.map { it.id } }
-        val pending = inGroups.chunked(SQL_CHUNK).flatMap { libraryDao.withoutFaceScore(it) }.map { it.mediaStoreId }
-        return ArrayDeque(pending).also { queue = it }
+        return inGroups.chunked(SQL_CHUNK).flatMap { libraryDao.withoutFaceScore(it) }.map { it.mediaStoreId }
     }
 
     private companion object {

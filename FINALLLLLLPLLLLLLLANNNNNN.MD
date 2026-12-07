@@ -645,7 +645,7 @@ certificate as the build on your phone). Builds still sign with the original on 
   - Arabic RTL screenshots of every screen
 - **Done when:** the suite passes and runs with one command.
 
-### 12.3 App size: S–M
+### 12.3 App size: S–M · ✅ done (face outline model and other languages' library texts left out, about 2.2 MB; the rest is ML Kit's offline engines and models, see README **App size**)
 
 - **What:** Make the app as small as possible without losing features.
 - **Facts:** about 52 MB for the phone build. Most of that is ML Kit's offline models and native
@@ -824,7 +824,7 @@ Not possible: F-Droid (the open-source store) doesn't accept apps that use Googl
 | Scan order slightly affects grouping | 11.4 (full regroup on charge) |
 | First visit to a face-heavy page decodes faces | 6.6 (pre-built face cache) |
 | Faces under 80 px ignored | 11.5 ✅ ("Include small faces") |
-| App is large (52 MB / 111 MB) | 12.3 (small wins only; see the reason there) |
+| App is large (about 50 MB / 110 MB) | 12.3 ✅ (small wins only; see the reason there) |
 | Categories are best guesses | 11.6 |
 | Text search doesn't read Arabic | 11.7 (optional) |
 | Text read from photos stored unencrypted | Not planned |
@@ -911,7 +911,7 @@ Tick these off as we go.
 **Phase 12: Quality**
 - [x] 12.1 Database upgrade tests
 - [x] 12.2 Screen tests
-- [ ] 12.3 App size
+- [x] 12.3 App size
 - [ ] 12.4 Battery check
 - [ ] 12.5 Code clean-up
 

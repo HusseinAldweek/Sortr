@@ -122,7 +122,7 @@ after reboot.
    ```
 
 The build makes one APK per processor type, because ML Kit's native code is large. Almost every
-phone from the last several years takes `arm64-v8a` (about 52 MB). If Android says the app isn't
+phone from the last several years takes `arm64-v8a` (about 50 MB). If Android says the app isn't
 compatible, use `app-universal-release.apk`, which works everywhere but is about twice the size.
 Release builds are signed with the same local key as debug builds, so they install over each
 other and keep your data.
@@ -645,6 +645,34 @@ How it stays fast:
 - **Face pictures** for the People screens are cut ahead of time after a scan, while charging
   (up to 3,000, about 40 MB), so People opens without blank squares.
 
+## App size
+
+Where the arm64 app's space goes. Everything except the code is the same in debug and release
+builds; release builds shrink the code to a few MB.
+
+| Part | Size |
+|---|---|
+| ML Kit and TensorFlow Lite native code (text reading 11.1 MB, shared ML Kit engine 11.0 MB, face detection 8.5 MB, TensorFlow Lite 4.5 MB) | 35.1 MB |
+| Face recognition model (MobileFaceNet) | 5.2 MB |
+| ML Kit face detection models | 2.9 MB |
+| Image labelling model (categories) | 2.1 MB (3.0 MB unpacked) |
+| Text reading models (search) | 1.3 MB |
+| Town and city list (Places) | 0.8 MB (1.5 MB unpacked) |
+| Texts, layouts and icons | about 0.6 MB |
+
+The native code and the models are what keep everything offline, so they stay. They're stored
+uncompressed on purpose: Android then uses them straight from the app file instead of unpacking
+a second copy on the phone, which saves more space than compressing would.
+
+Trimmed:
+
+- **ML Kit's face outline model** (1.0 MB): Sortr never asks for face outlines, only for the
+  eyes, nose and mouth, so it's left out.
+- **Library texts in other languages** (1.2 MB): the libraries Sortr uses ship their own texts in
+  about 80 languages. Only English and Arabic are kept, the languages Sortr itself is in.
+
+Leftover debug-only libraries: none. The preview and test helpers are only in debug builds.
+
 ## Project layout
 
 ```
@@ -735,8 +763,8 @@ tests.
   so people in the far background of group photos aren't grouped, unless **Include small faces**
   is on. Even then, faces under 48 px in the 1920 px copy (about 2.5% of the width) and faces
   in photos where the first look found fewer than two people are skipped.
-- ML Kit's native code makes the app large: about 52 MB for the arm64 release APK, 111 MB for the
-  universal one, and debug builds bigger still.
+- ML Kit's native code makes the app large: about 50 MB for the arm64 release APK, about 110 MB
+  for the universal one, and debug builds bigger still. See **App size**.
 - Categories are best guesses from a general image model and the text in a photo. Memes in
   particular are guessed from short text in pictures from chat apps.
 - Text search finds text in Latin letters (English, French, Spanish…); ML Kit's bundled reader
