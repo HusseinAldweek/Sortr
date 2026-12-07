@@ -17,7 +17,7 @@ What's left falls into five groups:
    it's lost, the next update won't install and you'd lose the vault. Fixing that comes first,
    together with crash safety, automatic backups and a full test on your real phone.
 2. **New features.** Phone's Trash (30-day undo), favorites, Quick clean, your own swipe setups,
-   shrinking big videos, videos in the vault, Places, and an app lock.
+   shrinking big videos, Places, and an app lock.
 3. **Smarter detection.** A blur check that isn't fooled by plain photos, similar photos found
    by what's in them, best-shot picking, better face grouping, and checking videos too.
 4. **Fixing the README's known limitations.** Every one of them is mapped to a fix below, or
@@ -42,8 +42,8 @@ answer, I'll go with my recommendation.
 | 2 | **Play Store?** Will Sortr ever be published for other people? | Yes / No / Maybe later | Decide by Phase 16. It changes answer 1 and adds the work in 16.3. | Phase 16 |
 | 3 | **Emptying Sortr's Trash.** What should "Empty Trash" do? | **Phone's Trash:** photos can be recovered for 30 days, but space is only freed after 30 days. **Permanent:** space freed now, no way back. **Ask each time.** | **Phone's Trash by default**, plus a separate "Delete permanently" button when you need the space now. | Phase 7 |
 | 4 | **Restoring from Trash.** Should a restored photo count as Kept or come back to be sorted again? | Kept / Unsorted | **Kept.** You rescued it, so you clearly want it. | Phase 7 |
-| 5 | **Strong vault.** Should the PIN become part of the vault's encryption key? | Yes / No | **Yes**, with a one-time recovery code you write down. If you forget both the PIN and the code, the vault can't be opened (your backups still can). | Phase 10 |
-| 6 | **Encrypt the whole app database** (sorting history, text read from photos)? | Yes / No | **No.** Android already encrypts app storage while the phone is locked. Encrypting again adds about 4 MB and slows searching, for little gain. | Phase 10 |
+| 5 | ~~**Strong vault.**~~ | Dropped with Phase 10 | | |
+| 6 | ~~**Encrypt the whole app database**~~ (sorting history, text read from photos)? | Yes / No | **No.** Android already encrypts app storage while the phone is locked. Encrypting again adds about 4 MB and slows searching, for little gain. | Dropped with Phase 10 |
 | 7 | **Places.** OK for Sortr to ask Android's "photo location" permission? | Yes / No | **Yes.** Locations stay on the phone and are never sent anywhere (Sortr has no internet access). | Phase 11 |
 | 8 | **App lock.** Offer a fingerprint/PIN lock for the whole app? | Yes / No | **Yes, off by default**, switched on in Settings. | Phase 12 |
 | 9 | **Arabic text search.** Add a second, slower text reader that understands Arabic? | Yes / No | **No**, unless you often search for Arabic text in screenshots. It makes the app about 15 MB bigger and reading takes seconds per photo. | Phase 13 |
@@ -84,7 +84,7 @@ sessions). These describe how much work an item is, not a promise of dates.
 | 7 | Safer deleting and small fixes | Phone's Trash, favorites, restore fixes, partial access, empty folders, vault lock fix | M–L |
 | 8 | Faster sorting | Quick clean, your own swipe setups (GF mode rebuilt on top) | L |
 | 9 | Videos | A better video player, shrinking big videos, similar videos, faces in videos | L |
-| 10 | Vault 2.0 | New vault file format, videos in the vault, strong vault, encrypted vault details, safer backups | L |
+| 10 | ~~Vault 2.0~~ | Removed (you don't need a vault) | |
 | 11 | Places | Where photos were taken, offline place names, Places page, share without location | L |
 | 12 | App lock | Lock the whole app, hide it from recent apps | M |
 | 13 | Smarter detection | Better blur check, similar by content, best shot, better faces, "more like this" | L |
@@ -94,7 +94,6 @@ sessions). These describe how much work an item is, not a promise of dates.
 
 Why this order: protecting your data comes first, because a lost key or a crash can cost you the
 vault. Phase 7 makes deleting reversible before the bigger features add more ways to delete.
-Videos (9) come before Vault 2.0 (10) because the vault's video playback reuses the new player.
 Detection (13) comes late because it needs a model file and lots of tuning on real photos. Tests
 and upgrades (14, 15) come last so they cover the finished app.
 
@@ -464,132 +463,12 @@ certificate as the build on your phone). Builds still sign with the original on 
 
 ---
 
-## Phase 10: Vault 2.0
+## Phase 10: Vault 2.0 (removed)
 
-All of these change how the vault stores things, so they're built and tested together, with one
-careful migration of your existing vault.
-
-### 10.1 New vault file format (works in pieces): L
-
-- **What:** The vault stores each file in small encrypted pieces instead of one block. You won't
-  see a difference, except that big files open faster and use less memory.
-- **Why:** Needed for videos (10.2). A video can't be decrypted into memory all at once, but it
-  can be decrypted piece by piece while playing, still only in memory.
-- **How (technical):**
-  - Format v2:
-    - The header holds the magic `SORTRV2`, the version, the chunk size (64 KB), the wrapped
-      per-file key and a nonce prefix.
-    - Each chunk is AES-GCM with nonce = prefix ‖ index, and AAD = header hash ‖ index ‖
-      is-last flag, so reordering or truncation is detected. This is the same idea as the
-      backup format.
-  - Random-access reads decrypt only the needed chunks.
-  - A background migration converts v1 files one by one: decrypt into memory, write v2,
-    verify SHA-256, replace atomically (write, fsync, rename). Never more than one file at a
-    time.
-  - v1 stays readable as a fallback.
-- **Watch out:** this is the riskiest step in the plan, because it touches existing vault files.
-  It gets the most tests:
-  - round trips with random sizes, including 0 bytes, 1 byte and exact chunk multiples
-  - tampering, truncation and reordering
-  - a migration interrupted halfway (power cut) that resumes correctly
-- **Done when:** all tests pass and a migrated vault on the emulator opens every photo with the
-  same hash as before.
-- **Test on your phone:** **export a vault backup first** (Settings → Export vault backup).
-  Then install, open the vault and open several photos. They all look right.
-
-### 10.2 Videos in the vault: L
-
-- **What:** Swiping up on a video puts it in the vault, and it plays from there. Sharing videos
-  into the vault from other apps works too.
-- **Why:** The most-asked gap: right now the vault refuses videos.
-- **How (technical):**
-  - Encrypt in chunks (10.1) as a stream, so a 2 GB video never sits in memory.
-  - The thumbnail is a frame from the video, encrypted.
-  - Playback goes through a custom Media3 `DataSource` that decrypts the requested chunks
-    into memory buffers, and nothing else.
-  - Verification before removing the original hashes chunk by chunk.
-  - Backups stream videos in and out.
-  - The vault screen shows the video length and supports the player from 9.1.
-- **Watch out:** encrypting a big video takes time, so a progress indicator appears. Restoring
-  writes it back to its album like photos.
-- **Done when:** a 1 GB test video goes in, plays with seeking, restores, and is byte-identical.
-- **Test on your phone:**
-  1. Swipe up on a video and allow Android's removal dialog.
-  2. Open it in the vault: it plays, and seeking works.
-  3. Restore it: it's back in its album and plays.
-
-### 10.3 Strong vault (the PIN is part of the key): L
-
-- **What:** With this on (decision 5), the vault can only be opened with your PIN, fingerprint or
-  recovery code. A copy of the phone's storage alone isn't enough. Swiping up still works
-  **without** asking for the PIN.
-- **Why:** The README says the PIN guards the vault screens but isn't part of the encryption.
-  This closes that gap.
-- **How (technical):**
-  - A public/private key pair (hybrid encryption, like email encryption):
-    - new per-file keys are wrapped with the **public** key, so encrypting needs no PIN;
-    - the **private** key is needed to open anything.
-  - The private key is stored three ways:
-    - wrapped by a key derived from the PIN (PBKDF2, 600k iterations) **combined with** a
-      Keystore-bound key, so a short PIN can't be brute-forced off the phone;
-    - wrapped by a biometric-bound Keystore key, for the fingerprint;
-    - wrapped by a 24-character **recovery code** shown once.
-  - Changing the PIN re-wraps the private key only.
-  - Turning it on re-wraps every existing per-file key (fast, no re-encryption of photos).
-- **Watch out:** if you forget the PIN **and** lose the recovery code, the vault is gone. That's
-  the price of real protection. Exported backups still open with their own password.
-- **Done when:** with strong vault on, files can't be decrypted using the Keystore key alone
-  (unit-tested), and the PIN, fingerprint and recovery code each unlock it.
-- **Test on your phone:**
-  1. Settings → Vault → Strong vault → On. Write down the recovery code shown.
-  2. Swipe up on a photo: no PIN asked. Open the vault: PIN or fingerprint asked, and the photo
-     opens.
-  3. Change the PIN: the vault still opens with the new PIN.
-
-### 10.4 Vault names and dates encrypted: M
-
-- **What:** File names, dates, album names and sizes of vault items are stored encrypted too.
-- **Why:** The README says only the photos themselves and thumbnails are encrypted; the details
-  aren't.
-- **How (technical):**
-  - Vault rows keep only an id, an opaque file name and an encrypted metadata blob (AES-GCM
-    under the vault key).
-  - Sorting and showing details happen in memory after unlock.
-  - A migration encrypts existing rows.
-- **Done when:** the vault table in the database contains no readable names or dates.
-- **Test on your phone:** the vault looks and sorts exactly as before.
-
-### 10.5 Lock the progress file with a password: S
-
-- **What:** When saving your sorting progress (or the automatic backup from 6.4), you can choose
-  **"Lock with a password"**.
-- **Why:** The README warns the progress file is plain text with file names.
-- **How:** Reuse the backup format: a `SORTRPRG` header, PBKDF2 and AES-GCM chunks. Plain v1/v2
-  files still import.
-- **Done when:** a locked file opens only with its password, and a wrong password gets a clear
-  message.
-- **Test on your phone:** Save progress with a password, then restore it and enter the password.
-
-### 10.6 Backups remember albums: S–M
-
-- **What:** Importing a vault backup puts each photo back in its **original album** when you
-  restore it, instead of `Pictures/Sortr`.
-- **Why:** A README limitation.
-- **How:** Backup format v2 stores each item's original folder (encrypted, inside the backup).
-  The importer saves it with the vault item. Old backups still import to `Pictures/Sortr`.
-- **Done when:** export → wipe vault → import → restore puts photos in their original albums.
-- **Test on your phone:** export a backup, import it into a test vault on the emulator first. On
-  the phone, just check a new backup imports fine.
-
-### 10.7 (Optional) Encrypt the whole app database: M
-
-- **What:** Encrypt Sortr's entire database: history, the text read from photos, face data.
-- **Recommendation:** **don't** (decision 6). Android already encrypts each app's storage while
-  the phone is locked. This would add about 4 MB and slow down search.
-- **How, if chosen:** SQLCipher with a Keystore-wrapped key, and a one-time migration of the
-  existing database.
-
-> **Stop after Phase 10.** Before installing this phase on your phone, **export a vault backup**.
+Removed on 7 December 2026 at your request: you don't need a vault, so nothing more is built
+for it (no new file format, videos in the vault, strong vault, encrypted details or backup
+changes). The vault that's already in the app is left as it is. The one item that wasn't about
+the vault, locking the progress file with a password, moved to 15.4.
 
 ---
 
@@ -900,6 +779,17 @@ careful migration of your existing vault.
 - **What:** Re-generate the baseline profile (the hints that make the app start and scroll faster).
 - **Done when:** the new profile is in the release build, and start-up is no slower than before.
 
+### 15.4 Lock the progress file with a password: S (moved here from the removed Phase 10)
+
+- **What:** When saving your sorting progress (or the automatic backup from 6.4), you can choose
+  **"Lock with a password"**.
+- **Why:** The README warns the progress file is plain text with file names.
+- **How:** Reuse the backup format: a `SORTRPRG` header, PBKDF2 and AES-GCM chunks. Plain v1/v2
+  files still import.
+- **Done when:** a locked file opens only with its password, and a wrong password gets a clear
+  message.
+- **Test on your phone:** Save progress with a password, then restore it and enter the password.
+
 > **Stop after Phase 15.**
 
 ---
@@ -994,14 +884,14 @@ Not possible: F-Droid (the open-source store) doesn't accept apps that use Googl
 
 | README limitation | Fixed by |
 |---|---|
-| Videos can't go in the vault | 10.1 + 10.2 |
+| Videos can't go in the vault | Not planned (Phase 10 removed) |
 | Videos aren't checked for similarity or faces | 9.3 |
 | Blur check can't tell blurry from plain | 13.1 |
 | Similar photos found by overall structure | 13.2 |
 | Swipe Undo covers only the current session (older undo is in Recent) | Stays: that's by design, and Recent covers 30 days |
-| PIN and fingerprint aren't part of the encryption key | 10.3 |
-| Vault names and dates unencrypted | 10.4 |
-| Backup-imported photos restore to `Pictures/Sortr` | 10.6 (new backups) |
+| PIN and fingerprint aren't part of the encryption key | Not planned (Phase 10 removed) |
+| Vault names and dates unencrypted | Not planned (Phase 10 removed) |
+| Backup-imported photos restore to `Pictures/Sortr` | Not planned (Phase 10 removed) |
 | File picker for a backup locks the vault | 7.6 |
 | Photos restored from Trash come back unreviewed | 7.3 |
 | Limited ("Select photos") access forgets reviews | 7.4 |
@@ -1013,8 +903,8 @@ Not possible: F-Droid (the open-source store) doesn't accept apps that use Googl
 | App is large (52 MB / 111 MB) | 14.5 (small wins only; see the reason there) |
 | Categories are best guesses | 13.6 |
 | Text search doesn't read Arabic | 13.7 (optional) |
-| Text read from photos stored unencrypted | 10.7 (optional; not recommended) |
-| Progress file is plain JSON | 10.5 |
+| Text read from photos stored unencrypted | Not planned (Phase 10 removed) |
+| Progress file is plain JSON | 15.4 |
 | Widget up to 30 min behind; reminder can be late | Stays: Android's battery rules. 6.5 checks Samsung's settings so it isn't worse than that |
 | Progress bar counts Trash and vault items as sorted | Stays: that's intended (you did sort them) |
 | Merging or renaming albums leaves empty folders | 7.5 |
@@ -1033,7 +923,7 @@ Not possible: F-Droid (the open-source store) doesn't accept apps that use Googl
 | Freeing space instantly with the phone's Trash | Android keeps trashed files for 30 days | "Delete permanently" button (7.1) |
 | Changing a moved copy's "date added" | Android controls it | Date taken is kept, which is what Sortr and most galleries sort by |
 | Keeping the vault after uninstall | Android deletes all app data on uninstall | Vault backup + reminders (6.4) |
-| Full protection on a hacked (rooted) phone | Malware running as the phone itself can capture the PIN as you type it | Strong vault (10.3) protects stored files; nothing can protect against a compromised phone |
+| Full protection on a hacked (rooted) phone | Malware running as the phone itself can capture the PIN as you type it | Nothing can protect against a compromised phone |
 | Smaller app without losing features | The offline AI models are the size | Small trims only (14.5) |
 
 ## Ideas left out on purpose
@@ -1079,14 +969,7 @@ Tick these off as we go.
 - [x] 9.2 Shrink big videos
 - [x] 9.3 Similar videos and faces in videos
 
-**Phase 10: Vault 2.0**
-- [ ] 10.1 New vault file format
-- [ ] 10.2 Videos in the vault
-- [ ] 10.3 Strong vault
-- [ ] 10.4 Vault details encrypted
-- [ ] 10.5 Password-locked progress file
-- [ ] 10.6 Backups remember albums
-- [ ] 10.7 (Optional) Encrypted database
+**Phase 10: Vault 2.0:** removed at your request
 
 **Phase 11: Places**
 - [ ] 11.1 Read locations
@@ -1120,6 +1003,7 @@ Tick these off as we go.
 - [ ] 15.1 Build tools and libraries
 - [ ] 15.2 Android 16
 - [ ] 15.3 Speed profile
+- [ ] 15.4 Password-locked progress file
 
 **Phase 16: Version 1.0**
 - [ ] 16.1 Final docs and help
