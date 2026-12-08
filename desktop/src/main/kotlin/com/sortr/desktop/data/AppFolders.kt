@@ -2,7 +2,7 @@ package com.sortr.desktop.data
 
 import java.io.File
 
-/** Where Sortr keeps its own files: the database and settings, never photos. */
+/** Where Sortr keeps its own files: the database, settings and the encrypted vault, never plain photos. */
 object AppFolders {
 
     /** `%LOCALAPPDATA%\Sortr` on Windows; `~/.local/share/sortr` elsewhere. */
@@ -15,4 +15,7 @@ object AppFolders {
     val database: File get() = File(data, "sortr.db")
 
     val settings: File get() = File(data, "settings.properties")
+
+    /** The vault's encrypted files and its key file, locked with the vault password. */
+    val vault: File get() = File(data, "vault")
 }

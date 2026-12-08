@@ -93,8 +93,8 @@
     <string name="videos_hint">الأكبر أولًا. انقر نقرًا مزدوجًا على فيديو ثم «تشغيل» لمشاهدته في مشغل Windows.</string>
     <string name="private_take_out">إخراج من الخاص</string>
     <string name="private_empty_title">لا شيء خاص</string>
-    <string name="private_empty_body">تنتظر هنا الصور التي تسحبها إلى «خاص»، بعيدًا عن الصفحات الأخرى.</string>
-    <string name="private_hint">على الكمبيوتر، «خاص» يفصل الصور فقط: لا تُشفَّر ولا تُخفى عن مستكشف الملفات. الخزنة موجودة على الهاتف.</string>
+    <string name="private_empty_body">تنتظر هنا الصور التي تسحبها إلى «خاص»، ثم تدخل الخزنة مشفرة بكلمة مرورك.</string>
+    <string name="private_hint">تنتظر هنا الصور التي تسحبها إلى «خاص» حتى تدخل الخزنة.</string>
     <string name="groups_best">الصورة التي يُحتفظ بها</string>
     <string name="groups_keep_best">احتفظ بالأفضل</string>
     <string name="groups_keep_all">احتفظ بالكل</string>
@@ -255,6 +255,44 @@
     <string name="settings_rescan_started">جارٍ فحص كل الصور من جديد</string>
     <string name="settings_faces_off">تجميع الوجوه متوقف على هذا الجهاز.</string>
     <string name="people_select_hint">انقر على الأشخاص لاختيارهم، ثم ادمجهم أو أخفِهم.</string>
+    <string name="vault_setup_title">احفظ صورك الخاصة بعيدًا</string>
+    <string name="vault_setup_body">أنشئ كلمة مرور، وسيشفّر Sortr الصور التي تحددها «خاص» على هذا الجهاز. لا يستطيع أحد فتحها بدون كلمة المرور، ولا حتى Sortr.</string>
+    <string name="vault_create">إعداد الخزنة</string>
+    <string name="vault_create_title">أنشئ كلمة مرور للخزنة</string>
+    <string name="vault_create_body">دوّنها في مكان آمن. إذا نسيتها فلن يستطيع أحد استعادة الصور التي في الخزنة.</string>
+    <string name="vault_new_password">كلمة المرور الجديدة</string>
+    <string name="vault_repeat_password">اكتبها مرة أخرى</string>
+    <string name="vault_current_password">كلمة المرور الحالية</string>
+    <string name="vault_password">كلمة المرور</string>
+    <string name="vault_password_short">%1$d أحرف على الأقل.</string>
+    <string name="vault_password_mismatch">كلمتا المرور غير متطابقتين.</string>
+    <string name="vault_wrong_password">كلمة المرور هذه غير صحيحة.</string>
+    <string name="vault_locked_title">الخزنة مقفلة</string>
+    <string name="vault_locked_body">اكتب كلمة مرور الخزنة لرؤية الصور التي فيها.</string>
+    <string name="vault_unlock">فتح</string>
+    <string name="vault_lock">قفل</string>
+    <string name="vault_change_password">تغيير كلمة المرور</string>
+    <string name="vault_password_changed">تم تغيير كلمة مرور الخزنة</string>
+    <string name="vault_empty_title">الخزنة فارغة</string>
+    <string name="vault_empty_body">اسحب الصور للأعلى إلى «خاص» أثناء الفرز، ثم انقلها إلى هنا.</string>
+    <string name="vault_select_hint">انقر على الصور لاختيارها. بدون «تحديد» تفتح النقرة الصورة.</string>
+    <string name="vault_waiting_body">لم تُشفَّر بعد. افتح الخزنة وانقلها إليها.</string>
+    <string name="vault_videos_stay">لم تُشفَّر بعد. الخزنة للصور فقط، لذا تبقى مقاطع الفيديو هنا.</string>
+    <string name="vault_move_in">نقل إلى الخزنة</string>
+    <string name="vault_move_body">تُشفَّر كل صورة ويُتحقق منها، ثم تُحذف من مجلدها نهائيًا (لا إلى سلة المحذوفات)، فتبقى النسخة الوحيدة في الخزنة.</string>
+    <string name="vault_move_confirm">تشفير ونقل</string>
+    <string name="vault_working">جارٍ العمل… %1$s من %2$s</string>
+    <string name="vault_delete_body">ليس للصور التي في الخزنة نسخة أخرى، لذا لا يمكن التراجع عن هذا.</string>
+    <string name="vault_export">تصدير نسخة احتياطية من الخزنة</string>
+    <string name="vault_import">استيراد نسخة احتياطية للخزنة</string>
+    <string name="vault_backup_password">كلمة مرور النسخة الاحتياطية</string>
+    <string name="vault_backup_password_body">تحصل النسخة الاحتياطية على كلمة مرور خاصة بها. يستطيع Sortr على الهاتف فتحها أيضًا (الإعدادات، استيراد نسخة احتياطية للخزنة).</string>
+    <string name="vault_backup_wrong_password">كلمة مرور النسخة الاحتياطية غير صحيحة.</string>
+    <string name="vault_backup_damaged">النسخة الاحتياطية تالفة أو ناقصة. أُضيفت الصور التي قُرئت قبل التلف.</string>
+    <string name="vault_backup_not_a_backup">هذا ليس نسخة احتياطية لخزنة Sortr.</string>
+    <string name="vault_waiting_setup">لم تُشفَّر بعد. أعدّ الخزنة لتحفظها بعيدًا.</string>
+    <string name="vault_waiting_short">لم تُشفَّر بعد.</string>
+    <string name="vault_move_in_body">شفّرها الآن. بعد ذلك لا تفتحها إلا كلمة مرورك.</string>
     <plurals name="home_to_sort">
         <item quantity="zero">لا صور للفرز</item>
         <item quantity="one">صورة واحدة للفرز</item>
@@ -494,5 +532,77 @@
         <item quantity="few">جُمِّعت %1$s وجوه</item>
         <item quantity="many">جُمِّع %1$s وجهًا</item>
         <item quantity="other">جُمِّع %1$s وجه</item>
+    </plurals>
+    <plurals name="vault_waiting">
+        <item quantity="zero">لا شيء بانتظار الخزنة</item>
+        <item quantity="one">عنصر واحد بانتظار الخزنة</item>
+        <item quantity="two">عنصران بانتظار الخزنة</item>
+        <item quantity="few">%1$s عناصر بانتظار الخزنة</item>
+        <item quantity="many">%1$s عنصرًا بانتظار الخزنة</item>
+        <item quantity="other">%1$s عنصر بانتظار الخزنة</item>
+    </plurals>
+    <plurals name="vault_move_title">
+        <item quantity="zero">نقل %1$s صورة إلى الخزنة؟</item>
+        <item quantity="one">نقل صورة واحدة إلى الخزنة؟</item>
+        <item quantity="two">نقل صورتين إلى الخزنة؟</item>
+        <item quantity="few">نقل %1$s صور إلى الخزنة؟</item>
+        <item quantity="many">نقل %1$s صورة إلى الخزنة؟</item>
+        <item quantity="other">نقل %1$s صورة إلى الخزنة؟</item>
+    </plurals>
+    <plurals name="vault_moved">
+        <item quantity="zero">لم تُنقل أي صورة إلى الخزنة</item>
+        <item quantity="one">صورة واحدة في الخزنة</item>
+        <item quantity="two">صورتان في الخزنة</item>
+        <item quantity="few">%1$s صور في الخزنة</item>
+        <item quantity="many">%1$s صورة في الخزنة</item>
+        <item quantity="other">%1$s صورة في الخزنة</item>
+    </plurals>
+    <plurals name="vault_failed">
+        <item quantity="zero">نجح كل شيء</item>
+        <item quantity="one">تعذّر إتمام صورة واحدة، وهي في مكانها</item>
+        <item quantity="two">تعذّر إتمام صورتين، وهما في مكانهما</item>
+        <item quantity="few">تعذّر إتمام %1$s صور، وهي في مكانها</item>
+        <item quantity="many">تعذّر إتمام %1$s صورة، وهي في مكانها</item>
+        <item quantity="other">تعذّر إتمام %1$s صورة، وهي في مكانها</item>
+    </plurals>
+    <plurals name="vault_not_removed">
+        <item quantity="zero">حُذفت كل الأصول</item>
+        <item quantity="one">تعذّر حذف أصل واحد؛ هو في الخزنة وما زال في مجلده</item>
+        <item quantity="two">تعذّر حذف أصلين؛ هما في الخزنة وما زالا في مجلدهما</item>
+        <item quantity="few">تعذّر حذف %1$s أصول؛ هي في الخزنة وما زالت في مجلدها</item>
+        <item quantity="many">تعذّر حذف %1$s أصلًا؛ هي في الخزنة وما زالت في مجلدها</item>
+        <item quantity="other">تعذّر حذف %1$s أصل؛ هي في الخزنة وما زالت في مجلدها</item>
+    </plurals>
+    <plurals name="vault_taken_out">
+        <item quantity="zero">لم تُخرج أي صورة</item>
+        <item quantity="one">عادت صورة واحدة إلى مجلدها</item>
+        <item quantity="two">عادت صورتان إلى مجلدهما</item>
+        <item quantity="few">عادت %1$s صور إلى مجلداتها</item>
+        <item quantity="many">عادت %1$s صورة إلى مجلداتها</item>
+        <item quantity="other">عادت %1$s صورة إلى مجلداتها</item>
+    </plurals>
+    <plurals name="vault_delete_title">
+        <item quantity="zero">حذف %1$s صورة نهائيًا؟</item>
+        <item quantity="one">حذف صورة واحدة نهائيًا؟</item>
+        <item quantity="two">حذف صورتين نهائيًا؟</item>
+        <item quantity="few">حذف %1$s صور نهائيًا؟</item>
+        <item quantity="many">حذف %1$s صورة نهائيًا؟</item>
+        <item quantity="other">حذف %1$s صورة نهائيًا؟</item>
+    </plurals>
+    <plurals name="vault_exported">
+        <item quantity="zero">حُفظت %1$s صورة في %2$s</item>
+        <item quantity="one">حُفظت صورة واحدة في %2$s</item>
+        <item quantity="two">حُفظت صورتان في %2$s</item>
+        <item quantity="few">حُفظت %1$s صور في %2$s</item>
+        <item quantity="many">حُفظت %1$s صورة في %2$s</item>
+        <item quantity="other">حُفظت %1$s صورة في %2$s</item>
+    </plurals>
+    <plurals name="vault_imported">
+        <item quantity="zero">لم تُضف أي صورة (%2$s موجودة في الخزنة)</item>
+        <item quantity="one">أُضيفت صورة واحدة (%2$s موجودة في الخزنة)</item>
+        <item quantity="two">أُضيفت صورتان (%2$s موجودة في الخزنة)</item>
+        <item quantity="few">أُضيفت %1$s صور (%2$s موجودة في الخزنة)</item>
+        <item quantity="many">أُضيفت %1$s صورة (%2$s موجودة في الخزنة)</item>
+        <item quantity="other">أُضيفت %1$s صورة (%2$s موجودة في الخزنة)</item>
     </plurals>
 </resources>

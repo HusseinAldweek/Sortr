@@ -6,6 +6,7 @@ import org.jetbrains.skia.Image
 import java.awt.RenderingHints
 import java.awt.geom.AffineTransform
 import java.awt.image.BufferedImage
+import java.io.ByteArrayInputStream
 import java.io.File
 import javax.imageio.ImageIO
 import javax.imageio.ImageReader
@@ -23,7 +24,18 @@ object ImageReading {
 
     fun readScaled(file: File, maxSide: Int): ScaledPhoto? {
         val exif = if (MediaFiles.extension(file.name) in setOf("jpg", "jpeg")) Exif.read(file) else ExifInfo()
-        val decoded = readWithImageIo(file, maxSide) ?: readWithSkia(file, maxSide) ?: return null
+        val decoded = readWithImageIo(file, maxSide) ?: runCatching { file.readBytes() }.getOrNull()?.let { readWithSkia(it, maxSide) } ?: return null
+        return upright(decoded, maxSide, exif)
+    }
+
+    /** The same from a photo held in memory, as the vault's are: nothing is written to disk. */
+    fun readScaled(bytes: ByteArray, maxSide: Int): ScaledPhoto? {
+        val exif = Exif.parse(bytes)
+        val decoded = readWithImageIo(ByteArrayInputStream(bytes), maxSide) ?: readWithSkia(bytes, maxSide) ?: return null
+        return upright(decoded, maxSide, exif)
+    }
+
+    private fun upright(decoded: Triple<BufferedImage, Int, Int>, maxSide: Int, exif: ExifInfo): ScaledPhoto {
         val (image, width, height) = decoded
         val upright = orient(fit(image, maxSide), exif.orientation)
         val turned = exif.orientation in 5..8
@@ -41,8 +53,9 @@ object ImageReading {
         }
     }
 
-    private fun readWithImageIo(file: File, maxSide: Int): Triple<BufferedImage, Int, Int>? {
-        val stream: ImageInputStream = ImageIO.createImageInputStream(file) ?: return null
+    /** [source] is a file or an input stream. */
+    private fun readWithImageIo(source: Any, maxSide: Int): Triple<BufferedImage, Int, Int>? {
+        val stream: ImageInputStream = ImageIO.createImageInputStream(source) ?: return null
         stream.use {
             val readers = ImageIO.getImageReaders(stream)
             if (!readers.hasNext()) return null
@@ -65,8 +78,8 @@ object ImageReading {
         }
     }
 
-    private fun readWithSkia(file: File, maxSide: Int): Triple<BufferedImage, Int, Int>? = runCatching {
-        Image.makeFromEncoded(file.readBytes()).use { image ->
+    private fun readWithSkia(bytes: ByteArray, maxSide: Int): Triple<BufferedImage, Int, Int>? = runCatching {
+        Image.makeFromEncoded(bytes).use { image ->
             Triple(fit(image.toComposeImageBitmap().toAwtImage(), maxSide), image.width, image.height)
         }
     }.getOrNull()

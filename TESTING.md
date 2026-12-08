@@ -303,6 +303,13 @@ Build the installer first: `gradle :desktop:packageMsi` (see the README's **Buil
   **Merge** → one person with both sets of photos. **Unsorted faces** → click two faces of the
   same person → **New person**. Settings → **People** → move the strictness slider → "People
   regrouped", and the people you named are unchanged.
+- [ ] **P16** Swipe two photos up to Private while sorting → **Private** → **Set up the vault** →
+  a password typed twice → **Move into the vault** → **Encrypt and move** → they're gone from
+  their folders in File Explorer and shown in the vault. Click one → it opens. **Lock** → type a
+  wrong password → "That password isn't right" → the right one → they're back. **Select** one →
+  **Take out of Private** → it's back in its folder. **⋯ → Export vault backup** → save it →
+  give it a password. Copy the file to the phone → Settings → **Import vault backup** → the
+  photos appear in the phone's vault.
 
 ---
 

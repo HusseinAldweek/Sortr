@@ -443,16 +443,66 @@ interface FaceDao {
     suspend fun deleteAllApart()
 }
 
+/**
+ * A photo in the vault. Like on the phone, the name, size and dates are plain so the vault can be
+ * listed while locked; the photo, its thumbnail and its key are encrypted (see [VaultCrypto]).
+ */
+@Entity(tableName = "vault_items", indices = [Index("sha256")])
+class VaultItemEntity(
+    @PrimaryKey(autoGenerate = true) val id: Long = 0,
+    /** The files' name in the vault folder, without `.svf` or `.svt`. */
+    val fileName: String,
+    val hasThumbnail: Boolean,
+    val originalName: String,
+    /** Where it came from on this PC, for Take out; "" for photos from a phone backup. */
+    val originalFolder: String,
+    val mimeType: String,
+    val originalSize: Long,
+    val dateTaken: Long,
+    val addedAt: Long,
+    val width: Int,
+    val height: Int,
+    val sha256: String,
+    /** This photo's key, encrypted with the vault key. */
+    val wrappedKey: ByteArray,
+)
+
+@Dao
+interface VaultDao {
+    @Query("SELECT * FROM vault_items ORDER BY dateTaken DESC, id DESC")
+    fun observeAll(): Flow<List<VaultItemEntity>>
+
+    @Query("SELECT * FROM vault_items ORDER BY dateTaken DESC, id DESC")
+    suspend fun all(): List<VaultItemEntity>
+
+    @Insert
+    suspend fun insert(item: VaultItemEntity): Long
+
+    @Query("DELETE FROM vault_items WHERE id = :id")
+    suspend fun delete(id: Long)
+
+    @Query("SELECT COUNT(*) FROM vault_items WHERE sha256 = :sha256")
+    suspend fun countWithHash(sha256: String): Int
+
+    @Query("SELECT COUNT(*) FROM vault_items")
+    fun observeCount(): Flow<Int>
+}
+
 @Database(
-    entities = [FolderEntity::class, FileEntity::class, ActionEntity::class, FaceEntity::class, PersonEntity::class, ApartEntity::class],
-    version = 2,
+    entities = [
+        FolderEntity::class, FileEntity::class, ActionEntity::class, FaceEntity::class, PersonEntity::class, ApartEntity::class,
+        VaultItemEntity::class,
+    ],
+    version = 3,
     exportSchema = true,
-    autoMigrations = [AutoMigration(from = 1, to = 2)],
+    autoMigrations = [AutoMigration(from = 1, to = 2), AutoMigration(from = 2, to = 3)],
 )
 abstract class DesktopDatabase : RoomDatabase() {
     abstract fun files(): FileDao
 
     abstract fun faces(): FaceDao
+
+    abstract fun vault(): VaultDao
 
     companion object {
         fun open(file: File): DesktopDatabase =

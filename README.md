@@ -268,8 +268,15 @@ Both carry their own Java runtime, so nothing else needs installing.
   duplicates, Blurry photos and Big videos, each with the photo Sortr would keep marked by a star
   where that applies. The checks run in the background after a scan and carry on where they
   stopped if Sortr is closed.
-- **Private.** There's no vault on the PC. Private puts photos on Sortr's **Private** page and out
-  of sessions; the files themselves aren't moved or encrypted.
+- **Private vault.** Photos swiped to Private wait on the **Private** page until you set up the
+  vault with a password (at least 6 characters). **Move into the vault** encrypts each photo,
+  reads the encrypted copy back to check it, and only then deletes the original from its folder
+  for good, after a confirmation. Vault photos open only while the vault is unlocked, and
+  leaving the page or clicking **Lock** locks it again. **Take out of Private** puts a photo back
+  in its folder; **Delete** removes it from the vault for good. Under **⋯**: **Change password**,
+  **Export vault backup** and **Import vault backup**. The backup is the phone's `.sortrvault`
+  file with its own password, so a backup made on the PC opens on the phone and the other way
+  round. Videos stay on the Private page unencrypted, as the vault holds photos only.
 - **Progress file.** Settings → **Save progress to a file** writes the same file as the phone's
   (Settings → Sorting progress on the phone), and **Load progress from a file** reads one. Photos are
   matched by folder, name and size, so decisions made on the phone carry over to its backup on
@@ -299,6 +306,19 @@ and the build task `:desktop:verifyNoNetworkLibraries` fails the build if an HTT
 SDK or Coil's network module ever reaches the app. The libraries it does ship are listed in
 `desktop/build/reports/libraries.txt`.
 
+### The vault on Windows
+
+The phone's vault key lives in Android's Keystore, which a PC doesn't have, so the PC vault is
+opened with a password instead. The password goes through PBKDF2-HMAC-SHA256 (600,000 rounds)
+to unlock a random 32-byte vault key, kept in `%LOCALAPPDATA%\Sortr\vault\key.bin`. Every
+photo gets its own random key, stored in the database locked with the vault key, and the photo
+and its thumbnail are written with AES-256-GCM in the phone's vault-file layout (`.svf` and
+`.svt`). Pictures are only ever decrypted into memory. The password itself is never stored,
+and there's no way back in without it. File names and dates stay readable in the database, as
+on the phone. Deleting a file on an SSD doesn't overwrite it, so an original that was deleted
+after going into the vault may still be recoverable with special tools until Windows reuses
+that space.
+
 ### Faces on Windows
 
 ML Kit only runs on Android, so the PC uses OpenCV (the `org.openpnp:opencv` 4.9.0 build from
@@ -320,7 +340,6 @@ loaded, People says so and everything else works as before.
 
 ### Not in the Windows version
 
-- The vault: it needs Windows Hello or a password design of its own.
 - WhatsApp's hidden folders, a phone-only idea.
 - The image model, so similar photos are found by their outline only.
 

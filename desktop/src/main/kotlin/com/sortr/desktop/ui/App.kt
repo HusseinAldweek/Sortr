@@ -16,6 +16,7 @@ import com.sortr.desktop.data.People
 import com.sortr.desktop.data.Scanner
 import com.sortr.desktop.data.Selection
 import com.sortr.desktop.data.Settings
+import com.sortr.desktop.data.Vault
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.launch
 
@@ -25,6 +26,7 @@ class Services(
     val scanner: Scanner,
     val settings: Settings,
     val people: People,
+    val vault: Vault,
     val scope: CoroutineScope,
 )
 

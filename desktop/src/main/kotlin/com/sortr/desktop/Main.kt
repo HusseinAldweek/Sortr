@@ -17,6 +17,7 @@ import com.sortr.desktop.data.Library
 import com.sortr.desktop.data.People
 import com.sortr.desktop.data.Scanner
 import com.sortr.desktop.data.Settings
+import com.sortr.desktop.data.Vault
 import com.sortr.desktop.resources.Res
 import com.sortr.desktop.resources.app_name
 import com.sortr.desktop.resources.sortr_icon
@@ -52,6 +53,7 @@ fun main() {
         scanner = Scanner(db, scope),
         settings = settings,
         people = People(db, settings, scope),
+        vault = Vault(db),
         scope = scope,
     )
     val loader = Thumbnails.loader()

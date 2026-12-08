@@ -121,19 +121,19 @@ object SystemFiles {
         return if (chooser.showOpenDialog(null) == JFileChooser.APPROVE_OPTION) chooser.selectedFile else null
     }
 
-    fun chooseSaveFile(title: String, suggested: String): File? {
+    fun chooseSaveFile(title: String, suggested: String, extension: String = "json"): File? {
         val dialog = FileDialog(null as Frame?, title, FileDialog.SAVE).apply {
             file = suggested
             isVisible = true
         }
         val name = dialog.file ?: return null
-        return File(dialog.directory, if (name.endsWith(".json", ignoreCase = true)) name else "$name.json")
+        return File(dialog.directory, if (name.endsWith(".$extension", ignoreCase = true)) name else "$name.$extension")
     }
 
-    fun chooseOpenFile(title: String): File? {
+    fun chooseOpenFile(title: String, extension: String = "json"): File? {
         val dialog = FileDialog(null as Frame?, title, FileDialog.LOAD).apply {
-            setFilenameFilter { _, name -> name.endsWith(".json", ignoreCase = true) }
-            file = "*.json"
+            setFilenameFilter { _, name -> name.endsWith(".$extension", ignoreCase = true) }
+            file = "*.$extension"
             isVisible = true
         }
         val name = dialog.file ?: return null

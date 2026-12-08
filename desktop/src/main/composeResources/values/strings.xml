@@ -94,8 +94,8 @@
     <string name="videos_hint">Biggest first. Double-click a video, then Play to watch it in Windows’ own player.</string>
     <string name="private_take_out">Take out of Private</string>
     <string name="private_empty_title">Nothing private</string>
-    <string name="private_empty_body">Photos you swipe to Private wait here, away from the other pages.</string>
-    <string name="private_hint">On the PC, Private only sets photos apart: they aren’t encrypted or hidden from File Explorer. The vault is on the phone.</string>
+    <string name="private_empty_body">Photos you swipe to Private wait here, then go into the vault, encrypted with your password.</string>
+    <string name="private_hint">Photos you swipe to Private wait here until they go into the vault.</string>
     <string name="groups_best">The one to keep</string>
     <string name="groups_keep_best">Keep the best</string>
     <string name="groups_keep_all">Keep all</string>
@@ -256,6 +256,44 @@
     <string name="settings_rescan_started">Scanning all photos again</string>
     <string name="settings_faces_off">Face grouping is off on this PC.</string>
     <string name="people_select_hint">Click people to choose them, then merge or hide them.</string>
+    <string name="vault_setup_title">Lock your private photos away</string>
+    <string name="vault_setup_body">Make a password, and Sortr encrypts the photos you mark Private on this PC. Without the password nobody can open them, Sortr included.</string>
+    <string name="vault_create">Set up the vault</string>
+    <string name="vault_create_title">Make a vault password</string>
+    <string name="vault_create_body">Write it down somewhere safe. If you forget it, the photos in the vault can’t be recovered by anyone.</string>
+    <string name="vault_new_password">New password</string>
+    <string name="vault_repeat_password">Type it again</string>
+    <string name="vault_current_password">Current password</string>
+    <string name="vault_password">Password</string>
+    <string name="vault_password_short">At least %1$d characters.</string>
+    <string name="vault_password_mismatch">The two passwords aren’t the same.</string>
+    <string name="vault_wrong_password">That password isn’t right.</string>
+    <string name="vault_locked_title">The vault is locked</string>
+    <string name="vault_locked_body">Type your vault password to see the photos in it.</string>
+    <string name="vault_unlock">Unlock</string>
+    <string name="vault_lock">Lock</string>
+    <string name="vault_change_password">Change password</string>
+    <string name="vault_password_changed">Vault password changed</string>
+    <string name="vault_empty_title">The vault is empty</string>
+    <string name="vault_empty_body">Swipe photos up to Private while sorting, then move them in here.</string>
+    <string name="vault_select_hint">Click photos to choose them. Without Select, a click opens the photo.</string>
+    <string name="vault_waiting_body">Not encrypted yet. Unlock the vault and move them in.</string>
+    <string name="vault_videos_stay">Not encrypted yet. The vault holds photos only, so videos stay here.</string>
+    <string name="vault_move_in">Move into the vault</string>
+    <string name="vault_move_body">Each photo is encrypted and checked, then deleted from its folder for good (not to the Recycle Bin), so the only copy is the one in the vault.</string>
+    <string name="vault_move_confirm">Encrypt and move</string>
+    <string name="vault_working">Working… %1$s of %2$s</string>
+    <string name="vault_delete_body">Photos in the vault have no other copy, so this can’t be undone.</string>
+    <string name="vault_export">Export vault backup</string>
+    <string name="vault_import">Import vault backup</string>
+    <string name="vault_backup_password">Backup password</string>
+    <string name="vault_backup_password_body">The backup gets its own password. The phone’s Sortr can open it too (Settings, Import vault backup).</string>
+    <string name="vault_backup_wrong_password">That backup password isn’t right.</string>
+    <string name="vault_backup_damaged">The backup is damaged or cut short. Photos read before the damage were added.</string>
+    <string name="vault_backup_not_a_backup">That isn’t a Sortr vault backup.</string>
+    <string name="vault_waiting_setup">Not encrypted yet. Set up the vault to lock them away.</string>
+    <string name="vault_waiting_short">Not encrypted yet.</string>
+    <string name="vault_move_in_body">Encrypt them now. After that, only your password opens them.</string>
     <plurals name="home_to_sort">
         <item quantity="one">%1$s photo to sort</item>
         <item quantity="other">%1$s photos to sort</item>
@@ -375,5 +413,41 @@
     <plurals name="unsorted_grouped">
         <item quantity="one">Grouped %1$s face</item>
         <item quantity="other">Grouped %1$s faces</item>
+    </plurals>
+    <plurals name="vault_waiting">
+        <item quantity="one">%1$s waiting for the vault</item>
+        <item quantity="other">%1$s waiting for the vault</item>
+    </plurals>
+    <plurals name="vault_move_title">
+        <item quantity="one">Move %1$s photo into the vault?</item>
+        <item quantity="other">Move %1$s photos into the vault?</item>
+    </plurals>
+    <plurals name="vault_moved">
+        <item quantity="one">%1$s photo is in the vault</item>
+        <item quantity="other">%1$s photos are in the vault</item>
+    </plurals>
+    <plurals name="vault_failed">
+        <item quantity="one">%1$s photo couldn’t be done; it’s where it was</item>
+        <item quantity="other">%1$s photos couldn’t be done; they’re where they were</item>
+    </plurals>
+    <plurals name="vault_not_removed">
+        <item quantity="one">%1$s original couldn’t be deleted; it’s in the vault and still in its folder</item>
+        <item quantity="other">%1$s originals couldn’t be deleted; they’re in the vault and still in their folder</item>
+    </plurals>
+    <plurals name="vault_taken_out">
+        <item quantity="one">%1$s photo is back in its folder</item>
+        <item quantity="other">%1$s photos are back in their folders</item>
+    </plurals>
+    <plurals name="vault_delete_title">
+        <item quantity="one">Delete %1$s photo for good?</item>
+        <item quantity="other">Delete %1$s photos for good?</item>
+    </plurals>
+    <plurals name="vault_exported">
+        <item quantity="one">Saved %1$s photo to %2$s</item>
+        <item quantity="other">Saved %1$s photos to %2$s</item>
+    </plurals>
+    <plurals name="vault_imported">
+        <item quantity="one">Added %1$s photo (%2$s already in the vault)</item>
+        <item quantity="other">Added %1$s photos (%2$s already in the vault)</item>
     </plurals>
 </resources>
