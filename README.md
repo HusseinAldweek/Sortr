@@ -106,7 +106,24 @@ scrolls Home, Albums and People. Record it again after big changes to those scre
 without the profile and five times with it. The times are in the test output
 (`timeToInitialDisplayMs`). Like the other on-device tests, run it on the emulator only.
 
-`local.properties` (not committed) points at the SDK: `sdk.dir=E\:\\android-toolchain\\sdk`.
+`local.properties` (not committed) points at the SDK, and at the backed-up signing key:
+
+```properties
+sdk.dir=E\:\\android-toolchain\\sdk
+sortr.signing.storeFile=E\:\\android-toolchain\\keys\\sortr-release.keystore
+sortr.signing.storePassword=android
+sortr.signing.keyAlias=androiddebugkey
+sortr.signing.keyPassword=android
+```
+
+Release builds are signed with that copy of the key. It's the same key as the Sortr on your
+phone, so a new build installs as an update. Without the four `sortr.signing` lines they fall
+back to the PC's own debug key (`C:\Users\<you>\.android\debug.keystore`), which is where the copy
+came from. Keep a second copy of the keystore off the PC (a USB stick, say): without that key,
+no new Sortr can update the one on your phone, and uninstalling deletes the vault.
+
+With the phone connected, `.\scripts\check-signature.ps1` compares the new release APK's key with
+the installed Sortr's and says whether it will install as an update.
 
 `gradlew.bat` also works, but it downloads its own copy of Gradle 9.9.3 the first time.
 
@@ -163,8 +180,9 @@ after reboot.
 The build makes one APK per processor type, because ML Kit's native code is large. Almost every
 phone from the last several years takes `arm64-v8a` (about 50 MB). If Android says the app isn't
 compatible, use `app-universal-release.apk`, which works everywhere but is about twice the size.
-Release builds are signed with the same local key as debug builds, so they install over each
-other and keep your data.
+Release builds are signed with the same key as the Sortr already on your phone (see
+[Building](#building)), so they install over it and keep your data. Run
+`.\scripts\check-signature.ps1` first to make sure.
 
 Without a cable: copy the APK to the phone, open it in the Files app, and allow "Install unknown
 apps" for the Files app when asked.

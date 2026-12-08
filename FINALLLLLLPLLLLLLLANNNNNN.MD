@@ -104,7 +104,7 @@ and upgrades (12, 13) come last so they cover the finished app.
 - **Test on your phone:** open any session, tap ⚡, flick fast in all four directions. Undo a
   few. Turn it off again from Settings.
 
-### 6.1 Back up the app's signing key: S · ⏭ skipped for now (you're the only user)
+### 6.1 Back up the app's signing key: S · ✅ done (release builds sign with the copy on E: named in `local.properties`, falling back to the debug key; `scripts\check-signature.ps1` compares a new APK with the Sortr on your phone; the second copy off the PC is yours to make)
 
 A copy of the key already sits at `E:\android-toolchain\keys\sortr-release.keystore` (checked: same
 certificate as the build on your phone). Builds still sign with the original on C:.
@@ -813,7 +813,7 @@ Tick these off as we go.
 
 **Phase 6: Protect what you have**
 - [x] 6.0 Rapid mode (added on request)
-- [ ] 6.1 Back up the signing key (skipped for now)
+- [x] 6.1 Back up the signing key
 - [x] 6.2 Version numbers
 - [x] 6.3 Crash safety and problem report
 - [x] 6.4 Automatic progress backup

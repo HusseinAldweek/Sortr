@@ -1,4 +1,6 @@
 import com.android.build.api.artifact.SingleArtifact
+import java.io.File
+import java.util.Properties
 
 plugins {
     alias(libs.plugins.android.application)
@@ -8,6 +10,17 @@ plugins {
     alias(libs.plugins.hilt)
     alias(libs.plugins.baselineprofile)
 }
+
+// The key that signs release builds: the backed-up copy of the key already on your phone's Sortr
+// (plan 6.1). Its path and passwords live in local.properties, which never goes to GitHub:
+//   sortr.signing.storeFile=E\:\\android-toolchain\\keys\\sortr-release.keystore
+//   sortr.signing.storePassword=android
+//   sortr.signing.keyAlias=androiddebugkey
+//   sortr.signing.keyPassword=android
+// Without them, release builds fall back to this PC's debug key, as before.
+val signingProperties = Properties()
+rootProject.file("local.properties").takeIf { it.isFile }?.inputStream()?.use { signingProperties.load(it) }
+val releaseKeystore: File? = signingProperties.getProperty("sortr.signing.storeFile")?.let { path -> rootProject.file(path) }
 
 android {
     namespace = "com.sortr.app"
@@ -48,6 +61,17 @@ android {
         }
     }
 
+    signingConfigs {
+        if (releaseKeystore != null && releaseKeystore.isFile) {
+            create("release") {
+                storeFile = releaseKeystore
+                storePassword = signingProperties.getProperty("sortr.signing.storePassword")
+                keyAlias = signingProperties.getProperty("sortr.signing.keyAlias")
+                keyPassword = signingProperties.getProperty("sortr.signing.keyPassword")
+            }
+        }
+    }
+
     buildTypes {
         release {
             isMinifyEnabled = true
@@ -56,8 +80,9 @@ android {
                 getDefaultProguardFile("proguard-android-optimize.txt"),
                 "proguard-rules.pro",
             )
-            // Personal, sideloaded app: release builds are signed with the local debug key.
-            signingConfig = signingConfigs.getByName("debug")
+            // Personal, sideloaded app: signed with the backed-up key when local.properties names
+            // it, otherwise with this PC's debug key (the same key, before it was backed up).
+            signingConfig = signingConfigs.findByName("release") ?: signingConfigs.getByName("debug")
         }
     }
 
