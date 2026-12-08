@@ -245,9 +245,8 @@ fun SortPage(page: Page.Sort) {
 
     // Reading the version here redraws the page whenever the deck changes.
     val d = deck.takeIf { version >= 0 }
-    val title = when (page.kind) {
-        SortKind.EVERYTHING -> stringResource(Res.string.sort_title)
-        SortKind.ALBUM -> page.albumName ?: stringResource(Res.string.sort_title)
+    val title = page.title ?: when (page.kind) {
+        SortKind.EVERYTHING, SortKind.ALBUM -> stringResource(Res.string.sort_title)
         SortKind.QUICK_CLEAN -> stringResource(Res.string.quick_clean_title)
         SortKind.CHOSEN -> stringResource(Res.string.sort_title_chosen)
     }

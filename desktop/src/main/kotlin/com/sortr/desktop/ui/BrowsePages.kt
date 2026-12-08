@@ -219,7 +219,7 @@ private fun ListPage(
     }
 }
 
-/** A grid of photos with a Sort these button. */
+/** A grid of photos with a Sort button. */
 @Composable
 private fun SortableGridPage(
     title: String,
@@ -240,17 +240,7 @@ private fun SortableGridPage(
         onBack = navigator::back,
         hint = hint,
         groupByYear = groupByYear,
-        extraActions = {
-            val toSort = files.orEmpty().filter { it.toSort }
-            if (toSort.isNotEmpty()) {
-                TintedButton(
-                    stringResource(Res.string.grid_sort_these),
-                    onClick = { navigator.open(Page.Sort(Selection.Files(toSort.map { it.id }), SortKind.CHOSEN)) },
-                    icon = Icons.Rounded.Swipe,
-                    compact = true,
-                )
-            }
-        },
+        sortable = true,
     )
 }
 
@@ -307,7 +297,7 @@ fun YearPage(year: Int) {
                     onClick = {
                         services.scope.launch {
                             val ids = services.library.taken(year).first().filter { it.toSort }.map { it.id }
-                            navigator.open(Page.Sort(Selection.Files(ids), SortKind.CHOSEN))
+                            navigator.open(Page.Sort(Selection.Files(ids), SortKind.CHOSEN, year.toString()))
                         }
                     },
                     icon = Icons.Rounded.Swipe,

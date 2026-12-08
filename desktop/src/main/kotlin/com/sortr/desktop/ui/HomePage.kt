@@ -7,22 +7,30 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.rounded.DriveFileMove
 import androidx.compose.material.icons.rounded.Add
 import androidx.compose.material.icons.rounded.AutoAwesome
 import androidx.compose.material.icons.rounded.BlurOn
 import androidx.compose.material.icons.rounded.Bolt
 import androidx.compose.material.icons.rounded.ContentCopy
+import androidx.compose.material.icons.rounded.CropSquare
 import androidx.compose.material.icons.rounded.Delete
+import androidx.compose.material.icons.rounded.Favorite
+import androidx.compose.material.icons.rounded.Flag
 import androidx.compose.material.icons.rounded.Folder
 import androidx.compose.material.icons.rounded.FolderOpen
 import androidx.compose.material.icons.rounded.Refresh
+import androidx.compose.material.icons.rounded.SdStorage
 import androidx.compose.material.icons.rounded.Swipe
 import androidx.compose.material.icons.rounded.Today
+import androidx.compose.material.icons.rounded.Tune
 import androidx.compose.material.icons.rounded.Videocam
+import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -42,6 +50,8 @@ import com.sortr.desktop.data.FolderEntity
 import com.sortr.desktop.data.ScanState
 import com.sortr.desktop.data.Selection
 import com.sortr.desktop.resources.Res
+import com.sortr.desktop.resources.custom_row_body
+import com.sortr.desktop.resources.custom_title
 import com.sortr.desktop.resources.folder_add
 import com.sortr.desktop.resources.folder_choose
 import com.sortr.desktop.resources.folder_overlaps
@@ -57,12 +67,23 @@ import com.sortr.desktop.resources.home_folders
 import com.sortr.desktop.resources.home_folders_footer
 import com.sortr.desktop.resources.home_keys_hint
 import com.sortr.desktop.resources.home_start_sorting
+import com.sortr.desktop.resources.goal_progress
+import com.sortr.desktop.resources.goal_reached
+import com.sortr.desktop.resources.goal_streak
+import com.sortr.desktop.resources.goal_streak_none
+import com.sortr.desktop.resources.groups_count
+import com.sortr.desktop.resources.home_tile_to_sort
 import com.sortr.desktop.resources.home_to_sort
+import com.sortr.desktop.resources.moves_waiting
+import com.sortr.desktop.resources.moves_waiting_body
 import com.sortr.desktop.resources.home_total
 import com.sortr.desktop.resources.on_this_day_body
 import com.sortr.desktop.resources.page_blurry
 import com.sortr.desktop.resources.page_exact
+import com.sortr.desktop.resources.page_favorites
 import com.sortr.desktop.resources.page_home
+import com.sortr.desktop.resources.page_large
+import com.sortr.desktop.resources.page_plain
 import com.sortr.desktop.resources.page_on_this_day
 import com.sortr.desktop.resources.page_similar
 import com.sortr.desktop.resources.page_trash
@@ -72,11 +93,13 @@ import com.sortr.desktop.resources.quick_clean_nothing
 import com.sortr.desktop.resources.quick_clean_title
 import com.sortr.desktop.resources.scan_checking
 import com.sortr.desktop.resources.scan_listing
+import com.sortr.domain.model.DailyGoal
 import kotlinx.coroutines.launch
 import org.jetbrains.compose.resources.getString
 import org.jetbrains.compose.resources.pluralStringResource
 import org.jetbrains.compose.resources.stringResource
 import java.io.File
+import java.time.LocalDate
 
 /** Home: how much is left to sort, the clean-up shortcuts, and the folders Sortr looks in. */
 @Composable
@@ -90,11 +113,16 @@ fun HomePage() {
     val scan by services.scanner.state.collectAsState()
     var removing by remember { mutableStateOf<FolderEntity?>(null) }
     var quickClean by remember { mutableStateOf<List<Long>?>(null) }
+    var groupCounts by remember { mutableStateOf<Pair<Int, Int>?>(null) }
+    val quick by library.quickCounts.collectAsState(null)
     val chooseTitle = stringResource(Res.string.folder_choose)
 
     // Worked out again whenever what's left to sort changes, or a scan finishes.
     LaunchedEffect(counts, scan is ScanState.Idle) {
-        if (scan is ScanState.Idle) quickClean = library.quickClean()
+        if (scan is ScanState.Idle) {
+            quickClean = library.quickClean()
+            groupCounts = library.groupCounts()
+        }
     }
 
     fun addFolder() {
@@ -132,9 +160,53 @@ fun HomePage() {
             Column(Modifier.widthIn(max = 980.dp)) {
                 SortCard(counts, scan) { navigator.open(Page.Sort(Selection.Everything)) }
 
-                val onThisDay by library.onThisDay().collectAsState(emptyList())
-                if (onThisDay.isNotEmpty()) {
-                    GroupedSection(Modifier.padding(top = 12.dp)) {
+                val onThisDay by remember { library.onThisDay() }.collectAsState(emptyList())
+                val favorites by remember { library.favorites() }.collectAsState(emptyList())
+                val goal by services.settings.dailyGoal.collectAsState()
+                val perDay by remember { library.sortedPerDay() }.collectAsState(emptyMap())
+                val pending by remember { library.pendingMoves() }.collectAsState(emptyList())
+                val progress = DailyGoal.progress(perDay, goal, LocalDate.now())
+                GroupedSection(Modifier.padding(top = 12.dp)) {
+                    if (pending.isNotEmpty()) {
+                        row {
+                            ListRow(
+                                title = pluralStringResource(Res.plurals.moves_waiting, pending.size, formatCount(pending.size)),
+                                subtitle = stringResource(Res.string.moves_waiting_body),
+                                icon = Icons.AutoMirrored.Rounded.DriveFileMove,
+                                iconColor = MaterialTheme.palette.blue,
+                                onClick = { navigator.go(Page.Albums) },
+                            )
+                        }
+                    }
+                    if (progress.enabled) {
+                        row {
+                            ListRow(
+                                title = if (progress.reached) {
+                                    stringResource(Res.string.goal_reached)
+                                } else {
+                                    stringResource(Res.string.goal_progress, formatCount(progress.today), formatCount(progress.goal))
+                                },
+                                subtitle = if (progress.streak > 0) {
+                                    stringResource(Res.string.goal_streak, formatCount(progress.streak))
+                                } else {
+                                    stringResource(Res.string.goal_streak_none)
+                                },
+                                icon = Icons.Rounded.Flag,
+                                iconColor = MaterialTheme.palette.green,
+                                onClick = if (counts.toSort > 0) ({ navigator.open(Page.Sort(Selection.Everything)) }) else null,
+                                trailing = {
+                                    CircularProgressIndicator(
+                                        progress = { progress.fraction },
+                                        modifier = Modifier.size(26.dp),
+                                        color = MaterialTheme.palette.green,
+                                        trackColor = MaterialTheme.palette.fill,
+                                        strokeWidth = 4.dp,
+                                    )
+                                },
+                            )
+                        }
+                    }
+                    if (onThisDay.isNotEmpty()) {
                         row {
                             ListRow(
                                 title = stringResource(Res.string.page_on_this_day),
@@ -144,6 +216,26 @@ fun HomePage() {
                                 onClick = { navigator.open(Page.OnThisDay) },
                             )
                         }
+                    }
+                    if (favorites.isNotEmpty()) {
+                        row {
+                            ListRow(
+                                title = stringResource(Res.string.page_favorites),
+                                value = formatCount(favorites.size),
+                                icon = Icons.Rounded.Favorite,
+                                iconColor = MaterialTheme.palette.pink,
+                                onClick = { navigator.go(Page.Favorites) },
+                            )
+                        }
+                    }
+                    row {
+                        ListRow(
+                            title = stringResource(Res.string.custom_title),
+                            subtitle = stringResource(Res.string.custom_row_body),
+                            icon = Icons.Rounded.Tune,
+                            iconColor = MaterialTheme.palette.purple,
+                            onClick = { navigator.open(Page.Custom) },
+                        )
                     }
                 }
 
@@ -170,10 +262,36 @@ fun HomePage() {
                                 },
                             )
                         },
-                        { m -> SmartTile(stringResource(Res.string.page_similar), Icons.Rounded.AutoAwesome, p.purple, { navigator.go(Page.Similar) }, m) },
-                        { m -> SmartTile(stringResource(Res.string.page_exact), Icons.Rounded.ContentCopy, p.orange, { navigator.go(Page.Exact) }, m) },
-                        { m -> SmartTile(stringResource(Res.string.page_blurry), Icons.Rounded.BlurOn, p.teal, { navigator.go(Page.Blurry) }, m) },
-                        { m -> SmartTile(stringResource(Res.string.page_videos), Icons.Rounded.Videocam, p.indigo, { navigator.go(Page.Videos) }, m) },
+                        { m ->
+                            SmartTile(
+                                stringResource(Res.string.page_similar), Icons.Rounded.AutoAwesome, p.purple, { navigator.go(Page.Similar) }, m,
+                                count = groupCounts?.first?.let(::formatCount),
+                                caption = groupCounts?.first?.let { pluralStringResource(Res.plurals.groups_count, it, formatCount(it)) },
+                            )
+                        },
+                        { m ->
+                            SmartTile(
+                                stringResource(Res.string.page_exact), Icons.Rounded.ContentCopy, p.orange, { navigator.go(Page.Exact) }, m,
+                                count = groupCounts?.second?.let(::formatCount),
+                                caption = groupCounts?.second?.let { pluralStringResource(Res.plurals.groups_count, it, formatCount(it)) },
+                            )
+                        },
+                        { m -> SmartTile(stringResource(Res.string.page_blurry), Icons.Rounded.BlurOn, p.teal, { navigator.go(Page.Blurry) }, m, count = quick?.blurry?.let(::formatCount)) },
+                        { m -> SmartTile(stringResource(Res.string.page_plain), Icons.Rounded.CropSquare, p.blue, { navigator.go(Page.Plain) }, m, count = quick?.plain?.let(::formatCount)) },
+                        { m ->
+                            SmartTile(
+                                stringResource(Res.string.page_videos), Icons.Rounded.Videocam, p.indigo, { navigator.go(Page.Videos) }, m,
+                                count = quick?.videos?.let(::formatCount),
+                                caption = stringResource(Res.string.home_tile_to_sort),
+                            )
+                        },
+                        { m ->
+                            SmartTile(
+                                stringResource(Res.string.page_large), Icons.Rounded.SdStorage, p.orange, { navigator.go(Page.Large) }, m,
+                                count = quick?.large?.let(::formatCount),
+                                caption = stringResource(Res.string.home_tile_to_sort),
+                            )
+                        },
                         { m ->
                             SmartTile(
                                 stringResource(Res.string.page_trash),

@@ -26,6 +26,7 @@ import androidx.compose.material.icons.rounded.Favorite
 import androidx.compose.material.icons.rounded.Groups
 import androidx.compose.material.icons.rounded.Info
 import androidx.compose.material.icons.rounded.Keyboard
+import androidx.compose.material.icons.rounded.Flag
 import androidx.compose.material.icons.rounded.Refresh
 import androidx.compose.material.icons.rounded.Swipe
 import androidx.compose.material.icons.rounded.Upload
@@ -68,6 +69,16 @@ import com.sortr.desktop.resources.about_offline
 import com.sortr.desktop.resources.about_offline_body
 import com.sortr.desktop.resources.about_version
 import com.sortr.desktop.resources.action_cancel
+import com.sortr.desktop.resources.settings_goal
+import com.sortr.desktop.resources.settings_goal_dialog_title
+import com.sortr.desktop.resources.settings_goal_footer
+import com.sortr.desktop.resources.settings_goal_off
+import com.sortr.desktop.resources.settings_goal_value
+import com.sortr.desktop.resources.settings_reset_confirm
+import com.sortr.desktop.resources.settings_reset_confirm_title
+import com.sortr.desktop.resources.settings_reset_done
+import com.sortr.desktop.resources.settings_reset_reviewed
+import com.sortr.desktop.resources.settings_reset_reviewed_body
 import com.sortr.desktop.resources.action_delete
 import com.sortr.desktop.resources.action_save
 import com.sortr.desktop.resources.app_name
@@ -85,6 +96,8 @@ import com.sortr.desktop.resources.keys_escape
 import com.sortr.desktop.resources.keys_escape_body
 import com.sortr.desktop.resources.keys_open
 import com.sortr.desktop.resources.keys_open_body
+import com.sortr.desktop.resources.keys_viewer
+import com.sortr.desktop.resources.keys_viewer_body
 import com.sortr.desktop.resources.keys_select
 import com.sortr.desktop.resources.keys_select_all
 import com.sortr.desktop.resources.keys_select_all_body
@@ -132,6 +145,7 @@ import com.sortr.desktop.resources.setup_album_name
 import com.sortr.desktop.resources.setup_edit_title
 import com.sortr.desktop.resources.setup_name
 import com.sortr.desktop.resources.setup_new_title
+import com.sortr.domain.model.DailyGoal
 import com.sortr.domain.model.SetupAction
 import com.sortr.domain.model.SetupStep
 import com.sortr.domain.model.SwipeSetup
@@ -152,7 +166,10 @@ fun SettingsPage() {
     val rapid by settings.rapidMode.collectAsState()
     val gfUnlocked by settings.gfUnlocked.collectAsState()
     val gfEnabled by settings.gfEnabled.collectAsState()
+    val dailyGoal by settings.dailyGoal.collectAsState()
     var editing by remember { mutableStateOf<SwipeSetup?>(null) }
+    var choosingGoal by remember { mutableStateOf(false) }
+    var resetting by remember { mutableStateOf(false) }
     // Clicking the version 7 times in a row reveals (or hides) GF mode, like on the phone.
     var versionClicks by remember { mutableIntStateOf(0) }
     var lastVersionClick by remember { mutableLongStateOf(0L) }
@@ -217,6 +234,28 @@ fun SettingsPage() {
                             onChange = settings::setRapidMode,
                         )
                     }
+                    row {
+                        ListRow(
+                            title = stringResource(Res.string.settings_reset_reviewed),
+                            subtitle = stringResource(Res.string.settings_reset_reviewed_body),
+                            icon = Icons.Rounded.Refresh,
+                            iconColor = MaterialTheme.palette.gray,
+                            showChevron = false,
+                            onClick = { resetting = true },
+                        )
+                    }
+                }
+
+                GroupedSection(header = stringResource(Res.string.settings_goal), footer = stringResource(Res.string.settings_goal_footer)) {
+                    row {
+                        ListRow(
+                            title = stringResource(Res.string.settings_goal),
+                            value = if (dailyGoal > 0) stringResource(Res.string.settings_goal_value, formatCount(dailyGoal)) else stringResource(Res.string.settings_goal_off),
+                            icon = Icons.Rounded.Flag,
+                            iconColor = MaterialTheme.palette.green,
+                            onClick = { choosingGoal = true },
+                        )
+                    }
                 }
 
                 GroupedSection(header = stringResource(Res.string.settings_setups), footer = stringResource(Res.string.settings_setups_footer)) {
@@ -277,6 +316,7 @@ fun SettingsPage() {
                         Res.string.keys_select_all to Res.string.keys_select_all_body,
                         Res.string.keys_delete to Res.string.keys_delete_body,
                         Res.string.keys_open to Res.string.keys_open_body,
+                        Res.string.keys_viewer to Res.string.keys_viewer_body,
                         Res.string.keys_escape to Res.string.keys_escape_body,
                     ).forEach { (keys, body) ->
                         row { ListRow(stringResource(keys), subtitle = stringResource(body), icon = Icons.Rounded.Keyboard, iconColor = MaterialTheme.palette.gray) }
@@ -306,6 +346,47 @@ fun SettingsPage() {
                 Spacer(Modifier.height(32.dp))
             }
         }
+    }
+
+    if (choosingGoal) {
+        AlertDialog(
+            onDismissRequest = { choosingGoal = false },
+            title = { Text(stringResource(Res.string.settings_goal_dialog_title)) },
+            text = {
+                Column(Modifier.width(320.dp)) {
+                    (listOf(0) + DailyGoal.CHOICES).forEach { choice ->
+                        CheckRow(
+                            title = if (choice == 0) stringResource(Res.string.settings_goal_off) else stringResource(Res.string.settings_goal_value, formatCount(choice)),
+                            checked = dailyGoal == choice,
+                            onClick = {
+                                settings.setDailyGoal(choice)
+                                choosingGoal = false
+                            },
+                        )
+                    }
+                }
+            },
+            confirmButton = {},
+            dismissButton = { TextButton(onClick = { choosingGoal = false }) { Text(stringResource(Res.string.action_cancel)) } },
+            containerColor = MaterialTheme.colorScheme.surfaceContainer,
+        )
+    }
+
+    if (resetting) {
+        ConfirmDialog(
+            title = stringResource(Res.string.settings_reset_confirm_title),
+            text = stringResource(Res.string.settings_reset_reviewed_body),
+            confirmLabel = stringResource(Res.string.settings_reset_confirm),
+            destructive = true,
+            onConfirm = {
+                resetting = false
+                services.scope.launch {
+                    services.library.resetReviewed()
+                    messages.show { getString(Res.string.settings_reset_done) }
+                }
+            },
+            onDismiss = { resetting = false },
+        )
     }
 
     editing?.let { setup ->

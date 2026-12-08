@@ -76,6 +76,16 @@ class Settings(private val file: File) {
         save()
     }
 
+    /** Photos to sort each day; 0 for no goal. */
+    private val _dailyGoal = MutableStateFlow(properties.getProperty(DAILY_GOAL)?.toIntOrNull() ?: 0)
+    val dailyGoal: StateFlow<Int> = _dailyGoal.asStateFlow()
+
+    fun setDailyGoal(goal: Int) {
+        _dailyGoal.value = goal.coerceAtLeast(0)
+        properties.setProperty(DAILY_GOAL, _dailyGoal.value.toString())
+        save()
+    }
+
     fun setRapidMode(on: Boolean) {
         _rapidMode.value = on
         properties.setProperty(RAPID, on.toString())
@@ -126,6 +136,7 @@ class Settings(private val file: File) {
         const val SETUPS = "swipeSetups"
         const val ACTIVE = "activeSetup"
         const val RAPID = "rapidMode"
+        const val DAILY_GOAL = "dailyGoal"
         const val GF_UNLOCKED = "gfUnlocked"
         const val GF_ENABLED = "gfEnabled"
         const val ALBUM_SORT = "albumSort"

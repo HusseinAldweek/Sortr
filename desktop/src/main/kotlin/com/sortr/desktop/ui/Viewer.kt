@@ -16,7 +16,11 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowBack
 import androidx.compose.material.icons.automirrored.rounded.ArrowForward
 import androidx.compose.material.icons.automirrored.rounded.OpenInNew
+import androidx.compose.material.icons.rounded.Check
 import androidx.compose.material.icons.rounded.Close
+import androidx.compose.material.icons.rounded.Delete
+import androidx.compose.material.icons.rounded.Favorite
+import androidx.compose.material.icons.rounded.FavoriteBorder
 import androidx.compose.material.icons.rounded.FolderOpen
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -40,22 +44,49 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import com.sortr.desktop.resources.Res
+import com.sortr.desktop.resources.choice_delete
+import com.sortr.desktop.resources.choice_favorite
+import com.sortr.desktop.resources.choice_keep
+import com.sortr.desktop.resources.grid_unfavorite
 import com.sortr.desktop.resources.sort_progress
 import com.sortr.desktop.resources.viewer_close
 import com.sortr.desktop.resources.viewer_open
 import com.sortr.desktop.resources.viewer_play
 import com.sortr.desktop.resources.viewer_show_in_folder
+import com.sortr.domain.model.PhotoStatus
+import com.sortr.domain.model.SetupAction
+import kotlinx.coroutines.launch
 import org.jetbrains.compose.resources.stringResource
 import java.io.File
 
 /**
  * A photo at full size over the page. Left and right arrows step through the photos, Escape
- * closes. Videos play in Windows' own player.
+ * closes. Keep (K), Delete (Delete) and Favorite (F) decide the photo shown; videos play in
+ * Windows' own player.
  */
 @Composable
 fun Viewer(state: ViewerState) {
+    val services = LocalServices.current
+    val messages = LocalMessages.current
     val files = state.files
     val file = files.getOrNull(state.index) ?: return
+
+    fun decideShown(action: SetupAction) {
+        decide(services, messages, listOf(file), action)
+        if (action == SetupAction.TRASH || action == SetupAction.VAULT) {
+            state.remove(file.id)
+        } else {
+            state.update(file.copy(status = PhotoStatus.KEPT.name))
+            if (state.index < state.files.size - 1) state.index++
+        }
+    }
+
+    fun toggleFavorite() {
+        val now = !file.favorite
+        services.scope.launch { services.library.setFavorite(listOf(file), now) }
+        state.update(file.copy(favorite = now))
+    }
+
     KeyHandler { event ->
         if (event.type == KeyEventType.KeyDown) {
             when (event.key) {
@@ -63,6 +94,9 @@ fun Viewer(state: ViewerState) {
                 Key.DirectionLeft -> if (state.index > 0) state.index--
                 Key.DirectionRight -> if (state.index < files.size - 1) state.index++
                 Key.Enter -> SystemFiles.open(file.path)
+                Key.Delete -> decideShown(SetupAction.TRASH)
+                Key.F -> toggleFavorite()
+                Key.K -> decideShown(SetupAction.KEEP)
             }
         }
         true
@@ -82,13 +116,44 @@ fun Viewer(state: ViewerState) {
                 Column(Modifier.weight(1f)) {
                     Text(ltr(file.name), style = MaterialTheme.typography.titleMedium, color = Color.White, maxLines = 1, overflow = TextOverflow.Ellipsis)
                     Text(
-                        listOf(formatDate(file.dateTaken), formatSize(file.size), ltr(File(file.root, file.folder).path)).joinToString("  ·  "),
+                        listOfNotNull(
+                            formatDate(file.dateTaken),
+                            formatSize(file.size),
+                            if (file.width > 0 && file.height > 0) "${file.width} × ${file.height}" else null,
+                            ltr(File(file.root, file.folder).path),
+                        ).joinToString("  ·  "),
                         style = MaterialTheme.typography.bodySmall,
                         color = Color.White.copy(alpha = 0.7f),
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
                     )
                 }
+                HoverHint(stringResource(if (file.favorite) Res.string.grid_unfavorite else Res.string.choice_favorite)) {
+                    IconButton(onClick = ::toggleFavorite) {
+                        Icon(
+                            if (file.favorite) Icons.Rounded.Favorite else Icons.Rounded.FavoriteBorder,
+                            contentDescription = stringResource(if (file.favorite) Res.string.grid_unfavorite else Res.string.choice_favorite),
+                            tint = if (file.favorite) MaterialTheme.palette.pink else Color.White,
+                        )
+                    }
+                }
+                Spacer(Modifier.size(8.dp))
+                TintedButton(
+                    stringResource(Res.string.choice_keep),
+                    onClick = { decideShown(SetupAction.KEEP) },
+                    icon = Icons.Rounded.Check,
+                    color = SwipeColors.Keep,
+                    compact = true,
+                )
+                Spacer(Modifier.size(8.dp))
+                TintedButton(
+                    stringResource(Res.string.choice_delete),
+                    onClick = { decideShown(SetupAction.TRASH) },
+                    icon = Icons.Rounded.Delete,
+                    color = SwipeColors.Delete,
+                    compact = true,
+                )
+                Spacer(Modifier.size(8.dp))
                 TintedButton(
                     stringResource(if (file.isVideo) Res.string.viewer_play else Res.string.viewer_open),
                     onClick = { SystemFiles.open(file.path) },

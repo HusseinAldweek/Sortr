@@ -1,3 +1,15 @@
+# Sortr 1.0.2
+
+Sortr for Windows catches up with the phone. The phone app is the same as 1.0.0.
+
+- Exact duplicates and Similar photos: Keep the best (or one copy) of every group at once, Keep everything, or Sort them one by one. Click the circle on a photo to keep that one instead. Every choice can be undone.
+- Blurry photos and the new Plain photos page: Delete all, Keep all, or Sort them one by one.
+- New Large files page, and Sort buttons on the Big videos, All photos and Favorites pages. Select all on every photo page.
+- Home shows how many are in each clean-up check, photos waiting to move, Favorites and a Custom session (type, date, albums, size).
+- Daily goal with a streak, and Reset reviewed photos, in Settings.
+- The photo viewer can Keep, Delete or Favorite the photo shown (K, Delete and F keys).
+- Keep, Delete and Private from any page now show in Recent, count towards the daily goal, and have Undo.
+
 # Sortr 1.0.1
 
 - Sortr for Windows: text is light again when Windows is in dark mode. Before, it stayed black on the dark page.

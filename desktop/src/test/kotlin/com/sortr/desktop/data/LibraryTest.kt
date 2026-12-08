@@ -19,6 +19,7 @@ import java.awt.Color
 import java.awt.image.BufferedImage
 import java.io.File
 import java.nio.file.Paths
+import java.time.LocalDate
 import javax.imageio.ImageIO
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
@@ -150,6 +151,50 @@ class LibraryTest {
         assertEquals(0, library.deleteForGood(result.noRecycleBin))
         assertFalse(File(copy.path).exists())
         assertNull(library.file(copy.id))
+    }
+
+    @Test
+    fun keepingTheBestOfEveryGroupTrashesTheOthersAndCanBeUndone() = runBlocking {
+        scan()
+        val group = library.exactGroups().first().single()
+        val other = group.files.first { it.id != group.bestId }
+        // The user picks the other copy to keep.
+        val (actions, trashed) = library.keepOne(listOf(group to other.id))
+        assertEquals(1, trashed)
+        assertEquals(PhotoStatus.KEPT.name, library.file(other.id)?.status)
+        assertEquals(PhotoStatus.TRASHED.name, library.file(group.bestId)?.status)
+        assertTrue(library.exactGroups().first().isEmpty())
+        // Both decisions show in Recent and count towards today's goal.
+        assertEquals(2, library.recent().first().size)
+        assertEquals(2, library.sortedPerDay().first()[LocalDate.now()])
+
+        library.undoActions(actions)
+        assertTrue(group.files.all { library.file(it.id)?.status == PhotoStatus.UNREVIEWED.name })
+        assertEquals(1, library.exactGroups().first().size)
+    }
+
+    @Test
+    fun keepingAllCopiesHidesTheGroup() = runBlocking {
+        scan()
+        val group = library.exactGroups().first().single()
+        library.keepAll(listOf(group))
+        assertTrue(library.exactGroups().first().isEmpty())
+        assertTrue(group.files.all { library.file(it.id)?.status == PhotoStatus.KEPT.name })
+    }
+
+    @Test
+    fun resettingReviewedPhotosLeavesTheTrashAlone() = runBlocking {
+        scan()
+        val (a, b, c) = library.allFiles().sortedBy { it.name }
+        library.decideAll(listOf(a), SetupAction.KEEP)
+        library.decideAll(listOf(b), SetupAction.SKIP)
+        library.decideAll(listOf(c), SetupAction.TRASH)
+        library.resetReviewed()
+        assertEquals(PhotoStatus.UNREVIEWED.name, library.file(a.id)?.status)
+        assertEquals(PhotoStatus.UNREVIEWED.name, library.file(b.id)?.status)
+        assertEquals(PhotoStatus.TRASHED.name, library.file(c.id)?.status)
+        // Skips don't count towards the goal.
+        assertEquals(2, library.sortedPerDay().first()[LocalDate.now()])
     }
 
     @Test

@@ -47,6 +47,7 @@ work the same, and the next five photos are loaded ahead so nothing waits.
 | Plan 13 | Build tools and libraries up to date, speed profile for start-up and scrolling | Done |
 | Plan 14 | Sortr for Windows, final README, refreshed first-run guide, What's new in About, version 1.0.0 | Done. 1.0.0 is built and signed with your key; the files are in `release\1.0.0` on the PC |
 | Windows 2 | Rapid mode, hidden GF mode, faces and People, album merge, rename and by year, encrypted vault with phone-compatible backups, By date, From apps with WhatsApp and Screenshots, On this day, Recent with Undo, Stats | Done |
+| Windows 3 (1.0.2) | Light text in dark mode; Keep the best / Keep everything / Sort one by one for duplicates and similar photos; Delete all / Keep all for blurry and plain photos; Plain photos and Large files pages; counts on Home's clean-up tiles; Custom session; daily goal; Reset reviewed photos; Keep, Delete and Favorite in the viewer; Undo after every bulk choice | Done |
 
 ## Building
 
@@ -296,9 +297,28 @@ Both carry their own Java runtime, so nothing else needs installing.
   that opens them, grouped by year.
 - **Clean up.** Quick clean (the photos most worth deleting, best first: copies, blur, screenshots
   and WhatsApp media older than 30 days, and big videos), Similar photos, Exact
-  duplicates, Blurry photos and Big videos, each with the photo Sortr would keep marked by a star
-  where that applies. The checks run in the background after a scan and carry on where they
-  stopped if Sortr is closed.
+  duplicates, Blurry photos, Plain photos (a wall, the sky, a black frame), Big videos and Large
+  files (5 MB or more), with their counts on Home's tiles. The checks run in the background
+  after a scan and carry on where they stopped if Sortr is closed.
+  - **Similar photos and Exact duplicates** come in groups with the one Sortr would keep in a
+    blue frame (in similar groups a star marks the best shot). Click the circle on another photo
+    to keep that one instead. Each group has **Keep the best** (or **Keep one**), **Keep all**
+    and **Sort these**; the card at the top does it for every group at once: **Keep the best of
+    each** (after a confirmation), **Sort one by one** and **Keep everything**.
+  - **Blurry photos and Plain photos** have **Delete all** (after a confirmation), **Keep all**
+    and **Sort**.
+  - Every one of these choices goes through Sortr's Trash, shows in **Recent** and comes with an
+    **Undo** button.
+- **Photo pages.** Every page of photos has **Select all**, and pages of photos still to sort
+  have a **Sort** button for just those. Keep, Delete and Private on chosen photos can be undone.
+- **Viewer.** Double-click a photo to see it full size, with **Keep**, **Delete** and the heart for
+  Favorites (keys K, Delete and F), **Open** in Windows' own app and **Show in folder**.
+- **Custom session.** On Home: photos, videos or both, one year or month, some albums and a
+  minimum size, then **Sort**.
+- **Daily goal.** Settings → **Daily goal** (25, 50, 100 or 200 a day). Home shows today's count
+  and the streak of days in a row. Keep, Delete and Private count, from sorting and from the
+  clean-up pages; skips don't. Settings → **Reset reviewed photos** brings kept and skipped photos
+  back to be sorted again, without touching the Trash or Private.
 - **Private vault.** Photos swiped to Private wait on the **Private** page until you set up the
   vault with a password (at least 6 characters). **Move into the vault** encrypts each photo,
   reads the encrypted copy back to check it, and only then deletes the original from its folder
@@ -330,6 +350,7 @@ Both carry their own Java runtime, so nothing else needs installing.
 | Ctrl+A | Choose every photo on the page |
 | Delete | Put the chosen photos in Sortr's Trash |
 | Enter | Open the photo, or play the video in Windows' own player |
+| K, F, Delete | In the viewer: keep, favorite or delete the photo shown |
 | Escape | Close, clear the choice, or leave sorting |
 
 Enter never confirms a dialog that deletes something; that always takes a click.

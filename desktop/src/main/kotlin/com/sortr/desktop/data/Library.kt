@@ -11,11 +11,13 @@ import com.sortr.domain.analysis.ExactCopies
 import com.sortr.domain.analysis.QuickClean
 import com.sortr.domain.analysis.SimilarCandidate
 import com.sortr.domain.analysis.SimilarPhotos
+import com.sortr.domain.model.DailyGoal
 import com.sortr.domain.model.Decision
 import com.sortr.domain.model.MediaSource
 import com.sortr.domain.model.MediaType
 import com.sortr.domain.model.Photo
 import com.sortr.domain.model.PhotoStatus
+import com.sortr.domain.model.SessionFilter
 import com.sortr.domain.model.SetupAction
 import com.sortr.domain.model.SwipeAction
 import kotlinx.coroutines.Dispatchers
@@ -115,26 +117,55 @@ class Library(private val db: DesktopDatabase) {
 
     fun videos(): Flow<List<FileEntity>> = dao.observeVideos()
 
+    /** Photos with almost nothing in them, plainest first; ones the user kept aren't suggested again. */
+    fun plain(): Flow<List<FileEntity>> = dao.observePlain(BlurMeter.PLAIN_DETAIL).map { files -> files.filter { it.status != PhotoStatus.KEPT.name } }
+
+    /** Photos and videos of at least [SessionFilter.LARGE_FILE_BYTES], biggest first. */
+    fun large(): Flow<List<FileEntity>> = dao.observeLarge(SessionFilter.LARGE_FILE_BYTES)
+
+    /** The counts on Home's Clean up tiles that a query can give. */
+    val quickCounts: Flow<QuickCountsRow> =
+        dao.observeQuickCounts(BlurMeter.BLURRY_THRESHOLD, BlurMeter.PLAIN_DETAIL, SessionFilter.LARGE_FILE_BYTES).distinctUntilChanged()
+
+    /** How many groups of similar photos and of exact copies there are now. */
+    suspend fun groupCounts(): Pair<Int, Int> = withContext(Dispatchers.Default) {
+        similarGroupsOf(dao.hashedNow()).size to exactGroupsOf(dao.exactCopiesNow()).size
+    }
+
+    /** Photos sorted on each day of the last [DailyGoal.STREAK_WINDOW_DAYS] days, for the daily goal. */
+    fun sortedPerDay(): Flow<Map<LocalDate, Int>> {
+        val since = LocalDate.now().minusDays(DailyGoal.STREAK_WINDOW_DAYS.toLong()).atStartOfDay(ZoneId.systemDefault()).toInstant().toEpochMilli()
+        return dao.observeSortedPerDay(since).map { rows ->
+            rows.mapNotNull { row -> runCatching { LocalDate.parse(row.day) to row.count }.getOrNull() }.toMap()
+        }
+    }
+
     fun albums(): Flow<List<Album>> = dao.observeAlbums().map { rows -> rows.map { Album(it.root, it.folder, it.count, it.cover, it.size, it.newest) } }
 
     fun pendingMoves(): Flow<List<FileEntity>> = dao.observePendingMoves()
 
     /** Similar photos: copies by perceptual hash, best shot first. Groups where every photo was kept are left out. */
-    fun similarGroups(): Flow<List<PhotoGroup>> = dao.observeHashed().map { files ->
+    fun similarGroups(): Flow<List<PhotoGroup>> = dao.observeHashed().map(::similarGroupsOf).flowOn(Dispatchers.Default)
+
+    /** Byte-identical files, with the copy to keep. */
+    fun exactGroups(): Flow<List<PhotoGroup>> = dao.observeExactCopies().map(::exactGroupsOf).flowOn(Dispatchers.Default)
+
+    private fun similarGroupsOf(files: List<FileEntity>): List<PhotoGroup> {
         val byId = files.associateBy { it.id }
-        SimilarPhotos.groups(files.map { SimilarCandidate(it.id, it.dHash ?: 0, null, it.dateTaken) })
+        return SimilarPhotos.groups(files.map { SimilarCandidate(it.id, it.dHash ?: 0, null, it.dateTaken) })
             .map { ids -> ids.mapNotNull(byId::get) }
             .filterNot { group -> group.all { it.status == PhotoStatus.KEPT.name } }
             .map { group -> PhotoGroup(group, DuplicateFinder.pickBest(group.map(::candidate))) }
             .sortedByDescending { group -> group.files.maxOf { it.dateTaken } }
-    }.flowOn(Dispatchers.Default)
+    }
 
-    /** Byte-identical files, with the copy to keep. */
-    fun exactGroups(): Flow<List<PhotoGroup>> = dao.observeExactCopies().map { files ->
+    private fun exactGroupsOf(files: List<FileEntity>): List<PhotoGroup> =
         files.groupBy { it.contentHash }.values
             .filter { it.size > 1 }
+            // Every copy kept on purpose: the user said they're all wanted.
+            .filterNot { group -> group.all { it.status == PhotoStatus.KEPT.name } }
             .map { group -> PhotoGroup(group, ExactCopies.pickKeeper(group.map { it.toPhoto() })) }
-    }.flowOn(Dispatchers.Default)
+            .sortedByDescending { group -> group.files.maxOf { it.dateTaken } }
 
     /** Photos to sort for [selection]: never decided first, then skipped. */
     suspend fun toSort(selection: Selection): List<Photo> = when (selection) {
@@ -188,8 +219,11 @@ class Library(private val db: DesktopDatabase) {
         }
     }
 
-    /** Recent keeps [RECENT_DAYS] days of decisions; older ones go when a session starts. */
-    suspend fun pruneUndo() = dao.pruneActions(System.currentTimeMillis() - RECENT_DAYS * DAY)
+    /**
+     * Decisions are kept for the daily goal's streak (Recent shows the last [RECENT_DAYS] days);
+     * older ones go when a session starts.
+     */
+    suspend fun pruneUndo() = dao.pruneActions(System.currentTimeMillis() - DailyGoal.STREAK_WINDOW_DAYS * DAY)
 
     /** Each photo's latest decision from the last [RECENT_DAYS] days, while it still holds. */
     fun recent(): Flow<List<RecentItem>> = dao.observeRecent(System.currentTimeMillis() - RECENT_DAYS * DAY).map { rows ->
@@ -277,6 +311,9 @@ class Library(private val db: DesktopDatabase) {
     private fun dateEntry(year: Int, month: Int, files: List<FileEntity>) =
         DateEntry(year, month, files.size, files.count { it.toSort }, files.sumOf { it.size })
 
+    /** Kept and skipped photos come back to be sorted again; the Trash and Private aren't touched. */
+    suspend fun resetReviewed() = dao.resetReviewed(System.currentTimeMillis())
+
     suspend fun setStatus(files: Collection<FileEntity>, status: PhotoStatus) {
         files.map { it.id }.chunked(CHUNK).forEach { dao.setStatus(it, status.name, System.currentTimeMillis()) }
     }
@@ -299,15 +336,50 @@ class Library(private val db: DesktopDatabase) {
         files.map { it.id }.chunked(CHUNK).forEach { dao.setPendingMove(it, null) }
     }
 
-    /** Keeps the best photo of the group and puts the others in Sortr's Trash. */
-    suspend fun keepBest(group: PhotoGroup) {
+    /**
+     * Records [action] for every one of [files], as if each had been swiped: Recent lists them,
+     * they count towards the daily goal, and [undoActions] with the returned ids puts them back.
+     */
+    suspend fun decideAll(files: Collection<FileEntity>, action: SetupAction): List<Long> {
+        if (files.isEmpty()) return emptyList()
+        val status = swipeOf(action).resultStatus.name
         val now = System.currentTimeMillis()
-        dao.setStatus(listOf(group.bestId), PhotoStatus.KEPT.name, now)
-        dao.setStatus(group.files.map { it.id }.filter { it != group.bestId }, PhotoStatus.TRASHED.name, now)
+        return db.useWriterConnection { connection ->
+            connection.immediateTransaction {
+                val ids = files.map { file ->
+                    dao.log(
+                        ActionEntity(
+                            fileId = file.id,
+                            action = action.name,
+                            previousStatus = file.status,
+                            previousFavorite = file.favorite,
+                            previousPendingMove = file.pendingMove,
+                            at = now,
+                        ),
+                    )
+                }
+                files.map { it.id }.chunked(CHUNK).forEach { chunk ->
+                    dao.setStatus(chunk, status, now)
+                    if (action == SetupAction.FAVORITE) dao.setFavorite(chunk, true)
+                }
+                ids
+            }
+        }
     }
 
-    /** Not copies after all: every photo is kept, and the group goes away. */
-    suspend fun keepAll(group: PhotoGroup) = setStatus(group.files, PhotoStatus.KEPT)
+    /**
+     * For each group, keeps the chosen photo and puts the others in Sortr's Trash. Returns the
+     * decisions, for Undo, and how many went to the Trash.
+     */
+    suspend fun keepOne(choices: List<Pair<PhotoGroup, Long>>): Pair<List<Long>, Int> {
+        val keep = choices.mapNotNull { (group, keeper) -> group.files.firstOrNull { it.id == keeper && it.status != PhotoStatus.KEPT.name } }
+        val trash = choices.flatMap { (group, keeper) -> group.files.filter { it.id != keeper } }
+        return (decideAll(keep, SetupAction.KEEP) + decideAll(trash, SetupAction.TRASH)) to trash.size
+    }
+
+    /** Not copies after all: every photo is kept, and the groups go away. */
+    suspend fun keepAll(groups: List<PhotoGroup>): List<Long> =
+        decideAll(groups.flatMap { group -> group.files.filter { it.status != PhotoStatus.KEPT.name } }, SetupAction.KEEP)
 
     /**
      * Sends [files] to the Recycle Bin, after the user confirmed. Files on a drive without one

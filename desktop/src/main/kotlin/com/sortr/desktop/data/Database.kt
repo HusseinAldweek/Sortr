@@ -149,6 +149,12 @@ data class RecentRow(
     @Embedded val file: FileEntity,
 )
 
+/** Counts for Home's Clean up tiles: blurry and plain photos not kept, videos and large files still to sort. */
+data class QuickCountsRow(val blurry: Int, val plain: Int, val videos: Int, val large: Int)
+
+/** How many photos were sorted on [day] (yyyy-MM-dd). */
+data class DayCountRow(val day: String, val count: Int)
+
 /** A running total for Stats ("deleted", "freed"), kept after the files themselves are gone. */
 @Entity(tableName = "tallies")
 data class TallyEntity(@PrimaryKey val name: String, val value: Long)
@@ -260,6 +266,28 @@ interface FileDao {
     @Query("SELECT * FROM files WHERE isVideo = 1 AND status NOT IN ('TRASHED', 'VAULTED') ORDER BY size DESC")
     fun observeVideos(): Flow<List<FileEntity>>
 
+    /** Photos with almost nothing in them (a wall, the sky, a black frame), plainest first. */
+    @Query(
+        "SELECT * FROM files WHERE isVideo = 0 AND detail >= 0 AND detail < :plain " +
+            "AND status NOT IN ('TRASHED', 'VAULTED') ORDER BY detail",
+    )
+    fun observePlain(plain: Double): Flow<List<FileEntity>>
+
+    /** Files of at least [min] bytes, biggest first. */
+    @Query("SELECT * FROM files WHERE size >= :min AND status NOT IN ('TRASHED', 'VAULTED') ORDER BY size DESC")
+    fun observeLarge(min: Long): Flow<List<FileEntity>>
+
+    /** What the Clean up tiles on Home count. */
+    @Query(
+        "SELECT " +
+            "COALESCE(SUM(CASE WHEN isVideo = 0 AND blurScore >= 0 AND blurScore < :threshold AND detail >= :plain AND status != 'KEPT' THEN 1 ELSE 0 END), 0) AS blurry, " +
+            "COALESCE(SUM(CASE WHEN isVideo = 0 AND detail >= 0 AND detail < :plain AND status != 'KEPT' THEN 1 ELSE 0 END), 0) AS plain, " +
+            "COALESCE(SUM(CASE WHEN isVideo = 1 AND status IN ('UNREVIEWED', 'SKIPPED') THEN 1 ELSE 0 END), 0) AS videos, " +
+            "COALESCE(SUM(CASE WHEN size >= :large AND status IN ('UNREVIEWED', 'SKIPPED') THEN 1 ELSE 0 END), 0) AS large " +
+            "FROM files WHERE status NOT IN ('TRASHED', 'VAULTED')",
+    )
+    fun observeQuickCounts(threshold: Double, plain: Double, large: Long): Flow<QuickCountsRow>
+
     @Query("SELECT * FROM files WHERE dHash IS NOT NULL AND isVideo = 0 AND status NOT IN ('TRASHED', 'VAULTED')")
     fun observeHashed(): Flow<List<FileEntity>>
 
@@ -317,6 +345,9 @@ interface FileDao {
     @Query("UPDATE files SET status = :status, statusChangedAt = :at WHERE id IN (:ids)")
     suspend fun setStatus(ids: List<Long>, status: String, at: Long)
 
+    @Query("UPDATE files SET status = 'UNREVIEWED', statusChangedAt = :at WHERE status IN ('KEPT', 'SKIPPED')")
+    suspend fun resetReviewed(at: Long)
+
     @Query("UPDATE files SET favorite = :favorite WHERE id IN (:ids)")
     suspend fun setFavorite(ids: List<Long>, favorite: Boolean)
 
@@ -341,9 +372,19 @@ interface FileDao {
     @Query("DELETE FROM actions WHERE id = :id")
     suspend fun deleteAction(id: Long)
 
-    /** Recent keeps 30 days of decisions; older ones, and those of files that are gone, aren't needed. */
-    @Query("DELETE FROM actions WHERE at < :before OR fileId NOT IN (SELECT id FROM files)")
+    /**
+     * Old decisions go. Those of files that are gone stay until then: the daily goal's streak
+     * still counts them.
+     */
+    @Query("DELETE FROM actions WHERE at < :before")
     suspend fun pruneActions(before: Long)
+
+    /** Photos sorted on each day since [since] (skips don't count), on this PC's calendar. */
+    @Query(
+        "SELECT date(at / 1000, 'unixepoch', 'localtime') AS day, COUNT(*) AS count FROM actions " +
+            "WHERE at >= :since AND `action` != 'SKIP' GROUP BY day",
+    )
+    fun observeSortedPerDay(since: Long): Flow<List<DayCountRow>>
 
     /** Each photo's latest decision since [since], newest first. */
     @Query(

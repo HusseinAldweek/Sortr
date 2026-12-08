@@ -22,6 +22,7 @@ import androidx.compose.material.icons.rounded.BarChart
 import androidx.compose.material.icons.rounded.BlurOn
 import androidx.compose.material.icons.rounded.CalendarMonth
 import androidx.compose.material.icons.rounded.ContentCopy
+import androidx.compose.material.icons.rounded.CropSquare
 import androidx.compose.material.icons.rounded.Delete
 import androidx.compose.material.icons.rounded.Favorite
 import androidx.compose.material.icons.rounded.Folder
@@ -30,6 +31,7 @@ import androidx.compose.material.icons.rounded.Home
 import androidx.compose.material.icons.rounded.Lock
 import androidx.compose.material.icons.rounded.People
 import androidx.compose.material.icons.rounded.PhotoLibrary
+import androidx.compose.material.icons.rounded.SdStorage
 import androidx.compose.material.icons.rounded.Settings
 import androidx.compose.material.icons.rounded.Videocam
 import androidx.compose.material3.MaterialTheme
@@ -61,6 +63,8 @@ import com.sortr.desktop.resources.page_dates
 import com.sortr.desktop.resources.page_exact
 import com.sortr.desktop.resources.page_favorites
 import com.sortr.desktop.resources.page_home
+import com.sortr.desktop.resources.page_large
+import com.sortr.desktop.resources.page_plain
 import com.sortr.desktop.resources.page_people
 import com.sortr.desktop.resources.page_private
 import com.sortr.desktop.resources.page_recent
@@ -106,6 +110,8 @@ fun SortrRoot(services: Services, navigator: Navigator, keys: KeyRouter) {
                         Page.Exact -> GroupsPage(exact = true)
                         Page.Blurry -> BlurryPage()
                         Page.Videos -> VideosPage()
+                        Page.Plain -> PlainPage()
+                        Page.Large -> LargePage()
                         Page.Trash -> TrashPage()
                         Page.Private -> PrivatePage()
                         Page.Settings -> SettingsPage()
@@ -119,6 +125,7 @@ fun SortrRoot(services: Services, navigator: Navigator, keys: KeyRouter) {
                         Page.OnThisDay -> OnThisDayPage()
                         Page.Recent -> RecentPage()
                         Page.Stats -> StatsPage()
+                        Page.Custom -> CustomPage()
                         is Page.Sort -> SortPage(page)
                     }
                 }
@@ -161,7 +168,9 @@ private fun Sidebar(navigator: Navigator) {
         SidebarItem(Icons.Rounded.AutoAwesome, p.purple, stringResource(Res.string.page_similar), current == Page.Similar) { navigator.go(Page.Similar) }
         SidebarItem(Icons.Rounded.ContentCopy, p.orange, stringResource(Res.string.page_exact), current == Page.Exact) { navigator.go(Page.Exact) }
         SidebarItem(Icons.Rounded.BlurOn, p.teal, stringResource(Res.string.page_blurry), current == Page.Blurry) { navigator.go(Page.Blurry) }
+        SidebarItem(Icons.Rounded.CropSquare, p.blue, stringResource(Res.string.page_plain), current == Page.Plain) { navigator.go(Page.Plain) }
         SidebarItem(Icons.Rounded.Videocam, p.indigo, stringResource(Res.string.page_videos), current == Page.Videos) { navigator.go(Page.Videos) }
+        SidebarItem(Icons.Rounded.SdStorage, p.orange, stringResource(Res.string.page_large), current == Page.Large) { navigator.go(Page.Large) }
 
         SidebarHeader(stringResource(Res.string.sidebar_sorted))
         SidebarItem(Icons.Rounded.Delete, p.red, stringResource(Res.string.page_trash), current == Page.Trash, counts.trashed) { navigator.go(Page.Trash) }

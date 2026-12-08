@@ -1,6 +1,8 @@
 package com.sortr.desktop.ui
 
+import androidx.compose.material3.SnackbarDuration
 import androidx.compose.material3.SnackbarHostState
+import androidx.compose.material3.SnackbarResult
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
@@ -17,9 +19,12 @@ import com.sortr.desktop.data.Scanner
 import com.sortr.desktop.data.Selection
 import com.sortr.desktop.data.Settings
 import com.sortr.desktop.data.Vault
+import com.sortr.desktop.resources.Res
+import com.sortr.desktop.resources.sort_undo
 import com.sortr.domain.model.MediaSource
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.launch
+import org.jetbrains.compose.resources.getString
 
 /** What the app is made of, for every page. */
 class Services(
@@ -45,6 +50,8 @@ sealed interface Page {
     data object Exact : Page
     data object Blurry : Page
     data object Videos : Page
+    data object Plain : Page
+    data object Large : Page
     data object Trash : Page
     data object Private : Page
     data object Settings : Page
@@ -58,9 +65,10 @@ sealed interface Page {
     data object OnThisDay : Page
     data object Recent : Page
     data object Stats : Page
+    data object Custom : Page
 
     /** Sorting [selection] by swiping. [kind] says what it is, for the title. */
-    data class Sort(val selection: Selection, val kind: SortKind = SortKind.EVERYTHING, val albumName: String? = null) : Page
+    data class Sort(val selection: Selection, val kind: SortKind = SortKind.EVERYTHING, val title: String? = null) : Page
 }
 
 enum class SortKind { EVERYTHING, ALBUM, QUICK_CLEAN, CHOSEN }
@@ -128,6 +136,14 @@ class Messages(private val host: SnackbarHostState, private val scope: Coroutine
     fun show(text: suspend () -> String) {
         scope.launch { host.showSnackbar(text()) }
     }
+
+    /** A message with an Undo button; [onUndo] runs if it's clicked. */
+    fun showUndo(text: suspend () -> String, onUndo: () -> Unit) {
+        scope.launch {
+            val result = host.showSnackbar(text(), actionLabel = getString(Res.string.sort_undo), duration = SnackbarDuration.Long)
+            if (result == SnackbarResult.ActionPerformed) onUndo()
+        }
+    }
 }
 
 /** The full-size photo viewer, over whatever page is open. */
@@ -145,6 +161,19 @@ class ViewerState {
 
     fun close() {
         files = emptyList()
+    }
+
+    /** Shows [file] as it is now (after a favorite was added, say). */
+    fun update(file: FileEntity) {
+        files = files.map { if (it.id == file.id) file else it }
+    }
+
+    /** Takes [id] out of the photos being shown, after it was decided; closes when none are left. */
+    fun remove(id: Long) {
+        val at = files.indexOfFirst { it.id == id }
+        if (at < 0) return
+        files = files.filterIndexed { i, _ -> i != at }
+        if (files.isNotEmpty()) index = index.coerceAtMost(files.size - 1)
     }
 }
 
