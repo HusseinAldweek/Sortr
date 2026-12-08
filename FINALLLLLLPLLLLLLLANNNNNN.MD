@@ -690,7 +690,7 @@ certificate as the build on your phone). Builds still sign with the original on 
   "What's new" in About, and the GeoNames credit.
 - **Done when:** a new user can understand Sortr from the first-run guide alone.
 
-### 14.2 Release 1.0.0: S · ⏳ partly done (version is 1.0.0 (3); the release build has no INTERNET or network permission and all tests pass; the release notes are in `RELEASE_NOTES.md`. Left for the PC: run `scripts\release.ps1`, which builds and signs with your backed-up key, checks the signature against your phone, gathers the files and, after asking, makes the GitHub release `v1.0.0` from those notes; then the clean and update installs. GitHub also builds the Windows `.msi` and `.zip` on every change, under Actions)
+### 14.2 Release 1.0.0: S · ✅ done (built on the PC and signed with your backed-up key, the same key as the Sortr on your phone, so it installs as an update; no INTERNET or network permission; all tests pass, including the screen tests and database upgrade tests on the emulator; the speed profile is inside the APK. The four files, the arm64 and universal APKs, the `.msi` and the portable `.zip`, are in `release\1.0.0` on the PC. The clean and update installs are part of your phone test, 6.5)
 
 - **What:** Version 1.0.0, signed with the backed-up key.
 - **How:** Bump versions, then do a final check:
@@ -699,7 +699,7 @@ certificate as the build on your phone). Builds still sign with the original on 
   - clean install and update install both work
   - all tests pass
 
-  Then tag `v1.0.0` on GitHub with release notes.
+  Then gather the files in `release\1.0.0`.
 - **Test on your phone:** install over your current Sortr; everything is still there.
 
 ### 14.3 Sortr for Windows: L–XL · ✅ done (the `:desktop` app is written, built and tested here, with Room for storage; the `.msi` and portable `.zip` are built on the PC with `gradle :desktop:packageMsi` and `gradle :desktop:packagePortableZip`)
@@ -864,5 +864,5 @@ Tick these off as we go.
 
 **Phase 14: Version 1.0**
 - [x] 14.1 Final docs and help
-- [ ] 14.2 Release 1.0.0
+- [x] 14.2 Release 1.0.0
 - [x] 14.3 Sortr for Windows

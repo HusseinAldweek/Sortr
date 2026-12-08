@@ -45,7 +45,7 @@ work the same, and the next five photos are loaded ahead so nothing waits.
 | Plan 11 | Better blur check, similar photos by what's in them, best-shot picking (open eyes, smiles), better face grouping, smaller faces in group photos, More like this and category corrections | Done |
 | Plan 12 | Database upgrade tests, automated screen tests, smaller app, battery check, code clean-up | Done |
 | Plan 13 | Build tools and libraries up to date, speed profile for start-up and scrolling | Done |
-| Plan 14 | Sortr for Windows, final README, refreshed first-run guide, What's new in About, version 1.0.0 | Done; signing 1.0.0 with your key, publishing the release, and the Windows `.msi` happen on the PC |
+| Plan 14 | Sortr for Windows, final README, refreshed first-run guide, What's new in About, version 1.0.0 | Done. 1.0.0 is built and signed with your key; the files are in `release\1.0.0` on the PC |
 | Windows 2 | Rapid mode, hidden GF mode, faces and People, album merge, rename and by year, encrypted vault with phone-compatible backups, By date, From apps with WhatsApp and Screenshots, On this day, Recent with Undo, Stats | Done |
 
 ## Building
@@ -86,7 +86,8 @@ The whole release (plan 14.2) is one script, run with E: plugged in and the phon
 .\scripts\release.ps1     # tests, signed APKs, .msi and .zip, signature check, files in release\<version>\
 ```
 
-It stops at the first problem and asks before publishing the GitHub release.
+It stops at the first problem. At the end it asks whether to publish a GitHub release; answering
+**n** keeps everything on the PC.
 
 **Run the on-device tests on the emulator only, never on your own phone.** The screen tests
 clear Sortr's data before each test (settings, progress, people and the vault), and add and
