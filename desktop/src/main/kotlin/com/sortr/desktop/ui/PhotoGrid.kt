@@ -24,6 +24,7 @@ import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.GridItemSpan
 import androidx.compose.foundation.lazy.grid.LazyGridScope
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
+import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.foundation.lazy.grid.itemsIndexed
 import androidx.compose.foundation.lazy.grid.rememberLazyGridState
 import androidx.compose.foundation.rememberScrollState
@@ -31,21 +32,31 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.DriveFileMove
 import androidx.compose.material.icons.rounded.BlurOn
+import androidx.compose.material.icons.rounded.CalendarMonth
 import androidx.compose.material.icons.rounded.Check
 import androidx.compose.material.icons.rounded.Delete
+import androidx.compose.material.icons.rounded.DriveFileRenameOutline
 import androidx.compose.material.icons.rounded.Favorite
 import androidx.compose.material.icons.rounded.FavoriteBorder
 import androidx.compose.material.icons.rounded.FolderOpen
 import androidx.compose.material.icons.rounded.Lock
 import androidx.compose.material.icons.rounded.LockOpen
+import androidx.compose.material.icons.rounded.MoreHoriz
 import androidx.compose.material.icons.rounded.PhotoLibrary
 import androidx.compose.material.icons.rounded.Swipe
 import androidx.compose.material.icons.rounded.Videocam
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -54,6 +65,8 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.input.key.KeyEventType
@@ -68,10 +81,28 @@ import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.unit.dp
 import com.sortr.desktop.data.Album
 import com.sortr.desktop.data.FileEntity
+import com.sortr.desktop.data.Library
+import com.sortr.desktop.data.MediaFiles
+import com.sortr.desktop.data.RenameResult
 import com.sortr.desktop.data.Selection
+import com.sortr.desktop.data.YearFolder
 import com.sortr.desktop.resources.Res
+import com.sortr.desktop.resources.action_cancel
 import com.sortr.desktop.resources.album_empty_body
 import com.sortr.desktop.resources.album_empty_title
+import com.sortr.desktop.resources.album_invalid_name
+import com.sortr.desktop.resources.album_more
+import com.sortr.desktop.resources.album_organize_action
+import com.sortr.desktop.resources.album_organize_body
+import com.sortr.desktop.resources.album_organize_by_year
+import com.sortr.desktop.resources.album_organize_title
+import com.sortr.desktop.resources.album_rename
+import com.sortr.desktop.resources.album_rename_body
+import com.sortr.desktop.resources.album_rename_failed
+import com.sortr.desktop.resources.album_rename_taken
+import com.sortr.desktop.resources.album_rename_title
+import com.sortr.desktop.resources.album_renamed
+import com.sortr.desktop.resources.album_select_year
 import com.sortr.desktop.resources.album_show_in_explorer
 import com.sortr.desktop.resources.album_sort
 import com.sortr.desktop.resources.all_empty_body
@@ -94,6 +125,8 @@ import com.sortr.desktop.resources.grid_moving
 import com.sortr.desktop.resources.grid_sort_these
 import com.sortr.desktop.resources.grid_trashed
 import com.sortr.desktop.resources.grid_unfavorite
+import com.sortr.desktop.resources.moves_done
+import com.sortr.desktop.resources.moves_failed
 import com.sortr.desktop.resources.page_all_photos
 import com.sortr.desktop.resources.page_blurry
 import com.sortr.desktop.resources.page_favorites
@@ -109,6 +142,7 @@ import com.sortr.desktop.resources.videos_hint
 import com.sortr.domain.model.PhotoStatus
 import kotlinx.coroutines.launch
 import org.jetbrains.compose.resources.getPluralString
+import org.jetbrains.compose.resources.getString
 import org.jetbrains.compose.resources.pluralStringResource
 import org.jetbrains.compose.resources.stringResource
 
@@ -149,6 +183,11 @@ class GridSelection {
         return double
     }
 
+    /** Adds [files] to the choice, as a year's Select button does. */
+    fun add(files: List<FileEntity>) {
+        ids = ids + files.map { it.id }
+    }
+
     fun selectAll(files: List<FileEntity>) {
         ids = files.map { it.id }.toSet()
     }
@@ -175,6 +214,7 @@ fun PhotoGrid(
     onDelete: ((List<FileEntity>) -> Unit)? = null,
     badge: @Composable BoxScope.(FileEntity) -> Unit = {},
     header: (LazyGridScope.() -> Unit)? = null,
+    groupByYear: Boolean = false,
 ) {
     val viewer = LocalViewer.current
     val state = rememberLazyGridState()
@@ -199,36 +239,67 @@ fun PhotoGrid(
         modifier = modifier.fillMaxSize(),
     ) {
         header?.invoke(this)
-        itemsIndexed(files, key = { _, file -> file.id }) { index, file ->
-            val chosen = file.id in selection.ids
-            Box(
-                Modifier
-                    .aspectRatio(1f)
-                    .clip(RoundedCornerShape(6.dp))
-                    .then(if (chosen) Modifier.border(3.dp, MaterialTheme.colorScheme.primary, RoundedCornerShape(6.dp)) else Modifier)
-                    .pointerInput(file.id, files) {
-                        awaitEachGesture {
-                            awaitFirstDown()
-                            val keys = currentEvent.keyboardModifiers
-                            waitForUpOrCancellation() ?: return@awaitEachGesture
-                            val open = selection.click(files, index, ctrl = keys.isCtrlPressed || keys.isMetaPressed, shift = keys.isShiftPressed)
-                            if (open) viewer.open(files, index)
-                        }
-                    },
-            ) {
-                Thumbnail(file, Modifier.fillMaxSize())
-                if (file.favorite) {
-                    Icon(
-                        Icons.Rounded.Favorite,
-                        contentDescription = null,
-                        tint = Color.White,
-                        modifier = Modifier.align(Alignment.BottomStart).padding(6.dp).size(16.dp),
-                    )
+        if (groupByYear) {
+            // Newest first, so each year is one run of the list.
+            var start = 0
+            while (start < files.size) {
+                val year = Library.yearOf(files[start].dateTaken)
+                var end = start
+                while (end < files.size && Library.yearOf(files[end].dateTaken) == year) end++
+                val first = start
+                val run = files.subList(first, end)
+                item(key = "year-$year-$first", span = { GridItemSpan(maxLineSpan) }) {
+                    Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(top = 12.dp, bottom = 4.dp)) {
+                        Text(year.toString(), style = MaterialTheme.typography.titleLarge)
+                        Spacer(Modifier.weight(1f))
+                        BarTextButton(stringResource(Res.string.album_select_year), { selection.add(run) })
+                    }
                 }
-                badge(file)
-                if (selection.ids.isNotEmpty()) SelectionMark(chosen, Modifier.align(Alignment.TopEnd).padding(6.dp))
+                items(run.size, key = { files[first + it].id }) { offset ->
+                    PhotoTile(files, first + offset, selection, badge)
+                }
+                start = end
+            }
+        } else {
+            itemsIndexed(files, key = { _, file -> file.id }) { index, _ ->
+                PhotoTile(files, index, selection, badge)
             }
         }
+    }
+}
+
+/** One square of a [PhotoGrid]. */
+@Composable
+private fun PhotoTile(files: List<FileEntity>, index: Int, selection: GridSelection, badge: @Composable BoxScope.(FileEntity) -> Unit) {
+    val viewer = LocalViewer.current
+    val file = files[index]
+    val chosen = file.id in selection.ids
+    Box(
+        Modifier
+            .aspectRatio(1f)
+            .clip(RoundedCornerShape(6.dp))
+            .then(if (chosen) Modifier.border(3.dp, MaterialTheme.colorScheme.primary, RoundedCornerShape(6.dp)) else Modifier)
+            .pointerInput(file.id, files) {
+                awaitEachGesture {
+                    awaitFirstDown()
+                    val keys = currentEvent.keyboardModifiers
+                    waitForUpOrCancellation() ?: return@awaitEachGesture
+                    val open = selection.click(files, index, ctrl = keys.isCtrlPressed || keys.isMetaPressed, shift = keys.isShiftPressed)
+                    if (open) viewer.open(files, index)
+                }
+            },
+    ) {
+        Thumbnail(file, Modifier.fillMaxSize())
+        if (file.favorite) {
+            Icon(
+                Icons.Rounded.Favorite,
+                contentDescription = null,
+                tint = Color.White,
+                modifier = Modifier.align(Alignment.BottomStart).padding(6.dp).size(16.dp),
+            )
+        }
+        badge(file)
+        if (selection.ids.isNotEmpty()) SelectionMark(chosen, Modifier.align(Alignment.TopEnd).padding(6.dp))
     }
 }
 
@@ -315,6 +386,7 @@ fun LibraryGridPage(
     onBack: (() -> Unit)? = null,
     hint: String? = null,
     badge: @Composable BoxScope.(FileEntity) -> Unit = {},
+    groupByYear: Boolean = false,
     extraActions: @Composable RowScope.() -> Unit = {},
 ) {
     val services = LocalServices.current
@@ -344,6 +416,7 @@ fun LibraryGridPage(
                 onDelete = { trash(services, messages, it); selection.clear() },
                 badge = badge,
                 header = hint?.let { text -> { fullLine { Footnote(text, Modifier.padding(bottom = 8.dp)) } } },
+                groupByYear = groupByYear,
             )
         }
     }
@@ -374,10 +447,19 @@ fun AllPhotosPage() {
     )
 }
 
+/**
+ * One album, its photos grouped by year. ⋯ offers Rename (not for the folder the user picked)
+ * and Organize by year; both change folders on disk only after the user confirms.
+ */
 @Composable
 fun AlbumPage(album: Album) {
+    val services = LocalServices.current
     val navigator = LocalNavigator.current
-    val files by LocalServices.current.library.album(album.root, album.folder).collectAsState(null)
+    val messages = LocalMessages.current
+    val files by services.library.album(album.root, album.folder).collectAsState(null)
+    var menu by remember { mutableStateOf(false) }
+    var renaming by remember { mutableStateOf(false) }
+    var years by remember { mutableStateOf<List<YearFolder>?>(null) }
     LibraryGridPage(
         title = ltr(album.name),
         files = files,
@@ -386,6 +468,7 @@ fun AlbumPage(album: Album) {
         emptyBody = stringResource(Res.string.album_empty_body),
         onBack = navigator::back,
         hint = ltr(album.path),
+        groupByYear = true,
         extraActions = {
             TintedButton(stringResource(Res.string.album_show_in_explorer), onClick = { SystemFiles.open(album.path) }, compact = true)
             TintedButton(
@@ -394,7 +477,133 @@ fun AlbumPage(album: Album) {
                 icon = Icons.Rounded.Swipe,
                 compact = true,
             )
+            Box {
+                IconButton(onClick = { menu = true }) {
+                    Icon(Icons.Rounded.MoreHoriz, contentDescription = stringResource(Res.string.album_more), tint = MaterialTheme.colorScheme.primary)
+                }
+                DropdownMenu(expanded = menu, onDismissRequest = { menu = false }) {
+                    if (!album.isPickedFolder) {
+                        DropdownMenuItem(
+                            text = { Text(stringResource(Res.string.album_rename)) },
+                            leadingIcon = { Icon(Icons.Rounded.DriveFileRenameOutline, contentDescription = null) },
+                            onClick = {
+                                menu = false
+                                renaming = true
+                            },
+                        )
+                    }
+                    DropdownMenuItem(
+                        text = { Text(stringResource(Res.string.album_organize_by_year)) },
+                        leadingIcon = { Icon(Icons.Rounded.CalendarMonth, contentDescription = null) },
+                        enabled = !files.isNullOrEmpty(),
+                        onClick = {
+                            menu = false
+                            services.scope.launch { years = services.library.yearFolders(album) }
+                        },
+                    )
+                }
+            }
         },
+    )
+    if (renaming) {
+        RenameAlbumDialog(
+            album = album,
+            onRenamed = { renamed ->
+                renaming = false
+                navigator.replace(Page.AlbumPage(renamed))
+                messages.show { getString(Res.string.album_renamed) }
+            },
+            onDismiss = { renaming = false },
+        )
+    }
+    years?.let { planned ->
+        ConfirmDialog(
+            title = stringResource(Res.string.album_organize_title),
+            text = stringResource(
+                Res.string.album_organize_body,
+                planned.joinToString("\n") { "• ${ltr(it.folder.name)} (${formatCount(it.count)})" },
+            ),
+            confirmLabel = stringResource(Res.string.album_organize_action),
+            onConfirm = {
+                years = null
+                services.scope.launch {
+                    val result = services.library.organizeByYear(album)
+                    if (result.moved > 0) messages.show { getPluralString(Res.plurals.moves_done, result.moved, formatCount(result.moved)) }
+                    if (result.failed > 0) messages.show { getPluralString(Res.plurals.moves_failed, result.failed, formatCount(result.failed)) }
+                }
+                navigator.back()
+            },
+            onDismiss = { years = null },
+        )
+    }
+}
+
+/** Asks for an album's new name and renames its folder. Typing the name and pressing Rename is the confirmation. */
+@Composable
+private fun RenameAlbumDialog(album: Album, onRenamed: (Album) -> Unit, onDismiss: () -> Unit) {
+    val services = LocalServices.current
+    var name by remember { mutableStateOf(album.name) }
+    var problem by remember { mutableStateOf<RenameResult?>(null) }
+    var working by remember { mutableStateOf(false) }
+    val focus = remember { FocusRequester() }
+    LaunchedEffect(Unit) { focus.requestFocus() }
+    val trimmed = name.trim()
+    val valid = MediaFiles.isValidAlbumName(trimmed) && trimmed != album.name
+    val rename = {
+        if (valid && !working) {
+            working = true
+            services.scope.launch {
+                val result = services.library.renameAlbum(album, trimmed)
+                working = false
+                if (result == RenameResult.DONE) {
+                    val parent = album.folder.trimEnd('/').substringBeforeLast('/', "").let { if (it.isEmpty()) "" else "$it/" }
+                    onRenamed(album.copy(folder = "$parent$trimmed/"))
+                } else {
+                    problem = result
+                }
+            }
+        }
+    }
+    KeyHandler { event ->
+        if (event.type == KeyEventType.KeyDown) {
+            when (event.key) {
+                Key.Enter, Key.NumPadEnter -> rename()
+                Key.Escape -> onDismiss()
+            }
+        }
+        true
+    }
+    val error = when {
+        name.isNotBlank() && !MediaFiles.isValidAlbumName(trimmed) -> stringResource(Res.string.album_invalid_name)
+        problem == RenameResult.NAME_TAKEN -> stringResource(Res.string.album_rename_taken)
+        problem == RenameResult.FAILED -> stringResource(Res.string.album_rename_failed)
+        problem == RenameResult.BAD_NAME -> stringResource(Res.string.album_invalid_name)
+        else -> null
+    }
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text(stringResource(Res.string.album_rename_title)) },
+        text = {
+            Column(Modifier.width(400.dp)) {
+                Footnote(stringResource(Res.string.album_rename_body), Modifier.padding(bottom = 12.dp))
+                OutlinedTextField(
+                    value = name,
+                    onValueChange = {
+                        name = it.take(MediaFiles.MAX_NAME)
+                        problem = null
+                    },
+                    singleLine = true,
+                    isError = error != null,
+                    supportingText = error?.let { { Text(it) } },
+                    modifier = Modifier.fillMaxWidth().focusRequester(focus),
+                )
+            }
+        },
+        confirmButton = {
+            TextButton(onClick = rename, enabled = valid && !working) { Text(stringResource(Res.string.album_rename)) }
+        },
+        dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(Res.string.action_cancel)) } },
+        containerColor = MaterialTheme.colorScheme.surfaceContainer,
     )
 }
 

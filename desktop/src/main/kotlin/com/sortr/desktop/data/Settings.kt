@@ -33,6 +33,16 @@ class Settings(private val file: File) {
     private val _gfEnabled = MutableStateFlow(_gfUnlocked.value && properties.getProperty(GF_ENABLED).toBoolean())
     val gfEnabled: StateFlow<Boolean> = _gfEnabled.asStateFlow()
 
+    /** How the Albums page is ordered: an AlbumSort name. */
+    private val _albumSort = MutableStateFlow(properties.getProperty(ALBUM_SORT).orEmpty())
+    val albumSort: StateFlow<String> = _albumSort.asStateFlow()
+
+    fun setAlbumSort(name: String) {
+        _albumSort.value = name
+        properties.setProperty(ALBUM_SORT, name)
+        save()
+    }
+
     fun setRapidMode(on: Boolean) {
         _rapidMode.value = on
         properties.setProperty(RAPID, on.toString())
@@ -85,6 +95,7 @@ class Settings(private val file: File) {
         const val RAPID = "rapidMode"
         const val GF_UNLOCKED = "gfUnlocked"
         const val GF_ENABLED = "gfEnabled"
+        const val ALBUM_SORT = "albumSort"
 
         /** GF's setup id; the same as BuiltInSetups.GF_ID. */
         const val GF_SETUP = -2L

@@ -182,7 +182,13 @@ fun ConfirmDialog(
  * inside the photo's picked folder, so [onPick] gets either a folder path or a new name.
  */
 @Composable
-fun AlbumPickerDialog(albums: List<Album>, onPick: (String) -> Unit, onDismiss: () -> Unit) {
+fun AlbumPickerDialog(
+    albums: List<Album>,
+    onPick: (String) -> Unit,
+    onDismiss: () -> Unit,
+    title: String? = null,
+    body: String? = null,
+) {
     var name by remember { mutableStateOf("") }
     val valid = MediaFiles.isValidAlbumName(name.trim())
     KeyHandler { event ->
@@ -191,9 +197,10 @@ fun AlbumPickerDialog(albums: List<Album>, onPick: (String) -> Unit, onDismiss: 
     }
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text(stringResource(Res.string.album_picker_title)) },
+        title = { Text(title ?: stringResource(Res.string.album_picker_title)) },
         text = {
             Column(Modifier.width(420.dp)) {
+                if (body != null) Footnote(body, Modifier.padding(bottom = 12.dp))
                 if (albums.isEmpty()) {
                     Text(stringResource(Res.string.album_picker_empty), color = MaterialTheme.colorScheme.onSurfaceVariant)
                 } else {

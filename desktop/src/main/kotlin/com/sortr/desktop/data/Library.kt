@@ -26,6 +26,8 @@ import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.withContext
 import java.io.File
 import java.nio.file.Files
+import java.time.Instant
+import java.time.ZoneId
 
 /** Which photos a page or a sorting session covers. */
 sealed interface Selection {
@@ -41,10 +43,26 @@ sealed interface Selection {
 /** Photos that look alike, with the one Sortr would keep. */
 data class PhotoGroup(val files: List<FileEntity>, val bestId: Long)
 
-data class Album(val root: String, val folder: String, val count: Int, val cover: String?) {
+data class Album(
+    val root: String,
+    val folder: String,
+    val count: Int,
+    val cover: String?,
+    val size: Long = 0,
+    /** When the newest photo in it was taken. */
+    val newest: Long = 0,
+) {
     val path: String get() = File(root, folder).absolutePath
     val name: String get() = folder.trimEnd('/').substringAfterLast('/').ifEmpty { File(root).name.ifEmpty { root } }
+
+    /** The folder the user picked can't be renamed or emptied from inside Sortr; its subfolders can. */
+    val isPickedFolder: Boolean get() = folder.isEmpty()
 }
+
+enum class RenameResult { DONE, NAME_TAKEN, BAD_NAME, FAILED }
+
+/** One folder that organizing by year would make, and how many photos go into it. */
+data class YearFolder(val year: Int, val folder: File, val count: Int)
 
 data class Counts(val total: Int, val toSort: Int, val trashed: Int, val private: Int)
 
@@ -53,7 +71,11 @@ data class EmptyResult(val recycled: Int, val noRecycleBin: List<FileEntity>, va
 
 data class MoveResult(val moved: Int, val failed: Int)
 
-/** Everything the screens read and change. Files on disk change only in [emptyTrash], [deleteForGood] and [applyMoves]. */
+/**
+ * Everything the screens read and change. Files on disk change only in [emptyTrash],
+ * [deleteForGood], [applyMoves], [renameAlbum], [mergeAlbums] and [organizeByYear], each after
+ * the user confirmed.
+ */
 class Library(private val db: DesktopDatabase) {
 
     private val dao = db.files()
@@ -91,7 +113,7 @@ class Library(private val db: DesktopDatabase) {
 
     fun videos(): Flow<List<FileEntity>> = dao.observeVideos()
 
-    fun albums(): Flow<List<Album>> = dao.observeAlbums().map { rows -> rows.map { Album(it.root, it.folder, it.count, it.cover) } }
+    fun albums(): Flow<List<Album>> = dao.observeAlbums().map { rows -> rows.map { Album(it.root, it.folder, it.count, it.cover, it.size, it.newest) } }
 
     fun pendingMoves(): Flow<List<FileEntity>> = dao.observePendingMoves()
 
@@ -238,30 +260,134 @@ class Library(private val db: DesktopDatabase) {
         var failed = 0
         for (file in files) {
             val targetDir = File(file.pendingMove ?: continue)
-            val source = File(file.path)
-            if (source.parentFile?.absolutePath == targetDir.absolutePath) {
-                dao.setPendingMove(listOf(file.id), null)
-                continue
+            when (moveFile(file, targetDir, roots, keepPending = false)) {
+                true -> moved++
+                false -> failed++
+                null -> dao.setPendingMove(listOf(file.id), null)
             }
-            val target = runCatching {
-                Files.createDirectories(targetDir.toPath())
-                val destination = freeName(targetDir, file.name)
-                Files.move(source.toPath(), destination.toPath())
-                destination
-            }.getOrNull()
-            if (target == null) {
-                failed++
-                continue
-            }
-            val root = roots.filter { targetDir.absolutePath.startsWith(it) }.maxByOrNull { it.length }
-            if (root == null) {
-                dao.delete(listOf(file.id))
-            } else {
-                dao.moved(file.id, target.absolutePath, root, Scanner.folderOf(File(root).toPath(), target.toPath()), target.name)
-            }
-            moved++
         }
         MoveResult(moved, failed)
+    }
+
+    /**
+     * Renames an album's folder on disk, after the user typed the new name. Photos in folders
+     * inside it go along, and so do photos waiting to move into it.
+     */
+    suspend fun renameAlbum(album: Album, newName: String): RenameResult = withContext(Dispatchers.IO) {
+        val name = newName.trim()
+        if (album.isPickedFolder || !MediaFiles.isValidAlbumName(name)) return@withContext RenameResult.BAD_NAME
+        val source = File(album.path)
+        val target = File(source.parentFile, name)
+        if (target.name == source.name) return@withContext RenameResult.DONE
+        // On Windows "trip" and "Trip" are the same folder: that rename is allowed.
+        val sameFolder = target.exists() && runCatching { Files.isSameFile(source.toPath(), target.toPath()) }.getOrDefault(false)
+        if (target.exists() && !sameFolder) return@withContext RenameResult.NAME_TAKEN
+        runCatching { Files.move(source.toPath(), target.toPath()) }.getOrElse { return@withContext RenameResult.FAILED }
+
+        val newFolder = Scanner.folderOf(File(album.root).toPath(), File(target, "x").toPath())
+        val oldPath = source.absolutePath
+        val newPath = target.absolutePath
+        db.useWriterConnection { connection ->
+            connection.immediateTransaction {
+                dao.under(album.root, album.folder).forEach { file ->
+                    val folder = newFolder + file.folder.removePrefix(album.folder)
+                    dao.relocate(file.id, File(File(album.root, folder), file.name).absolutePath, album.root, folder, file.name)
+                }
+                dao.pendingNow().forEach { file ->
+                    val waiting = file.pendingMove ?: return@forEach
+                    if (waiting == oldPath || waiting.startsWith(oldPath + File.separator)) {
+                        dao.setPendingMove(listOf(file.id), newPath + waiting.removePrefix(oldPath))
+                    }
+                }
+            }
+        }
+        RenameResult.DONE
+    }
+
+    /**
+     * Moves every photo of [sources] into [target] (a folder path, which may be new), after the
+     * user confirmed. A source folder left with nothing at all in it is removed.
+     */
+    suspend fun mergeAlbums(sources: List<Album>, target: File): MoveResult = withContext(Dispatchers.IO) {
+        val roots = dao.folders().map { it.path }
+        var moved = 0
+        var failed = 0
+        for (album in sources) {
+            if (File(album.path).absolutePath == target.absolutePath) continue
+            dao.inFolder(album.root, album.folder).forEach { file ->
+                when (moveFile(file, target, roots, keepPending = true)) {
+                    true -> moved++
+                    false -> failed++
+                    null -> Unit
+                }
+            }
+            if (!album.isPickedFolder) removeIfEmpty(File(album.path))
+        }
+        MoveResult(moved, failed)
+    }
+
+    /** How many files merging [sources] into [target] moves, Trash and Private included, for the confirmation. */
+    suspend fun mergeCount(sources: List<Album>, target: File): Int =
+        sources.filter { File(it.path).absolutePath != target.absolutePath }.sumOf { dao.inFolder(it.root, it.folder).size }
+
+    /** Where organizing [album] by year would put its photos: one folder per year, next to it. */
+    suspend fun yearFolders(album: Album): List<YearFolder> = withContext(Dispatchers.IO) {
+        val parent = yearParent(album)
+        dao.inFolder(album.root, album.folder)
+            .groupBy { yearOf(it.dateTaken) }
+            .toSortedMap()
+            .map { (year, files) -> YearFolder(year, File(parent, "${album.name} $year"), files.size) }
+    }
+
+    /**
+     * Moves every photo of [album] into one folder per year ("Trip 2023", "Trip 2024", ...), next
+     * to the album, after the user confirmed. The album's folder goes if nothing is left in it.
+     */
+    suspend fun organizeByYear(album: Album): MoveResult = withContext(Dispatchers.IO) {
+        val roots = dao.folders().map { it.path }
+        val parent = yearParent(album)
+        var moved = 0
+        var failed = 0
+        dao.inFolder(album.root, album.folder).forEach { file ->
+            val target = File(parent, "${album.name} ${yearOf(file.dateTaken)}")
+            when (moveFile(file, target, roots, keepPending = true)) {
+                true -> moved++
+                false -> failed++
+                null -> Unit
+            }
+        }
+        if (!album.isPickedFolder) removeIfEmpty(File(album.path))
+        MoveResult(moved, failed)
+    }
+
+    /** Year folders go next to the album, or inside the picked folder when the album is that folder. */
+    private fun yearParent(album: Album): File = if (album.isPickedFolder) File(album.root) else File(album.path).parentFile
+
+    /**
+     * Moves one file into [targetDir] and updates its row: true when moved, false when it
+     * couldn't be, null when it was already there.
+     */
+    private suspend fun moveFile(file: FileEntity, targetDir: File, roots: List<String>, keepPending: Boolean): Boolean? {
+        val source = File(file.path)
+        if (source.parentFile?.absolutePath == targetDir.absolutePath) return null
+        val target = runCatching {
+            Files.createDirectories(targetDir.toPath())
+            val destination = freeName(targetDir, file.name)
+            Files.move(source.toPath(), destination.toPath())
+            destination
+        }.getOrNull() ?: return false
+        val root = roots.filter { targetDir.absolutePath.startsWith(it) }.maxByOrNull { it.length }
+        when {
+            root == null -> dao.delete(listOf(file.id))
+            keepPending -> dao.relocate(file.id, target.absolutePath, root, Scanner.folderOf(File(root).toPath(), target.toPath()), target.name)
+            else -> dao.moved(file.id, target.absolutePath, root, Scanner.folderOf(File(root).toPath(), target.toPath()), target.name)
+        }
+        return true
+    }
+
+    /** Removes a folder only when nothing at all is left in it, not even a hidden file. */
+    private fun removeIfEmpty(dir: File) {
+        if (dir.isDirectory && dir.list()?.isEmpty() == true) runCatching { Files.delete(dir.toPath()) }
     }
 
     /** All files, for the progress file. */
@@ -316,6 +442,10 @@ class Library(private val db: DesktopDatabase) {
 
     companion object {
         private const val CHUNK = 500
+
+        /** The year a photo was taken, on this PC's calendar. */
+        fun yearOf(millis: Long): Int =
+            Instant.ofEpochMilli(millis).atZone(ZoneId.systemDefault()).year
 
         /** [name], or "name (2).jpg" and so on if a file with that name is already there. */
         fun freeName(dir: File, name: String): File {

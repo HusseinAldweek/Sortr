@@ -292,6 +292,11 @@ Build the installer first: `gradle :desktop:packageMsi` (see the README's **Buil
   Delete, GF → send a few photos right → the bar says how many are waiting → at the end Sortr
   asks to move them → **Move** → they're in a **My GF** folder. 7 more clicks on the version
   hide the section again.
+- [ ] **P14** **Albums** → try each order (Most items … By year) → **Select** two albums →
+  **Merge** → pick one → the confirmation says how many photos move → **Merge** → one album is
+  left with all of them, and the other folder is gone in File Explorer. Open an album → **⋯ →
+  Rename** → type a new name → Enter → the folder has the new name in File Explorer. **⋯ →
+  Organize by year** → **Organize** → one folder per year next to it.
 
 ---
 

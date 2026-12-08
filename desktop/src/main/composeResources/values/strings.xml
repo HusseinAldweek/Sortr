@@ -175,6 +175,30 @@
     <string name="settings_gf_footer">Photos you send to My GF or another album move together, after one confirmation, when you finish or click Move now. Click the version 7 times to hide this again.</string>
     <string name="gf_unlocked">GF mode is now in Settings</string>
     <string name="gf_hidden">GF mode hidden</string>
+    <string name="albums_sort_most">Most items</string>
+    <string name="albums_sort_largest">Largest</string>
+    <string name="albums_sort_name">Name</string>
+    <string name="albums_sort_recent">Recent</string>
+    <string name="albums_sort_year">By year</string>
+    <string name="albums_select">Select</string>
+    <string name="albums_select_done">Done</string>
+    <string name="albums_select_hint">Choose two or more albums to merge. Ctrl+click works too.</string>
+    <string name="albums_merge">Merge</string>
+    <string name="merge_title">Merge into</string>
+    <string name="merge_body">Everything moves into the album you choose. The photos themselves don’t change.</string>
+    <string name="merge_confirm_title">Merge into “%1$s”?</string>
+    <string name="album_more">More</string>
+    <string name="album_rename">Rename</string>
+    <string name="album_rename_title">Rename album</string>
+    <string name="album_rename_body">The folder on your PC gets the new name. Everything in it stays inside.</string>
+    <string name="album_rename_taken">There’s already a folder with that name here.</string>
+    <string name="album_rename_failed">Windows couldn’t rename the folder. Close any window that has it open and try again.</string>
+    <string name="album_renamed">Album renamed</string>
+    <string name="album_organize_by_year">Organize by year</string>
+    <string name="album_organize_title">Organize by year?</string>
+    <string name="album_organize_body">Everything moves into one folder per year, next to this one:\n%1$s</string>
+    <string name="album_organize_action">Organize</string>
+    <string name="album_select_year">Select</string>
     <plurals name="home_to_sort">
         <item quantity="one">%1$s photo to sort</item>
         <item quantity="other">%1$s photos to sort</item>
@@ -270,5 +294,9 @@
     <plurals name="sort_done_gf">
         <item quantity="one">%1$s for My GF</item>
         <item quantity="other">%1$s for My GF</item>
+    </plurals>
+    <plurals name="merge_confirm_body">
+        <item quantity="one">%1$s photo moves into this folder:\n%2$s\nFolders left empty are removed.</item>
+        <item quantity="other">%1$s photos move into this folder:\n%2$s\nFolders left empty are removed.</item>
     </plurals>
 </resources>

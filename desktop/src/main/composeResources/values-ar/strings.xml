@@ -174,6 +174,30 @@
     <string name="settings_gf_footer">الصور التي ترسلها إلى My GF أو إلى ألبوم آخر تُنقل معًا بعد تأكيد واحد، عند انتهائك أو عند الضغط على «انقل الآن». اضغط على الإصدار ٧ مرات لإخفاء هذا من جديد.</string>
     <string name="gf_unlocked">أصبح وضع حبيبتي في الإعدادات</string>
     <string name="gf_hidden">أُخفي وضع حبيبتي</string>
+    <string name="albums_sort_most">الأكثر عناصر</string>
+    <string name="albums_sort_largest">الأكبر حجمًا</string>
+    <string name="albums_sort_name">الاسم</string>
+    <string name="albums_sort_recent">الأحدث</string>
+    <string name="albums_sort_year">حسب السنة</string>
+    <string name="albums_select">تحديد</string>
+    <string name="albums_select_done">تم</string>
+    <string name="albums_select_hint">اختر ألبومين أو أكثر لدمجها. يعمل Ctrl+النقر أيضًا.</string>
+    <string name="albums_merge">دمج</string>
+    <string name="merge_title">دمج في</string>
+    <string name="merge_body">ينتقل كل شيء إلى الألبوم الذي تختاره. الصور نفسها لا تتغير.</string>
+    <string name="merge_confirm_title">الدمج في «%1$s»؟</string>
+    <string name="album_more">المزيد</string>
+    <string name="album_rename">إعادة تسمية</string>
+    <string name="album_rename_title">إعادة تسمية الألبوم</string>
+    <string name="album_rename_body">يأخذ المجلد على جهازك الاسم الجديد. يبقى كل ما فيه بداخله.</string>
+    <string name="album_rename_taken">يوجد مجلد بهذا الاسم هنا بالفعل.</string>
+    <string name="album_rename_failed">لم يتمكن Windows من إعادة تسمية المجلد. أغلق أي نافذة تفتحه وحاول مجددًا.</string>
+    <string name="album_renamed">تمت إعادة تسمية الألبوم</string>
+    <string name="album_organize_by_year">تنظيم حسب السنة</string>
+    <string name="album_organize_title">تنظيم حسب السنة؟</string>
+    <string name="album_organize_body">ينتقل كل شيء إلى مجلد لكل سنة، بجانب هذا المجلد:\n%1$s</string>
+    <string name="album_organize_action">تنظيم</string>
+    <string name="album_select_year">تحديد</string>
     <plurals name="home_to_sort">
         <item quantity="zero">لا صور للفرز</item>
         <item quantity="one">صورة واحدة للفرز</item>
@@ -365,5 +389,13 @@
         <item quantity="few">%1$s عناصر إلى My GF</item>
         <item quantity="many">%1$s عنصرًا إلى My GF</item>
         <item quantity="other">%1$s عنصر إلى My GF</item>
+    </plurals>
+    <plurals name="merge_confirm_body">
+        <item quantity="zero">لا شيء ينتقل إلى هذا المجلد:\n%2$s\nتُحذف المجلدات التي تصبح فارغة.</item>
+        <item quantity="one">تنتقل صورة واحدة إلى هذا المجلد:\n%2$s\nتُحذف المجلدات التي تصبح فارغة.</item>
+        <item quantity="two">تنتقل صورتان إلى هذا المجلد:\n%2$s\nتُحذف المجلدات التي تصبح فارغة.</item>
+        <item quantity="few">تنتقل %1$s صور إلى هذا المجلد:\n%2$s\nتُحذف المجلدات التي تصبح فارغة.</item>
+        <item quantity="many">تنتقل %1$s صورة إلى هذا المجلد:\n%2$s\nتُحذف المجلدات التي تصبح فارغة.</item>
+        <item quantity="other">تنتقل %1$s صورة إلى هذا المجلد:\n%2$s\nتُحذف المجلدات التي تصبح فارغة.</item>
     </plurals>
 </resources>

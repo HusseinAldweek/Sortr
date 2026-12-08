@@ -168,6 +168,64 @@ class LibraryTest {
     }
 
     @Test
+    fun renamingAnAlbumRenamesItsFolderAndKeepsDecisions() = runBlocking {
+        scan()
+        val camera = library.albums().first().first { it.folder == "Camera/" }
+        val a = library.allFiles().first { it.name == "a.jpg" }
+        library.setStatus(listOf(a), PhotoStatus.KEPT)
+        // A photo waiting to move into the album follows the new name.
+        val copy = library.allFiles().first { it.name == "a copy.jpg" }
+        library.sortIntoAlbum(listOf(copy), camera.path)
+
+        assertEquals(RenameResult.BAD_NAME, library.renameAlbum(camera, "bad:name"))
+        File(root, "Taken").mkdirs()
+        assertEquals(RenameResult.NAME_TAKEN, library.renameAlbum(camera, "Taken"))
+        assertEquals(RenameResult.DONE, library.renameAlbum(camera, "Holiday"))
+
+        assertFalse(File(root, "Camera").exists())
+        val renamed = assertNotNull(library.file(a.id))
+        assertEquals(File(root, "Holiday/a.jpg").absolutePath, renamed.path)
+        assertEquals("Holiday/", renamed.folder)
+        assertEquals(PhotoStatus.KEPT.name, renamed.status)
+        assertTrue(File(renamed.path).exists())
+        assertEquals(File(root, "Holiday").absolutePath, library.file(copy.id)?.pendingMove)
+        // The picked folder itself can't be renamed.
+        val top = library.albums().first().first { it.isPickedFolder }
+        assertEquals(RenameResult.BAD_NAME, library.renameAlbum(top, "Other"))
+    }
+
+    @Test
+    fun mergingAlbumsMovesEverythingIntoOneFolder() = runBlocking {
+        scan()
+        val albums = library.albums().first()
+        val camera = albums.first { it.folder == "Camera/" }
+        val top = albums.first { it.isPickedFolder }
+        val target = File(root, "All")
+        assertEquals(MoveResult(moved = 3, failed = 0), library.mergeAlbums(listOf(camera, top), target))
+        assertFalse(File(root, "Camera").exists())
+        assertTrue(File(root, "notes.txt").exists())
+        assertEquals(setOf("All/"), library.allFiles().map { it.folder }.toSet())
+        assertTrue(library.allFiles().all { File(it.path).exists() })
+        assertEquals(listOf("All"), library.albums().first().map { it.name })
+    }
+
+    @Test
+    fun organizingByYearMakesOneFolderPerYearNextToTheAlbum() = runBlocking {
+        scan()
+        val camera = library.albums().first().first { it.folder == "Camera/" }
+        val year = Library.yearOf(library.allFiles().first { it.name == "a.jpg" }.dateTaken)
+        val planned = library.yearFolders(camera)
+        assertEquals(listOf(File(root, "Camera $year").absolutePath), planned.map { it.folder.absolutePath })
+        assertEquals(2, planned.single().count)
+
+        assertEquals(MoveResult(moved = 2, failed = 0), library.organizeByYear(camera))
+        assertFalse(File(root, "Camera").exists())
+        assertTrue(File(root, "Camera $year/a.jpg").exists())
+        assertTrue(File(root, "Camera $year/b.png").exists())
+        assertEquals(setOf("", "Camera $year/"), library.allFiles().map { it.folder }.toSet())
+    }
+
+    @Test
     fun freeNameAndFolderOf() {
         val dir = temp.newFolder("names")
         assertEquals("x.jpg", Library.freeName(dir, "x.jpg").name)

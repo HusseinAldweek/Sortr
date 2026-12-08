@@ -245,6 +245,13 @@ Both carry their own Java runtime, so nothing else needs installing.
   until you press **Move now** and confirm the list of folders. A new album is a new folder
   inside the folder you added. If a file of the same name is already there, the moved one
   becomes `name (2).jpg`.
+- **Album tools.** The Albums page sorts by most items, largest, name, most recent or **by
+  year**. **Select** (or Ctrl+click) two or more albums, then **Merge**, and pick one of them or
+  type a new name; Sortr says how many photos move and where before anything happens. In an
+  album, photos are grouped by year, each year with its own **Select**. **⋯ → Rename** renames
+  the album's folder, and **⋯ → Organize by year** moves everything into one folder per year
+  ("Trip 2023", "Trip 2024", …) next to it, after showing the list. A folder left completely
+  empty is removed. The folder you added itself can't be renamed.
 - **Clean up.** Quick clean (the photos most worth deleting, best first), Similar photos, Exact
   duplicates, Blurry photos and Big videos, each with the photo Sortr would keep marked by a star
   where that applies. The checks run in the background after a scan and carry on where they

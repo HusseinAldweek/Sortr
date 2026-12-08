@@ -78,7 +78,7 @@ data class ActionEntity(
 /** Just what change detection needs. */
 data class FileKey(val id: Long, val path: String, val size: Long, val modified: Long)
 
-data class AlbumRow(val root: String, val folder: String, val count: Int, val cover: String?)
+data class AlbumRow(val root: String, val folder: String, val count: Int, val cover: String?, val size: Long, val newest: Long)
 
 data class CountRow(val status: String, val count: Int)
 
@@ -219,10 +219,26 @@ interface FileDao {
     suspend fun biggestVideosNow(limit: Int): List<FileEntity>
 
     @Query(
-        "SELECT root, folder, COUNT(*) AS count, MAX(CASE WHEN isVideo = 0 THEN path END) AS cover FROM files " +
+        "SELECT root, folder, COUNT(*) AS count, MAX(CASE WHEN isVideo = 0 THEN path END) AS cover, " +
+            "SUM(size) AS size, MAX(dateTaken) AS newest FROM files " +
             "WHERE status NOT IN ('TRASHED', 'VAULTED') GROUP BY root, folder ORDER BY root, folder",
     )
     fun observeAlbums(): Flow<List<AlbumRow>>
+
+    /** Every file directly in one folder, whatever its status. */
+    @Query("SELECT * FROM files WHERE root = :root AND folder = :folder")
+    suspend fun inFolder(root: String, folder: String): List<FileEntity>
+
+    /** Every file in [prefix] or a folder under it (prefix ends in a slash). */
+    @Query("SELECT * FROM files WHERE root = :root AND substr(folder, 1, length(:prefix)) = :prefix")
+    suspend fun under(root: String, prefix: String): List<FileEntity>
+
+    /** A file moved on disk; unlike [moved], an album it's waiting for stays. */
+    @Query("UPDATE files SET path = :path, root = :root, folder = :folder, name = :name WHERE id = :id")
+    suspend fun relocate(id: Long, path: String, root: String, folder: String, name: String)
+
+    @Query("SELECT * FROM files WHERE pendingMove IS NOT NULL")
+    suspend fun pendingNow(): List<FileEntity>
 
     @Query("SELECT * FROM files WHERE pendingMove IS NOT NULL AND status NOT IN ('TRASHED', 'VAULTED')")
     fun observePendingMoves(): Flow<List<FileEntity>>

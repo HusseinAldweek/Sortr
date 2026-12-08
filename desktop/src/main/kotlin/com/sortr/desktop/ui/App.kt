@@ -68,6 +68,11 @@ class Navigator {
     fun back() {
         if (stack.size > 1) stack = stack.dropLast(1)
     }
+
+    /** Swaps the open page for [page], as after renaming the album that's open. */
+    fun replace(page: Page) {
+        stack = stack.dropLast(1) + page
+    }
 }
 
 /**
