@@ -1,0 +1,27 @@
+# Sortr 1.0.0
+
+Sortr 1.0.0 is the first full version. Everything runs on your phone or PC: there's no internet permission, no analytics and no cloud service.
+
+## On the phone
+
+- Swipe to sort: right to keep, left to delete, up to lock in the private vault, down to skip. Make your own swipe setups in Settings.
+- Quick clean on Home lists the photos most worth deleting first: extra copies, blurry shots, the weaker photos of a burst, old screenshots and big videos.
+- Similar photos are found by what's in them, and the best shot is picked by sharpness, open eyes and smiles.
+- People: faces grouped on the phone, including small faces in group photos.
+- Places: where each photo was taken, with town names that work offline, and search by place.
+- Videos: a better player, smaller copies of big videos, similar videos and faces in videos.
+- More like this on any photo, and categories you can correct.
+- A new first-run page, and What's new in Settings → About.
+
+## Sortr for Windows
+
+A Windows app for photos that live on a PC: phone backups, SD cards and old folders. It has the same swipes (arrow keys or the mouse), swipe setups, Undo, Quick clean, and the exact, similar, blurry and big-video checks. Emptying its Trash sends files to the Windows Recycle Bin after you confirm. It reads and writes the same progress file as the phone.
+
+## Files
+
+- `app-arm64-v8a-release.apk`: for almost every phone from the last several years.
+- `app-universal-release.apk`: works on every phone, about twice the size.
+- `Sortr-1.0.0.msi`: the Windows installer.
+- `Sortr-1.0.0-portable.zip`: Sortr for Windows without installing.
+
+Install the APK over your current Sortr: your vault, people and progress stay.
