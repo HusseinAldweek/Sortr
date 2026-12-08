@@ -45,7 +45,7 @@ work the same, and the next five photos are loaded ahead so nothing waits.
 | Plan 11 | Better blur check, similar photos by what's in them, best-shot picking (open eyes, smiles), better face grouping, smaller faces in group photos, More like this and category corrections | Done |
 | Plan 12 | Database upgrade tests, automated screen tests, smaller app, battery check, code clean-up | Done |
 | Plan 13 | Build tools and libraries up to date, speed profile for start-up and scrolling | Done |
-| Plan 14 | Sortr for Windows, final README, refreshed first-run guide, What's new in About | Done; the 1.0.0 release and the Windows `.msi` are built on the PC |
+| Plan 14 | Sortr for Windows, final README, refreshed first-run guide, What's new in About, version 1.0.0 | Done; signing 1.0.0 with your key, publishing the release, and the Windows `.msi` happen on the PC |
 
 ## Building
 

@@ -13,7 +13,7 @@ You don't have to do it all at once. Each section stands on its own.
 - [ ] **0.2** Install the new Sortr over the old one. Don't uninstall first → it installs as an
   update, and your vault, people and progress are still there.
 - [ ] **0.3** Settings → About in Sortr → the version matches the one I gave you, e.g.
-  "Version 0.9.0 (2)".
+  "Version 1.0.0 (3)".
 - [ ] **0.4** Settings → About → Problem reports → says "None". If it doesn't, tap it and
   **Share** the reports with me first.
 
