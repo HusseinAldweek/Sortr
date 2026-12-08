@@ -15,7 +15,16 @@ Sortr 1.0.0 is the first full version. Everything runs on your phone or PC: ther
 
 ## Sortr for Windows
 
-A Windows app for photos that live on a PC: phone backups, SD cards and old folders. It has the same swipes (arrow keys or the mouse), swipe setups, Undo, Quick clean, and the exact, similar, blurry and big-video checks. Emptying its Trash sends files to the Windows Recycle Bin after you confirm. It reads and writes the same progress file as the phone.
+A Windows app for photos that live on a PC: phone backups, SD cards and old folders.
+
+- The same swipes (arrow keys or the mouse), swipe setups, Rapid mode and Undo.
+- Quick clean, and the exact, similar, blurry and big-video checks.
+- People: faces grouped on the PC, with names, merging, Quick questions and Unsorted faces.
+- Albums are folders: move, merge, rename and organize by year, always after you confirm.
+- An encrypted private vault with a password. Its backups open on the phone, and the phone's open on the PC.
+- By date, From apps (with WhatsApp's Photos, Videos, Sent and Private, and a Screenshots tidy-up), On this day, Recent with Undo, and Stats.
+- Emptying its Trash sends files to the Windows Recycle Bin after you confirm.
+- It reads and writes the same progress file as the phone, and works in English and Arabic.
 
 ## Files
 

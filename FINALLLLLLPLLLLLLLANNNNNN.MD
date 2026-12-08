@@ -690,7 +690,7 @@ certificate as the build on your phone). Builds still sign with the original on 
   "What's new" in About, and the GeoNames credit.
 - **Done when:** a new user can understand Sortr from the first-run guide alone.
 
-### 14.2 Release 1.0.0: S · ⏳ partly done (version is 1.0.0 (3); the release build has no INTERNET or network permission and all tests pass; the release notes are in `RELEASE_NOTES.md`. Left for the PC: build and sign with your backed-up key, check the signature, clean and update installs, then make the GitHub release `v1.0.0` from those notes, which creates the tag)
+### 14.2 Release 1.0.0: S · ⏳ partly done (version is 1.0.0 (3); the release build has no INTERNET or network permission and all tests pass; the release notes are in `RELEASE_NOTES.md`. Left for the PC: run `scripts\release.ps1`, which builds and signs with your backed-up key, checks the signature against your phone, gathers the files and, after asking, makes the GitHub release `v1.0.0` from those notes; then the clean and update installs. GitHub also builds the Windows `.msi` and `.zip` on every change, under Actions)
 
 - **What:** Version 1.0.0, signed with the backed-up key.
 - **How:** Bump versions, then do a final check:

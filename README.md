@@ -74,6 +74,19 @@ gradle :desktop:packagePortableZip      # no-install copy: desktop\build\compose
 ```
 
 The `.msi` and the `.zip` can only be built on Windows, because they bundle a Windows Java runtime.
+GitHub builds both after every change to the Windows app, on its own Windows machines: open the
+repository's **Actions** tab → **Sortr for Windows** → the latest run → **Artifacts** →
+**Sortr-for-Windows**. The workflow is `.github/workflows/windows.yml`; **Run workflow** there
+starts one by hand.
+
+The whole release (plan 14.2) is one script, run with E: plugged in and the phone connected:
+
+```powershell
+. .\scripts\env.ps1
+.\scripts\release.ps1     # tests, signed APKs, .msi and .zip, signature check, files in release\<version>\
+```
+
+It stops at the first problem and asks before publishing the GitHub release.
 
 **Run the on-device tests on the emulator only, never on your own phone.** The screen tests
 clear Sortr's data before each test (settings, progress, people and the vault), and add and
