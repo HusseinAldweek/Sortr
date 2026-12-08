@@ -1,5 +1,10 @@
 package com.sortr.desktop.data
 
+import java.time.LocalDate
+import java.time.LocalDateTime
+import java.time.LocalTime
+import java.time.ZoneId
+
 /** Which files Sortr shows, and the rules for names Windows accepts. */
 object MediaFiles {
 
@@ -14,6 +19,23 @@ object MediaFiles {
     fun isMedia(name: String): Boolean = extension(name).let { it in PHOTOS || it in VIDEOS }
 
     fun isVideo(name: String): Boolean = extension(name) in VIDEOS
+
+    /**
+     * The date in a phone's file name, for photos with no date inside them: WhatsApp's
+     * "IMG-20230103-WA0002.jpg" (WhatsApp removes the photo's own date), the camera's
+     * "IMG_20230106_142233.jpg" and "Screenshot_20230105-101010.png". Noon when there's no time.
+     * Null if there's no believable date, or it's in the future.
+     */
+    fun dateFromName(name: String, zone: ZoneId = ZoneId.systemDefault(), now: Long = System.currentTimeMillis()): Long? {
+        val match = NAME_DATE.find(name.substringBeforeLast('.')) ?: return null
+        val (y, mo, d, h, mi, se) = match.destructured
+        val date = runCatching { LocalDate.of(y.toInt(), mo.toInt(), d.toInt()) }.getOrNull() ?: return null
+        val time = if (h.isEmpty()) LocalTime.NOON else runCatching { LocalTime.of(h.toInt(), mi.toInt(), se.toInt()) }.getOrNull() ?: LocalTime.NOON
+        val millis = LocalDateTime.of(date, time).atZone(zone).toInstant().toEpochMilli()
+        return millis.takeIf { date.year >= 1990 && it <= now }
+    }
+
+    private val NAME_DATE = Regex("""(?<!\d)((?:19|20)\d{2})(\d{2})(\d{2})(?:[_-](\d{2})(\d{2})(\d{2}))?(?!\d)""")
 
     /** Folders that hold system files, never photos to sort. */
     fun skipFolder(name: String): Boolean =

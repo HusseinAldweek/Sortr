@@ -310,6 +310,23 @@ Build the installer first: `gradle :desktop:packageMsi` (see the README's **Buil
   **Take out of Private** → it's back in its folder. **⋯ → Export vault backup** → save it →
   give it a password. Copy the file to the phone → Settings → **Import vault backup** → the
   photos appear in the phone's vault.
+- [ ] **P17** Add a folder that holds a copy of the phone (DCIM, Pictures, Android\media\…) →
+  **From apps** → Camera, Screenshots and WhatsApp show with their counts → **WhatsApp** →
+  Photos, Sent and Private are there, each opening its photos → **Sort these** starts a session
+  with just those.
+- [ ] **P18** **From apps → Screenshots** → put one screenshot in Downloads first → **Put them
+  all in "Screenshots"** → the confirmation names the folder → **Put them there** → **Albums**
+  → "1 photo is waiting to move" → **Move now** → **Move** → it's in the Screenshots folder in
+  File Explorer.
+- [ ] **P19** **By date** → years with counts → open one → its months → **Sort this year**
+  starts a session with only that year. Photos copied from the phone show the year they were
+  taken, not the day they were copied.
+- [ ] **P20** Sort a few photos → **Recent** → they're under "Today" with a badge each → the
+  filters show only that kind → **Select** two → **Undo** → they leave the list and are waiting
+  to be sorted again. **Stats** → the numbers match what you did, and after **Empty Trash**
+  "Deleted from this PC" and "Space freed" go up.
+- [ ] **P21** On a date when you have photos from earlier years, **Home** shows **On this day**
+  → it opens those photos grouped by year.
 
 ---
 

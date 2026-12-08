@@ -4,6 +4,7 @@ import androidx.room.AutoMigration
 import androidx.room.ColumnInfo
 import androidx.room.Dao
 import androidx.room.Database
+import androidx.room.Embedded
 import androidx.room.Entity
 import androidx.room.Index
 import androidx.room.Insert
@@ -138,6 +139,19 @@ data class FileKey(val id: Long, val path: String, val size: Long, val modified:
 data class AlbumRow(val root: String, val folder: String, val count: Int, val cover: String?, val size: Long, val newest: Long)
 
 data class CountRow(val status: String, val count: Int)
+
+/** A decision from the last 30 days, with the photo as it is now. */
+data class RecentRow(
+    val actionId: Long,
+    /** The [com.sortr.domain.model.SetupAction] name. */
+    val kind: String,
+    val at: Long,
+    @Embedded val file: FileEntity,
+)
+
+/** A running total for Stats ("deleted", "freed"), kept after the files themselves are gone. */
+@Entity(tableName = "tallies")
+data class TallyEntity(@PrimaryKey val name: String, val value: Long)
 
 @Dao
 interface FileDao {
@@ -327,9 +341,25 @@ interface FileDao {
     @Query("DELETE FROM actions WHERE id = :id")
     suspend fun deleteAction(id: Long)
 
-    /** Undo only covers the current session; older log rows aren't needed. */
-    @Query("DELETE FROM actions WHERE at < :before")
+    /** Recent keeps 30 days of decisions; older ones, and those of files that are gone, aren't needed. */
+    @Query("DELETE FROM actions WHERE at < :before OR fileId NOT IN (SELECT id FROM files)")
     suspend fun pruneActions(before: Long)
+
+    /** Each photo's latest decision since [since], newest first. */
+    @Query(
+        "SELECT a.id AS actionId, a.`action` AS kind, a.at AS at, f.* FROM actions a JOIN files f ON f.id = a.fileId " +
+            "WHERE a.at >= :since AND a.id = (SELECT MAX(b.id) FROM actions b WHERE b.fileId = a.fileId) ORDER BY a.at DESC",
+    )
+    fun observeRecent(since: Long): Flow<List<RecentRow>>
+
+    @Query("INSERT OR IGNORE INTO tallies (name, value) VALUES (:name, 0)")
+    suspend fun startTally(name: String)
+
+    @Query("UPDATE tallies SET value = value + :amount WHERE name = :name")
+    suspend fun addToTally(name: String, amount: Long)
+
+    @Query("SELECT * FROM tallies")
+    fun observeTallies(): Flow<List<TallyEntity>>
 }
 
 /** Faces and people. Faces of photos in the Trash or Private are never shown or counted. */
@@ -491,11 +521,11 @@ interface VaultDao {
 @Database(
     entities = [
         FolderEntity::class, FileEntity::class, ActionEntity::class, FaceEntity::class, PersonEntity::class, ApartEntity::class,
-        VaultItemEntity::class,
+        VaultItemEntity::class, TallyEntity::class,
     ],
-    version = 3,
+    version = 4,
     exportSchema = true,
-    autoMigrations = [AutoMigration(from = 1, to = 2), AutoMigration(from = 2, to = 3)],
+    autoMigrations = [AutoMigration(from = 1, to = 2), AutoMigration(from = 2, to = 3), AutoMigration(from = 3, to = 4)],
 )
 abstract class DesktopDatabase : RoomDatabase() {
     abstract fun files(): FileDao

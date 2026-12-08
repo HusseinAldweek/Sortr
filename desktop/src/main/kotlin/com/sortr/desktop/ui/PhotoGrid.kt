@@ -215,8 +215,10 @@ fun PhotoGrid(
     badge: @Composable BoxScope.(FileEntity) -> Unit = {},
     header: (LazyGridScope.() -> Unit)? = null,
     groupByYear: Boolean = false,
+    sectionOf: ((FileEntity) -> String)? = null,
 ) {
     val viewer = LocalViewer.current
+    val section = sectionOf ?: if (groupByYear) { file -> Library.yearOf(file.dateTaken).toString() } else null
     val state = rememberLazyGridState()
     KeyHandler(enabled = !viewer.isOpen) { event ->
         if (event.type != KeyEventType.KeyDown) return@KeyHandler false
@@ -239,18 +241,18 @@ fun PhotoGrid(
         modifier = modifier.fillMaxSize(),
     ) {
         header?.invoke(this)
-        if (groupByYear) {
-            // Newest first, so each year is one run of the list.
+        if (section != null) {
+            // In order, so each section is one run of the list.
             var start = 0
             while (start < files.size) {
-                val year = Library.yearOf(files[start].dateTaken)
+                val title = section(files[start])
                 var end = start
-                while (end < files.size && Library.yearOf(files[end].dateTaken) == year) end++
+                while (end < files.size && section(files[end]) == title) end++
                 val first = start
                 val run = files.subList(first, end)
-                item(key = "year-$year-$first", span = { GridItemSpan(maxLineSpan) }) {
+                item(key = "section-$title-$first", span = { GridItemSpan(maxLineSpan) }) {
                     Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(top = 12.dp, bottom = 4.dp)) {
-                        Text(year.toString(), style = MaterialTheme.typography.titleLarge)
+                        Text(title, style = MaterialTheme.typography.titleLarge)
                         Spacer(Modifier.weight(1f))
                         BarTextButton(stringResource(Res.string.album_select_year), { selection.add(run) })
                     }
@@ -388,6 +390,7 @@ fun LibraryGridPage(
     hint: String? = null,
     badge: @Composable BoxScope.(FileEntity) -> Unit = {},
     groupByYear: Boolean = false,
+    sectionOf: ((FileEntity) -> String)? = null,
     extraActions: @Composable RowScope.() -> Unit = {},
     selectionActions: @Composable RowScope.(List<FileEntity>, GridSelection) -> Unit = { _, _ -> },
     key: Any = title,
@@ -421,6 +424,7 @@ fun LibraryGridPage(
                 badge = badge,
                 header = hint?.let { text -> { fullLine { Footnote(text, Modifier.padding(bottom = 8.dp)) } } },
                 groupByYear = groupByYear,
+                sectionOf = sectionOf,
             )
         }
     }

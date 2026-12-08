@@ -17,6 +17,7 @@ import com.sortr.desktop.data.Scanner
 import com.sortr.desktop.data.Selection
 import com.sortr.desktop.data.Settings
 import com.sortr.desktop.data.Vault
+import com.sortr.domain.model.MediaSource
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.launch
 
@@ -47,6 +48,16 @@ sealed interface Page {
     data object Trash : Page
     data object Private : Page
     data object Settings : Page
+    data object Dates : Page
+    data class Year(val year: Int) : Page
+    data class Taken(val year: Int, val month: Int) : Page
+    data object Apps : Page
+    data object WhatsApp : Page
+    data object Screenshots : Page
+    data class Source(val source: MediaSource, val olderThanDays: Int? = null) : Page
+    data object OnThisDay : Page
+    data object Recent : Page
+    data object Stats : Page
 
     /** Sorting [selection] by swiping. [kind] says what it is, for the title. */
     data class Sort(val selection: Selection, val kind: SortKind = SortKind.EVERYTHING, val albumName: String? = null) : Page

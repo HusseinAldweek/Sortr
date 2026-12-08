@@ -46,6 +46,7 @@ work the same, and the next five photos are loaded ahead so nothing waits.
 | Plan 12 | Database upgrade tests, automated screen tests, smaller app, battery check, code clean-up | Done |
 | Plan 13 | Build tools and libraries up to date, speed profile for start-up and scrolling | Done |
 | Plan 14 | Sortr for Windows, final README, refreshed first-run guide, What's new in About, version 1.0.0 | Done; signing 1.0.0 with your key, publishing the release, and the Windows `.msi` happen on the PC |
+| Windows 2 | Rapid mode, hidden GF mode, faces and People, album merge, rename and by year, encrypted vault with phone-compatible backups, By date, From apps with WhatsApp and Screenshots, On this day, Recent with Undo, Stats | Done |
 
 ## Building
 
@@ -264,7 +265,23 @@ Both carry their own Java runtime, so nothing else needs installing.
   **People** has the grouping strictness (changing it regroups everyone you haven't named or
   fixed), **Include small faces** for people at the back of group photos, and **Rescan all
   faces**. Faces in the Trash or Private are never shown or counted.
-- **Clean up.** Quick clean (the photos most worth deleting, best first), Similar photos, Exact
+- **By date.** Every year with how many photos it has and how many are left to sort; a year
+  opens into its months, and **Sort this year** or a month's **Sort these** starts a session
+  with just those. A photo's date comes from its camera data, or else from a phone-style file
+  name (`IMG_20230106_101500.jpg`, `IMG-20230105-WA0001.jpg`, `Screenshot_20230108.png`), and
+  only then from the file's date on the PC, which a copy usually resets.
+- **From apps.** Camera, Screenshots, WhatsApp, Telegram, Downloads and the phone's other apps,
+  found by their folder names as on the phone, wherever a copy of the phone's folders sits on
+  the PC. **WhatsApp** opens Photos, Videos, Sent and Private (WhatsApp's folders that the
+  phone's gallery hides are ordinary folders on a PC), plus **Everything from WhatsApp**.
+  **Screenshots** has all screenshots, the ones older than 30 days, and **Put them all in
+  "Screenshots"**, which gathers screenshots saved elsewhere (Downloads, say) into the
+  screenshots folder; the move waits on the Albums page until you confirm it, like any album
+  move.
+- **On this day.** When photos were taken on today's date in earlier years, Home shows a row
+  that opens them, grouped by year.
+- **Clean up.** Quick clean (the photos most worth deleting, best first: copies, blur, screenshots
+  and WhatsApp media older than 30 days, and big videos), Similar photos, Exact
   duplicates, Blurry photos and Big videos, each with the photo Sortr would keep marked by a star
   where that applies. The checks run in the background after a scan and carry on where they
   stopped if Sortr is closed.
@@ -277,6 +294,13 @@ Both carry their own Java runtime, so nothing else needs installing.
   **Export vault backup** and **Import vault backup**. The backup is the phone's `.sortrvault`
   file with its own password, so a backup made on the PC opens on the phone and the other way
   round. Videos stay on the Private page unencrypted, as the vault holds photos only.
+- **Recent.** Every keep, delete, private and skip decision from the last 30 days that still
+  holds, newest first and grouped by day, with filters for each kind. Choose photos and click
+  **Undo** to put them back as they were, to be sorted again. A photo you've changed since (put
+  back from the Trash, say) drops off the list.
+- **Stats.** How much is sorted, the space freed by deleting, each kind of decision, the
+  library's photos, videos and albums, and photos per year. Files deleted from the PC are
+  counted from this version on.
 - **Progress file.** Settings → **Save progress to a file** writes the same file as the phone's
   (Settings → Sorting progress on the phone), and **Load progress from a file** reads one. Photos are
   matched by folder, name and size, so decisions made on the phone carry over to its backup on
@@ -340,7 +364,6 @@ loaded, People says so and everything else works as before.
 
 ### Not in the Windows version
 
-- WhatsApp's hidden folders, a phone-only idea.
 - The image model, so similar photos are found by their outline only.
 
 ## Private vault
@@ -1073,11 +1096,11 @@ tests.
 
 On Windows:
 
-- Private isn't encrypted on the PC: it only sets photos apart in Sortr.
 - HEIC photos, and any photo Java can't read, show without a thumbnail and aren't checked for
   copies, similarity or blur. They can still be sorted, opened and deleted.
 - Videos aren't checked for similarity, and play in Windows' own player.
 - Similar photos are found by their outline alone, since the image model isn't on the PC.
-- Undo covers the current sorting session only. There's no Recent page on the PC yet.
+- The swipe screen's Undo covers the current session; older decisions are undone from Recent,
+  for 30 days.
 - A path longer than Windows allows (about 260 characters, unless long paths are turned on in
   Windows) can fail to move or delete; Sortr says how many failed and leaves them in place.

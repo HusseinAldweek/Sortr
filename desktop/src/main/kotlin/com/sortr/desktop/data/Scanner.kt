@@ -122,7 +122,7 @@ class Scanner(private val db: DesktopDatabase, private val scope: CoroutineScope
                             name = name,
                             size = size,
                             modified = modified,
-                            dateTaken = modified,
+                            dateTaken = MediaFiles.dateFromName(name) ?: modified,
                             isVideo = MediaFiles.isVideo(name),
                             statusChangedAt = now,
                         )

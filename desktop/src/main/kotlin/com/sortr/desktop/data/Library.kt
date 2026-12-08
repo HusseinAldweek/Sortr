@@ -12,6 +12,7 @@ import com.sortr.domain.analysis.QuickClean
 import com.sortr.domain.analysis.SimilarCandidate
 import com.sortr.domain.analysis.SimilarPhotos
 import com.sortr.domain.model.Decision
+import com.sortr.domain.model.MediaSource
 import com.sortr.domain.model.MediaType
 import com.sortr.domain.model.Photo
 import com.sortr.domain.model.PhotoStatus
@@ -27,6 +28,7 @@ import kotlinx.coroutines.withContext
 import java.io.File
 import java.nio.file.Files
 import java.time.Instant
+import java.time.LocalDate
 import java.time.ZoneId
 
 /** Which photos a page or a sorting session covers. */
@@ -154,12 +156,7 @@ class Library(private val db: DesktopDatabase) {
     suspend fun decide(photo: Photo, action: SetupAction, album: String?): Decision {
         val file = checkNotNull(dao.byId(photo.id)) { "Photo ${photo.id} is gone" }
         val target = album?.let { albumPath(file, it) }
-        val swipe = when (action) {
-            SetupAction.TRASH -> SwipeAction.DELETE
-            SetupAction.VAULT -> SwipeAction.PRIVATE
-            SetupAction.SKIP -> SwipeAction.SKIP
-            SetupAction.KEEP, SetupAction.FAVORITE, SetupAction.MOVE, SetupAction.ASK -> SwipeAction.KEEP
-        }
+        val swipe = swipeOf(action)
         val now = System.currentTimeMillis()
         val actionId = db.useWriterConnection { connection ->
             connection.immediateTransaction {
@@ -174,8 +171,13 @@ class Library(private val db: DesktopDatabase) {
     }
 
     /** Puts a photo back exactly as it was before [decision]. */
-    suspend fun undo(decision: Decision) {
-        val action = dao.action(decision.actionId) ?: return
+    suspend fun undo(decision: Decision) = undoAction(decision.actionId)
+
+    /** Puts photos back as they were before these decisions (Recent's Undo). */
+    suspend fun undoActions(actionIds: List<Long>) = actionIds.forEach { undoAction(it) }
+
+    private suspend fun undoAction(actionId: Long) {
+        val action = dao.action(actionId) ?: return
         db.useWriterConnection { connection ->
             connection.immediateTransaction {
                 dao.setStatus(listOf(action.fileId), action.previousStatus, System.currentTimeMillis())
@@ -186,8 +188,94 @@ class Library(private val db: DesktopDatabase) {
         }
     }
 
-    /** Undo only covers the current session, so older log rows go when a session starts. */
-    suspend fun pruneUndo() = dao.pruneActions(System.currentTimeMillis())
+    /** Recent keeps [RECENT_DAYS] days of decisions; older ones go when a session starts. */
+    suspend fun pruneUndo() = dao.pruneActions(System.currentTimeMillis() - RECENT_DAYS * DAY)
+
+    /** Each photo's latest decision from the last [RECENT_DAYS] days, while it still holds. */
+    fun recent(): Flow<List<RecentItem>> = dao.observeRecent(System.currentTimeMillis() - RECENT_DAYS * DAY).map { rows ->
+        rows.mapNotNull { row ->
+            val decision = runCatching { swipeOf(SetupAction.valueOf(row.kind)).resultStatus }.getOrNull() ?: return@mapNotNull null
+            if (row.file.status != decision.name) return@mapNotNull null
+            RecentItem(row.actionId, row.file, decision, row.at)
+        }
+    }.flowOn(Dispatchers.Default)
+
+    /** The apps photos came from, with counts; only apps with photos. */
+    fun sources(parts: List<MediaSource> = Sources.APPS): Flow<List<SourceEntry>> = library().map { files ->
+        Sources.group(files, parts).mapNotNull { (source, list) ->
+            if (list.isEmpty()) null else SourceEntry(source, list.size, list.count { it.toSort })
+        }
+    }.flowOn(Dispatchers.Default)
+
+    /** Photos and videos from [source], newest first; only those older than [olderThanDays] if given. */
+    fun fromSource(source: MediaSource, olderThanDays: Int? = null): Flow<List<FileEntity>> = library().map { files ->
+        val before = olderThanDays?.let { System.currentTimeMillis() - it * DAY }
+        Sources.group(files, listOf(source)).getValue(source).filter { before == null || it.dateTaken < before }
+    }.flowOn(Dispatchers.Default)
+
+    /** Every year with photos, newest first. */
+    fun years(): Flow<List<DateEntry>> = library().map { files ->
+        files.groupBy { yearOf(it.dateTaken) }.map { (year, list) -> dateEntry(year, 0, list) }.sortedByDescending { it.year }
+    }.flowOn(Dispatchers.Default)
+
+    /** The months of [year] with photos, newest first. */
+    fun months(year: Int): Flow<List<DateEntry>> = library().map { files ->
+        files.filter { yearOf(it.dateTaken) == year }
+            .groupBy { monthOf(it.dateTaken) }
+            .map { (month, list) -> dateEntry(year, month, list) }
+            .sortedByDescending { it.month }
+    }.flowOn(Dispatchers.Default)
+
+    /** Photos of [year], or of one [month] (1 to 12) of it. */
+    fun taken(year: Int, month: Int = 0): Flow<List<FileEntity>> = library().map { files ->
+        files.filter { yearOf(it.dateTaken) == year && (month == 0 || monthOf(it.dateTaken) == month) }
+    }.flowOn(Dispatchers.Default)
+
+    /** Photos taken on today's date in earlier years, newest first. */
+    fun onThisDay(): Flow<List<FileEntity>> = library().map { files ->
+        val today = LocalDate.now()
+        files.filter { file ->
+            val date = Instant.ofEpochMilli(file.dateTaken).atZone(ZoneId.systemDefault()).toLocalDate()
+            date.year < today.year && date.monthValue == today.monthValue && date.dayOfMonth == today.dayOfMonth
+        }
+    }.flowOn(Dispatchers.Default)
+
+    /** Totals for the Stats page. */
+    fun stats(): Flow<LibraryStats> = combine(dao.observeCounts(), db.vault().observeCount(), dao.observeTallies(), library()) { rows, inVault, tallies, files ->
+        val by = rows.associate { it.status to it.count }
+        val tally = tallies.associate { it.name to it.value }
+        LibraryStats(
+            total = rows.sumOf { it.count },
+            toSort = (by["UNREVIEWED"] ?: 0) + (by["SKIPPED"] ?: 0),
+            kept = by["KEPT"] ?: 0,
+            skipped = by["SKIPPED"] ?: 0,
+            trashed = by["TRASHED"] ?: 0,
+            waitingForVault = by["VAULTED"] ?: 0,
+            inVault = inVault,
+            deleted = tally[TALLY_DELETED] ?: 0,
+            freedBytes = tally[TALLY_FREED] ?: 0,
+            photos = files.count { !it.isVideo },
+            videos = files.count { it.isVideo },
+            albums = files.mapTo(HashSet()) { it.root to it.folder }.size,
+            perYear = files.groupingBy { yearOf(it.dateTaken) }.eachCount().toList().sortedByDescending { it.first },
+        )
+    }.flowOn(Dispatchers.Default)
+
+    /** Counts deleted files for Stats. */
+    private suspend fun tallyDeleted(files: List<FileEntity>) {
+        if (files.isEmpty()) return
+        db.useWriterConnection { connection ->
+            connection.immediateTransaction {
+                dao.startTally(TALLY_DELETED)
+                dao.startTally(TALLY_FREED)
+                dao.addToTally(TALLY_DELETED, files.size.toLong())
+                dao.addToTally(TALLY_FREED, files.sumOf { it.size })
+            }
+        }
+    }
+
+    private fun dateEntry(year: Int, month: Int, files: List<FileEntity>) =
+        DateEntry(year, month, files.size, files.count { it.toSort }, files.sumOf { it.size })
 
     suspend fun setStatus(files: Collection<FileEntity>, status: PhotoStatus) {
         files.map { it.id }.chunked(CHUNK).forEach { dao.setStatus(it, status.name, System.currentTimeMillis()) }
@@ -230,12 +318,14 @@ class Library(private val db: DesktopDatabase) {
         var failed = 0
         val gone = ArrayList<Long>()
         val noBin = ArrayList<FileEntity>()
+        val binned = ArrayList<FileEntity>()
         for (file in files) {
             val source = File(file.path)
             when {
                 !source.exists() -> gone += file.id
                 RecycleBin.moveToTrash(source) -> {
                     gone += file.id
+                    binned += file
                     recycled++
                 }
                 RecycleBin.isAvailable && source.exists() && !source.canWrite() -> failed++
@@ -243,6 +333,7 @@ class Library(private val db: DesktopDatabase) {
             }
         }
         gone.chunked(CHUNK).forEach { dao.delete(it) }
+        tallyDeleted(binned)
         EmptyResult(recycled, noBin, failed)
     }
 
@@ -250,6 +341,7 @@ class Library(private val db: DesktopDatabase) {
     suspend fun deleteForGood(files: List<FileEntity>): Int = withContext(Dispatchers.IO) {
         val (deleted, failed) = files.partition { RecycleBin.deleteForGood(File(it.path)) }
         deleted.map { it.id }.chunked(CHUNK).forEach { dao.delete(it) }
+        tallyDeleted(deleted)
         failed.size
     }
 
@@ -400,7 +492,8 @@ class Library(private val db: DesktopDatabase) {
 
     /**
      * What Quick clean suggests deleting, best first: copies of photos being kept, the blurriest
-     * photos, weaker shots of similar photos and the biggest videos. Only photos still to sort.
+     * photos, weaker shots of similar photos, old screenshots, old WhatsApp media and the biggest
+     * videos. Only photos still to sort.
      */
     suspend fun quickClean(): List<Long> = withContext(Dispatchers.Default) {
         val toSort = setOf(PhotoStatus.UNREVIEWED.name, PhotoStatus.SKIPPED.name)
@@ -422,6 +515,13 @@ class Library(private val db: DesktopDatabase) {
             group.filter { it.id != best && it.status in toSort }
                 .forEach { candidates += CleanCandidate(it.id, CleanReason.SIMILAR, it.size) }
         }
+        // Old screenshots and old WhatsApp media, as on the phone.
+        val now = System.currentTimeMillis()
+        val fromApps = Sources.group(dao.toSort(null, null), listOf(MediaSource.SCREENSHOTS, MediaSource.WHATSAPP))
+        fromApps.getValue(MediaSource.SCREENSHOTS).filter { it.dateTaken < now - QuickClean.OLD_SCREENSHOT_DAYS * DAY }
+            .forEach { candidates += CleanCandidate(it.id, CleanReason.OLD_SCREENSHOT, it.size) }
+        fromApps.getValue(MediaSource.WHATSAPP).filter { it.dateTaken < now - QuickClean.OLD_WHATSAPP_DAYS * DAY }
+            .forEach { candidates += CleanCandidate(it.id, CleanReason.OLD_WHATSAPP, it.size) }
         dao.biggestVideosNow(QuickClean.BIG_VIDEOS)
             .filter { it.status in toSort }
             .forEach { candidates += CleanCandidate(it.id, CleanReason.BIG_VIDEO, it.size) }
@@ -446,6 +546,23 @@ class Library(private val db: DesktopDatabase) {
         /** The year a photo was taken, on this PC's calendar. */
         fun yearOf(millis: Long): Int =
             Instant.ofEpochMilli(millis).atZone(ZoneId.systemDefault()).year
+
+        /** The month (1 to 12) a photo was taken, on this PC's calendar. */
+        fun monthOf(millis: Long): Int =
+            Instant.ofEpochMilli(millis).atZone(ZoneId.systemDefault()).monthValue
+
+        /** Swipe decisions that Recent lists. */
+        fun swipeOf(action: SetupAction): SwipeAction = when (action) {
+            SetupAction.TRASH -> SwipeAction.DELETE
+            SetupAction.VAULT -> SwipeAction.PRIVATE
+            SetupAction.SKIP -> SwipeAction.SKIP
+            SetupAction.KEEP, SetupAction.FAVORITE, SetupAction.MOVE, SetupAction.ASK -> SwipeAction.KEEP
+        }
+
+        const val RECENT_DAYS = 30
+        private const val DAY = 24 * 60 * 60 * 1000L
+        private const val TALLY_DELETED = "deleted"
+        private const val TALLY_FREED = "freed"
 
         /** [name], or "name (2).jpg" and so on if a file with that name is already there. */
         fun freeName(dir: File, name: String): File {

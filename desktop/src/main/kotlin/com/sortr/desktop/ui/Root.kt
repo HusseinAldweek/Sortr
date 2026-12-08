@@ -16,12 +16,16 @@ import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.Apps
 import androidx.compose.material.icons.rounded.AutoAwesome
+import androidx.compose.material.icons.rounded.BarChart
 import androidx.compose.material.icons.rounded.BlurOn
+import androidx.compose.material.icons.rounded.CalendarMonth
 import androidx.compose.material.icons.rounded.ContentCopy
 import androidx.compose.material.icons.rounded.Delete
 import androidx.compose.material.icons.rounded.Favorite
 import androidx.compose.material.icons.rounded.Folder
+import androidx.compose.material.icons.rounded.History
 import androidx.compose.material.icons.rounded.Home
 import androidx.compose.material.icons.rounded.Lock
 import androidx.compose.material.icons.rounded.People
@@ -53,13 +57,17 @@ import com.sortr.desktop.resources.app_name
 import com.sortr.desktop.resources.page_albums
 import com.sortr.desktop.resources.page_all_photos
 import com.sortr.desktop.resources.page_blurry
+import com.sortr.desktop.resources.page_dates
 import com.sortr.desktop.resources.page_exact
 import com.sortr.desktop.resources.page_favorites
 import com.sortr.desktop.resources.page_home
 import com.sortr.desktop.resources.page_people
 import com.sortr.desktop.resources.page_private
+import com.sortr.desktop.resources.page_recent
 import com.sortr.desktop.resources.page_settings
 import com.sortr.desktop.resources.page_similar
+import com.sortr.desktop.resources.page_sources
+import com.sortr.desktop.resources.page_stats
 import com.sortr.desktop.resources.page_trash
 import com.sortr.desktop.resources.page_videos
 import com.sortr.desktop.resources.sidebar_clean_up
@@ -101,6 +109,16 @@ fun SortrRoot(services: Services, navigator: Navigator, keys: KeyRouter) {
                         Page.Trash -> TrashPage()
                         Page.Private -> PrivatePage()
                         Page.Settings -> SettingsPage()
+                        Page.Dates -> DatesPage()
+                        is Page.Year -> YearPage(page.year)
+                        is Page.Taken -> TakenPage(page.year, page.month)
+                        Page.Apps -> AppsPage()
+                        Page.WhatsApp -> WhatsAppPage()
+                        Page.Screenshots -> ScreenshotsPage()
+                        is Page.Source -> SourcePage(page.source, page.olderThanDays)
+                        Page.OnThisDay -> OnThisDayPage()
+                        Page.Recent -> RecentPage()
+                        Page.Stats -> StatsPage()
                         is Page.Sort -> SortPage(page)
                     }
                 }
@@ -136,6 +154,8 @@ private fun Sidebar(navigator: Navigator) {
         SidebarItem(Icons.Rounded.Folder, p.blue, stringResource(Res.string.page_albums), current == Page.Albums) { navigator.go(Page.Albums) }
         SidebarItem(Icons.Rounded.Favorite, p.pink, stringResource(Res.string.page_favorites), current == Page.Favorites) { navigator.go(Page.Favorites) }
         SidebarItem(Icons.Rounded.People, p.teal, stringResource(Res.string.page_people), current == Page.People) { navigator.go(Page.People) }
+        SidebarItem(Icons.Rounded.CalendarMonth, p.red, stringResource(Res.string.page_dates), current == Page.Dates) { navigator.go(Page.Dates) }
+        SidebarItem(Icons.Rounded.Apps, p.green, stringResource(Res.string.page_sources), current == Page.Apps) { navigator.go(Page.Apps) }
 
         SidebarHeader(stringResource(Res.string.sidebar_clean_up))
         SidebarItem(Icons.Rounded.AutoAwesome, p.purple, stringResource(Res.string.page_similar), current == Page.Similar) { navigator.go(Page.Similar) }
@@ -146,6 +166,8 @@ private fun Sidebar(navigator: Navigator) {
         SidebarHeader(stringResource(Res.string.sidebar_sorted))
         SidebarItem(Icons.Rounded.Delete, p.red, stringResource(Res.string.page_trash), current == Page.Trash, counts.trashed) { navigator.go(Page.Trash) }
         SidebarItem(Icons.Rounded.Lock, p.indigo, stringResource(Res.string.page_private), current == Page.Private, counts.private) { navigator.go(Page.Private) }
+        SidebarItem(Icons.Rounded.History, p.blue, stringResource(Res.string.page_recent), current == Page.Recent) { navigator.go(Page.Recent) }
+        SidebarItem(Icons.Rounded.BarChart, p.gray, stringResource(Res.string.page_stats), current == Page.Stats) { navigator.go(Page.Stats) }
 
         Spacer(Modifier.height(16.dp))
         SidebarItem(Icons.Rounded.Settings, p.gray, stringResource(Res.string.page_settings), current == Page.Settings) { navigator.go(Page.Settings) }

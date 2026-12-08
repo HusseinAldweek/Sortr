@@ -21,6 +21,7 @@ import androidx.compose.material.icons.rounded.Folder
 import androidx.compose.material.icons.rounded.FolderOpen
 import androidx.compose.material.icons.rounded.Refresh
 import androidx.compose.material.icons.rounded.Swipe
+import androidx.compose.material.icons.rounded.Today
 import androidx.compose.material.icons.rounded.Videocam
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
@@ -58,9 +59,11 @@ import com.sortr.desktop.resources.home_keys_hint
 import com.sortr.desktop.resources.home_start_sorting
 import com.sortr.desktop.resources.home_to_sort
 import com.sortr.desktop.resources.home_total
+import com.sortr.desktop.resources.on_this_day_body
 import com.sortr.desktop.resources.page_blurry
 import com.sortr.desktop.resources.page_exact
 import com.sortr.desktop.resources.page_home
+import com.sortr.desktop.resources.page_on_this_day
 import com.sortr.desktop.resources.page_similar
 import com.sortr.desktop.resources.page_trash
 import com.sortr.desktop.resources.page_videos
@@ -128,6 +131,21 @@ fun HomePage() {
         ) {
             Column(Modifier.widthIn(max = 980.dp)) {
                 SortCard(counts, scan) { navigator.open(Page.Sort(Selection.Everything)) }
+
+                val onThisDay by library.onThisDay().collectAsState(emptyList())
+                if (onThisDay.isNotEmpty()) {
+                    GroupedSection(Modifier.padding(top = 12.dp)) {
+                        row {
+                            ListRow(
+                                title = stringResource(Res.string.page_on_this_day),
+                                subtitle = pluralStringResource(Res.plurals.on_this_day_body, onThisDay.size, formatCount(onThisDay.size)),
+                                icon = Icons.Rounded.Today,
+                                iconColor = MaterialTheme.palette.orange,
+                                onClick = { navigator.open(Page.OnThisDay) },
+                            )
+                        }
+                    }
+                }
 
                 SectionTitle(stringResource(Res.string.home_clean_up))
                 val clean = quickClean.orEmpty()
