@@ -43,6 +43,39 @@ class Settings(private val file: File) {
         save()
     }
 
+    /** Face grouping's strictness: SFace similarity needed to join someone. */
+    private val _faceThreshold = MutableStateFlow(
+        properties.getProperty(FACE_THRESHOLD)?.toFloatOrNull()?.coerceIn(FaceEngine.MIN_THRESHOLD, FaceEngine.MAX_THRESHOLD)
+            ?: FaceEngine.DEFAULT_THRESHOLD,
+    )
+    val faceThreshold: StateFlow<Float> = _faceThreshold.asStateFlow()
+
+    /** "Include small faces": a closer look at group photos. */
+    private val _smallFaces = MutableStateFlow(properties.getProperty(SMALL_FACES).toBoolean())
+    val smallFaces: StateFlow<Boolean> = _smallFaces.asStateFlow()
+
+    /** When everyone was last grouped again from scratch. */
+    private val _lastRegroup = MutableStateFlow(properties.getProperty(LAST_REGROUP)?.toLongOrNull() ?: 0L)
+    val lastRegroup: StateFlow<Long> = _lastRegroup.asStateFlow()
+
+    fun setFaceThreshold(value: Float) {
+        _faceThreshold.value = value.coerceIn(FaceEngine.MIN_THRESHOLD, FaceEngine.MAX_THRESHOLD)
+        properties.setProperty(FACE_THRESHOLD, _faceThreshold.value.toString())
+        save()
+    }
+
+    fun setSmallFaces(on: Boolean) {
+        _smallFaces.value = on
+        properties.setProperty(SMALL_FACES, on.toString())
+        save()
+    }
+
+    fun setLastRegroup(at: Long) {
+        _lastRegroup.value = at
+        properties.setProperty(LAST_REGROUP, at.toString())
+        save()
+    }
+
     fun setRapidMode(on: Boolean) {
         _rapidMode.value = on
         properties.setProperty(RAPID, on.toString())
@@ -96,6 +129,9 @@ class Settings(private val file: File) {
         const val GF_UNLOCKED = "gfUnlocked"
         const val GF_ENABLED = "gfEnabled"
         const val ALBUM_SORT = "albumSort"
+        const val FACE_THRESHOLD = "faceThreshold"
+        const val SMALL_FACES = "smallFaces"
+        const val LAST_REGROUP = "lastRegroup"
 
         /** GF's setup id; the same as BuiltInSetups.GF_ID. */
         const val GF_SETUP = -2L

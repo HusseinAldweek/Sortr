@@ -42,6 +42,8 @@ profileinstaller = "1.4.1"
 composeMultiplatform = "1.13.0"
 composeIconsMultiplatform = "1.7.3"
 sqlite = "2.6.2"
+# OpenCV's official Java build for the PC face detector and recognizer (Sortr for Windows only).
+opencv = "4.9.0-0"
 
 [libraries]
 androidx-core-ktx = { group = "androidx.core", name = "core-ktx", version.ref = "coreKtx" }
@@ -112,6 +114,7 @@ desktop-compose-icons = { group = "org.jetbrains.compose.material", name = "mate
 desktop-compose-resources = { group = "org.jetbrains.compose.components", name = "components-resources", version.ref = "composeMultiplatform" }
 desktop-compose-ui-test = { group = "org.jetbrains.compose.ui", name = "ui-test-junit4", version.ref = "composeMultiplatform" }
 sqlite-bundled = { group = "androidx.sqlite", name = "sqlite-bundled", version.ref = "sqlite" }
+opencv = { group = "org.openpnp", name = "opencv", version.ref = "opencv" }
 kotlinx-coroutines-swing = { group = "org.jetbrains.kotlinx", name = "kotlinx-coroutines-swing", version.ref = "coroutines" }
 compose-ui-test-junit4 = { group = "androidx.compose.ui", name = "ui-test-junit4" }
 compose-ui-test-manifest = { group = "androidx.compose.ui", name = "ui-test-manifest" }

@@ -374,7 +374,8 @@ fun trash(services: Services, messages: Messages, files: List<FileEntity>) {
 
 /**
  * A page of photos with the usual choices: [files] null while loading. [extraActions] sit next
- * to the title; [hint] explains the page above the photos.
+ * to the title; [selectionActions] come before the usual ones while photos are chosen; [hint]
+ * explains the page above the photos.
  */
 @Composable
 fun LibraryGridPage(
@@ -388,10 +389,12 @@ fun LibraryGridPage(
     badge: @Composable BoxScope.(FileEntity) -> Unit = {},
     groupByYear: Boolean = false,
     extraActions: @Composable RowScope.() -> Unit = {},
+    selectionActions: @Composable RowScope.(List<FileEntity>, GridSelection) -> Unit = { _, _ -> },
+    key: Any = title,
 ) {
     val services = LocalServices.current
     val messages = LocalMessages.current
-    val selection = remember(title) { GridSelection() }
+    val selection = remember(key) { GridSelection() }
     var moving by remember { mutableStateOf<List<FileEntity>?>(null) }
     val albums by services.library.albums().collectAsState(emptyList())
     val list = files.orEmpty()
@@ -403,6 +406,7 @@ fun LibraryGridPage(
         actions = extraActions,
         bottomBar = {
             SelectionBar(chosen.size, selection::clear) {
+                selectionActions(chosen, selection)
                 LibraryActions(chosen, selection, onMove = { moving = chosen })
             }
         },

@@ -297,6 +297,12 @@ Build the installer first: `gradle :desktop:packageMsi` (see the README's **Buil
   left with all of them, and the other folder is gone in File Explorer. Open an album → **⋯ →
   Rename** → type a new name → Enter → the folder has the new name in File Explorer. **⋯ →
   Organize by year** → **Organize** → one folder per year next to it.
+- [ ] **P15** Wait for the scan to finish, then **People** → people you know appear, each with
+  their own face. Open one → **Add a name** → type it → Enter. Answer a **Quick question** or
+  two. Choose a photo that isn't them → **Not them** → it leaves. **Select** two people →
+  **Merge** → one person with both sets of photos. **Unsorted faces** → click two faces of the
+  same person → **New person**. Settings → **People** → move the strictness slider → "People
+  regrouped", and the people you named are unchanged.
 
 ---
 

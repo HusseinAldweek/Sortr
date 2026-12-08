@@ -14,6 +14,7 @@ import androidx.compose.ui.window.rememberWindowState
 import com.sortr.desktop.data.AppFolders
 import com.sortr.desktop.data.DesktopDatabase
 import com.sortr.desktop.data.Library
+import com.sortr.desktop.data.People
 import com.sortr.desktop.data.Scanner
 import com.sortr.desktop.data.Settings
 import com.sortr.desktop.resources.Res
@@ -29,6 +30,7 @@ import com.sortr.desktop.ui.Thumbnails
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.launch
 import org.jetbrains.compose.resources.painterResource
 import org.jetbrains.compose.resources.stringResource
 import java.awt.Dimension
@@ -44,14 +46,18 @@ fun main() {
     runCatching { UIManager.setLookAndFeel(UIManager.getSystemLookAndFeelClassName()) }
     val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
     val db = DesktopDatabase.open(AppFolders.database)
+    val settings = Settings(AppFolders.settings)
     val services = Services(
         library = Library(db),
         scanner = Scanner(db, scope),
-        settings = Settings(AppFolders.settings),
+        settings = settings,
+        people = People(db, settings, scope),
         scope = scope,
     )
     val loader = Thumbnails.loader()
     // New, changed and deleted files since last time are picked up in the background.
+    // Faces are looked for after each scan, once the photo checks are done.
+    scope.launch { services.scanner.finished.collect { services.people.start() } }
     services.scanner.start()
 
     application {

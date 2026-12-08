@@ -11,8 +11,11 @@ import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.ensureActive
+import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.SharedFlow
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asSharedFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
@@ -58,6 +61,10 @@ class Scanner(private val db: DesktopDatabase, private val scope: CoroutineScope
     private val _state = MutableStateFlow<ScanState>(ScanState.Idle)
     val state: StateFlow<ScanState> = _state.asStateFlow()
 
+    /** Fires each time a scan ends, so face grouping can look at what's new. */
+    private val _finished = MutableSharedFlow<Unit>(replay = 1)
+    val finished: SharedFlow<Unit> = _finished.asSharedFlow()
+
     /** Looks through every folder again, then checks what's new. Does nothing if a scan is running. */
     fun start() {
         if (job?.isActive == true) return
@@ -72,6 +79,7 @@ class Scanner(private val db: DesktopDatabase, private val scope: CoroutineScope
                     log.log(Level.WARNING, "Scan failed", e)
                 } finally {
                     _state.value = ScanState.Idle
+                    _finished.tryEmit(Unit)
                 }
             }
         }

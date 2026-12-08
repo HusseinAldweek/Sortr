@@ -156,7 +156,7 @@
     <string name="about_version">Version %1$s</string>
     <string name="about_offline">Works offline</string>
     <string name="about_offline_body">Sortr for Windows makes no network calls. Your photos and decisions stay on this PC.</string>
-    <string name="about_credits">Made with Compose Multiplatform, Coil, Room and SQLite (Apache 2.0; SQLite is public domain).</string>
+    <string name="about_credits">Made with Compose Multiplatform, Coil, Room, SQLite and OpenCV, with OpenCV’s YuNet and SFace face models (Apache 2.0 and MIT; SQLite is public domain).</string>
     <string name="size_bytes">%1$s bytes</string>
     <string name="size_kb">%1$s KB</string>
     <string name="size_mb">%1$s MB</string>
@@ -199,6 +199,63 @@
     <string name="album_organize_body">Everything moves into one folder per year, next to this one:\n%1$s</string>
     <string name="album_organize_action">Organize</string>
     <string name="album_select_year">Select</string>
+    <string name="page_people">People</string>
+    <string name="people_empty_title">No people yet</string>
+    <string name="people_empty_body">People appear here as Sortr finds faces in your photos.</string>
+    <string name="people_scanning">Finding people… %1$s of %2$s</string>
+    <string name="people_off_title">Face grouping is off</string>
+    <string name="people_off_body">Sortr couldn’t start its face models on this PC, so People is off. Everything else works.\n%1$s</string>
+    <string name="people_unsorted">Unsorted faces</string>
+    <string name="people_show_hidden">Show hidden people</string>
+    <string name="people_hidden_label">Hidden</string>
+    <string name="people_merge">Merge</string>
+    <string name="people_hide">Hide</string>
+    <string name="people_unhide">Show</string>
+    <string name="people_merge_body">Their faces will be combined into one person.</string>
+    <string name="people_merge_body_named">Their faces will be combined into %1$s.</string>
+    <string name="person_unnamed">Unnamed person</string>
+    <string name="person_add_name">Add a name</string>
+    <string name="person_rename">Name</string>
+    <string name="person_rename_title">Name this person</string>
+    <string name="person_sort_photos">Sort these photos</string>
+    <string name="person_merge_with">Merge with…</string>
+    <string name="person_merge_pick">Merge with whom?</string>
+    <string name="person_merge_pick_body">The person you pick is combined with this one.</string>
+    <string name="people_picker_empty">No other people yet.</string>
+    <string name="person_merged">People merged</string>
+    <string name="person_not_them">Not them</string>
+    <string name="person_hint">To fix a mistake, choose the photos that aren’t this person and click Not them.</string>
+    <string name="person_move_all">Move all to an album</string>
+    <string name="unsorted_hint">Faces Sortr wasn’t sure about. Click the faces of one person to choose them, then group them.</string>
+    <string name="unsorted_empty_title">No unsorted faces</string>
+    <string name="unsorted_empty_body">Faces Sortr isn’t sure about will show up here.</string>
+    <string name="unsorted_new_person">New person</string>
+    <string name="unsorted_add_to_person">Add to person</string>
+    <string name="face_questions_title">Quick questions</string>
+    <string name="face_questions_intro">Sortr isn’t sure about these. Your answers help it group faces better.</string>
+    <string name="face_question_is_this">Is this %1$s?</string>
+    <string name="face_question_is_this_unnamed">Is this the same person?</string>
+    <string name="face_question_same_person">Same person?</string>
+    <string name="face_question_yes">Yes</string>
+    <string name="face_question_no">No</string>
+    <string name="face_question_skip">Skip</string>
+    <string name="face_questions_left">%1$s left</string>
+    <string name="settings_section_people">People</string>
+    <string name="settings_face_strictness">Grouping strictness</string>
+    <string name="settings_face_strictness_body">Stricter keeps look-alikes apart. Looser groups more faces together, with more mistakes. People you named or fixed stay as they are.</string>
+    <string name="settings_face_strictness_looser">Looser</string>
+    <string name="settings_face_strictness_stricter">Stricter</string>
+    <string name="settings_people_regrouped">People regrouped</string>
+    <string name="settings_small_faces">Include small faces</string>
+    <string name="settings_small_faces_body">Looks again at group photos for people further back. Slower.</string>
+    <string name="settings_rescan">Rescan all faces</string>
+    <string name="settings_rescan_body">Start face grouping again from scratch.</string>
+    <string name="settings_rescan_confirm_title">Rescan all faces?</string>
+    <string name="settings_rescan_confirm_body">All people, names, merges and corrections will be forgotten, and every photo will be scanned again.</string>
+    <string name="settings_rescan_confirm">Rescan</string>
+    <string name="settings_rescan_started">Scanning all photos again</string>
+    <string name="settings_faces_off">Face grouping is off on this PC.</string>
+    <string name="people_select_hint">Click people to choose them, then merge or hide them.</string>
     <plurals name="home_to_sort">
         <item quantity="one">%1$s photo to sort</item>
         <item quantity="other">%1$s photos to sort</item>
@@ -298,5 +355,25 @@
     <plurals name="merge_confirm_body">
         <item quantity="one">%1$s photo moves into this folder:\n%2$s\nFolders left empty are removed.</item>
         <item quantity="other">%1$s photos move into this folder:\n%2$s\nFolders left empty are removed.</item>
+    </plurals>
+    <plurals name="face_count">
+        <item quantity="one">%1$s face</item>
+        <item quantity="other">%1$s faces</item>
+    </plurals>
+    <plurals name="people_count">
+        <item quantity="one">%1$s person</item>
+        <item quantity="other">%1$s people</item>
+    </plurals>
+    <plurals name="people_merge_title">
+        <item quantity="one">Merge %1$s person?</item>
+        <item quantity="other">Merge %1$s people?</item>
+    </plurals>
+    <plurals name="person_faces_removed">
+        <item quantity="one">Removed %1$s face from this person</item>
+        <item quantity="other">Removed %1$s faces from this person</item>
+    </plurals>
+    <plurals name="unsorted_grouped">
+        <item quantity="one">Grouped %1$s face</item>
+        <item quantity="other">Grouped %1$s faces</item>
     </plurals>
 </resources>

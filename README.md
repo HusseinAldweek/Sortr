@@ -252,6 +252,18 @@ Both carry their own Java runtime, so nothing else needs installing.
   the album's folder, and **⋯ → Organize by year** moves everything into one folder per year
   ("Trip 2023", "Trip 2024", …) next to it, after showing the list. A folder left completely
   empty is removed. The folder you added itself can't be renamed.
+- **People.** After each scan Sortr looks for faces in the background, newest photos first,
+  and groups them into people with the phone's own grouping rules. The sidebar's **People**
+  page shows everyone with a name or at least two faces, how far the face scan has got, and
+  **Quick questions** ("Is this Sara?", "Same person?") when Sortr isn't sure. Open a person to
+  see their photos: **Add a name**, **Sort these photos**, and under **⋯** **Merge with…**,
+  **Move all to an album** and **Hide**. To fix a mistake, choose the wrong photos and click
+  **Not them**; Sortr won't put that face with that person again. **Select** (or Ctrl+click)
+  people to merge or hide several at once. **Unsorted faces** holds the faces Sortr wasn't sure
+  about: click the faces of one person, then **New person** or **Add to person**. Settings →
+  **People** has the grouping strictness (changing it regroups everyone you haven't named or
+  fixed), **Include small faces** for people at the back of group photos, and **Rescan all
+  faces**. Faces in the Trash or Private are never shown or counted.
 - **Clean up.** Quick clean (the photos most worth deleting, best first), Similar photos, Exact
   duplicates, Blurry photos and Big videos, each with the photo Sortr would keep marked by a star
   where that applies. The checks run in the background after a scan and carry on where they
@@ -287,9 +299,27 @@ and the build task `:desktop:verifyNoNetworkLibraries` fails the build if an HTT
 SDK or Coil's network module ever reaches the app. The libraries it does ship are listed in
 `desktop/build/reports/libraries.txt`.
 
+### Faces on Windows
+
+ML Kit only runs on Android, so the PC uses OpenCV (the `org.openpnp:opencv` 4.9.0 build from
+Maven Central) with two models from OpenCV's own model zoo on Hugging Face, both pinned to a
+commit and checked against a SHA-256 when the build downloads them:
+
+- **Finding faces:** YuNet (`face_detection_yunet_2023mar.onnx`, MIT licence), with the five
+  landmarks used for the head-angle checks.
+- **Describing faces:** SFace (`face_recognition_sface_2021dec.onnx`, Apache 2.0), which turns
+  each aligned face into 128 numbers.
+
+The models and OpenCV's library for the PC's system go into the app folder at build time, so
+nothing is fetched while Sortr runs. The grouping itself (quality checks, looks, Unsorted,
+questions, the weekly regroup) is the phone's code from `:domain`. On 4,275 faces of 1,664
+people from the public LFW set, the default strictness (0.52 on SFace's scale) put 99.7% of
+grouped faces with the right person; the slider goes from 0.40 to 0.65. Face pictures on the
+People pages are cut from the photo and kept in memory only. If OpenCV or a model can't be
+loaded, People says so and everything else works as before.
+
 ### Not in the Windows version
 
-- Faces and People: ML Kit only runs on Android.
 - The vault: it needs Windows Hello or a password design of its own.
 - WhatsApp's hidden folders, a phone-only idea.
 - The image model, so similar photos are found by their outline only.

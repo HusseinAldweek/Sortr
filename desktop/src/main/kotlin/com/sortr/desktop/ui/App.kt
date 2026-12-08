@@ -12,6 +12,7 @@ import androidx.compose.ui.input.key.KeyEvent
 import com.sortr.desktop.data.Album
 import com.sortr.desktop.data.FileEntity
 import com.sortr.desktop.data.Library
+import com.sortr.desktop.data.People
 import com.sortr.desktop.data.Scanner
 import com.sortr.desktop.data.Selection
 import com.sortr.desktop.data.Settings
@@ -23,6 +24,7 @@ class Services(
     val library: Library,
     val scanner: Scanner,
     val settings: Settings,
+    val people: People,
     val scope: CoroutineScope,
 )
 
@@ -33,6 +35,9 @@ sealed interface Page {
     data object Albums : Page
     data class AlbumPage(val album: Album) : Page
     data object Favorites : Page
+    data object People : Page
+    data class Person(val id: Long) : Page
+    data object UnsortedFaces : Page
     data object Similar : Page
     data object Exact : Page
     data object Blurry : Page

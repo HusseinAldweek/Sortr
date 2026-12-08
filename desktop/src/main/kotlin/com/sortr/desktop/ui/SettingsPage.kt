@@ -23,8 +23,10 @@ import androidx.compose.material.icons.rounded.Add
 import androidx.compose.material.icons.rounded.Bolt
 import androidx.compose.material.icons.rounded.Download
 import androidx.compose.material.icons.rounded.Favorite
+import androidx.compose.material.icons.rounded.Groups
 import androidx.compose.material.icons.rounded.Info
 import androidx.compose.material.icons.rounded.Keyboard
+import androidx.compose.material.icons.rounded.Refresh
 import androidx.compose.material.icons.rounded.Swipe
 import androidx.compose.material.icons.rounded.Upload
 import androidx.compose.material.icons.rounded.WifiOff
@@ -33,6 +35,7 @@ import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.Slider
 import androidx.compose.material3.Switch
 import androidx.compose.material3.SwitchDefaults
 import androidx.compose.material3.Text
@@ -40,6 +43,7 @@ import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -53,6 +57,8 @@ import androidx.compose.ui.input.key.KeyEventType
 import androidx.compose.ui.input.key.key
 import androidx.compose.ui.input.key.type
 import androidx.compose.ui.unit.dp
+import com.sortr.desktop.data.FaceEngine
+import com.sortr.desktop.data.FaceState
 import com.sortr.desktop.data.MediaFiles
 import com.sortr.desktop.data.ProgressFile
 import com.sortr.desktop.data.ProgressFileException
@@ -94,18 +100,33 @@ import com.sortr.desktop.resources.progress_save
 import com.sortr.desktop.resources.progress_save_failed
 import com.sortr.desktop.resources.progress_saved
 import com.sortr.desktop.resources.settings_about
+import com.sortr.desktop.resources.settings_face_strictness
+import com.sortr.desktop.resources.settings_face_strictness_body
+import com.sortr.desktop.resources.settings_face_strictness_looser
+import com.sortr.desktop.resources.settings_face_strictness_stricter
+import com.sortr.desktop.resources.settings_faces_off
 import com.sortr.desktop.resources.settings_gf_body
 import com.sortr.desktop.resources.settings_gf_footer
 import com.sortr.desktop.resources.settings_gf_title
 import com.sortr.desktop.resources.settings_keys
+import com.sortr.desktop.resources.settings_people_regrouped
 import com.sortr.desktop.resources.settings_progress
 import com.sortr.desktop.resources.settings_progress_footer
 import com.sortr.desktop.resources.settings_rapid_mode
 import com.sortr.desktop.resources.settings_rapid_mode_body
+import com.sortr.desktop.resources.settings_rescan
+import com.sortr.desktop.resources.settings_rescan_body
+import com.sortr.desktop.resources.settings_rescan_confirm
+import com.sortr.desktop.resources.settings_rescan_confirm_body
+import com.sortr.desktop.resources.settings_rescan_confirm_title
+import com.sortr.desktop.resources.settings_rescan_started
 import com.sortr.desktop.resources.settings_section_gf
+import com.sortr.desktop.resources.settings_section_people
 import com.sortr.desktop.resources.settings_setup_new
 import com.sortr.desktop.resources.settings_setups
 import com.sortr.desktop.resources.settings_setups_footer
+import com.sortr.desktop.resources.settings_small_faces
+import com.sortr.desktop.resources.settings_small_faces_body
 import com.sortr.desktop.resources.settings_sorting
 import com.sortr.desktop.resources.setup_album_name
 import com.sortr.desktop.resources.setup_edit_title
@@ -226,6 +247,8 @@ fun SettingsPage() {
                     }
                 }
 
+                PeopleSettings()
+
                 if (gfUnlocked) {
                     GroupedSection(header = stringResource(Res.string.settings_section_gf), footer = stringResource(Res.string.settings_gf_footer)) {
                         row {
@@ -300,6 +323,91 @@ fun SettingsPage() {
                 if (settings.activeSetup.value == setup.id) settings.setActiveSetup(null)
             },
             onDismiss = { editing = null },
+        )
+    }
+}
+
+/**
+ * How strictly faces are grouped (changing it regroups everyone the user hasn't named or
+ * fixed), the small-faces pass, and starting over.
+ */
+@Composable
+private fun PeopleSettings() {
+    val services = LocalServices.current
+    val messages = LocalMessages.current
+    val settings = services.settings
+    val people = services.people
+    val state by people.state.collectAsState()
+    val saved by settings.faceThreshold.collectAsState()
+    val small by settings.smallFaces.collectAsState()
+    var strictness by remember(saved) { mutableFloatStateOf(saved) }
+    var rescanning by remember { mutableStateOf(false) }
+    val off = state is FaceState.Off
+    GroupedSection(
+        header = stringResource(Res.string.settings_section_people),
+        footer = if (off) stringResource(Res.string.settings_faces_off) else null,
+    ) {
+        row {
+            Column(Modifier.padding(horizontal = 16.dp, vertical = 12.dp)) {
+                Text(stringResource(Res.string.settings_face_strictness), style = MaterialTheme.typography.bodyLarge)
+                Footnote(stringResource(Res.string.settings_face_strictness_body))
+                Slider(
+                    value = strictness,
+                    onValueChange = { strictness = it },
+                    valueRange = FaceEngine.MIN_THRESHOLD..FaceEngine.MAX_THRESHOLD,
+                    enabled = !off,
+                    onValueChangeFinished = {
+                        if (strictness != saved) {
+                            settings.setFaceThreshold(strictness)
+                            services.scope.launch {
+                                people.regroup()
+                                messages.show { getString(Res.string.settings_people_regrouped) }
+                            }
+                        }
+                    },
+                )
+                Row {
+                    Footnote(stringResource(Res.string.settings_face_strictness_looser), Modifier.weight(1f))
+                    Footnote(stringResource(Res.string.settings_face_strictness_stricter))
+                }
+            }
+        }
+        row {
+            SwitchRow(
+                title = stringResource(Res.string.settings_small_faces),
+                subtitle = stringResource(Res.string.settings_small_faces_body),
+                icon = Icons.Rounded.Groups,
+                iconColor = MaterialTheme.palette.teal,
+                checked = small,
+                onChange = { on ->
+                    settings.setSmallFaces(on)
+                    if (on) people.start()
+                },
+            )
+        }
+        row {
+            ListRow(
+                stringResource(Res.string.settings_rescan),
+                subtitle = stringResource(Res.string.settings_rescan_body),
+                icon = Icons.Rounded.Refresh,
+                iconColor = MaterialTheme.palette.orange,
+                showChevron = false,
+                onClick = if (off) null else ({ rescanning = true }),
+            )
+        }
+    }
+    if (rescanning) {
+        ConfirmDialog(
+            title = stringResource(Res.string.settings_rescan_confirm_title),
+            text = stringResource(Res.string.settings_rescan_confirm_body),
+            confirmLabel = stringResource(Res.string.settings_rescan_confirm),
+            destructive = true,
+            onConfirm = {
+                rescanning = false
+                services.scope.launch { people.rescanAll() }
+                messages.show { getString(Res.string.settings_rescan_started) }
+            },
+            onDismiss = { rescanning = false },
         )
     }
 }

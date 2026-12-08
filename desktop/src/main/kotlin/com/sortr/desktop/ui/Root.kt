@@ -24,6 +24,7 @@ import androidx.compose.material.icons.rounded.Favorite
 import androidx.compose.material.icons.rounded.Folder
 import androidx.compose.material.icons.rounded.Home
 import androidx.compose.material.icons.rounded.Lock
+import androidx.compose.material.icons.rounded.People
 import androidx.compose.material.icons.rounded.PhotoLibrary
 import androidx.compose.material.icons.rounded.Settings
 import androidx.compose.material.icons.rounded.Videocam
@@ -55,6 +56,7 @@ import com.sortr.desktop.resources.page_blurry
 import com.sortr.desktop.resources.page_exact
 import com.sortr.desktop.resources.page_favorites
 import com.sortr.desktop.resources.page_home
+import com.sortr.desktop.resources.page_people
 import com.sortr.desktop.resources.page_private
 import com.sortr.desktop.resources.page_settings
 import com.sortr.desktop.resources.page_similar
@@ -89,6 +91,9 @@ fun SortrRoot(services: Services, navigator: Navigator, keys: KeyRouter) {
                         Page.Albums -> AlbumsPage()
                         is Page.AlbumPage -> AlbumPage(page.album)
                         Page.Favorites -> FavoritesPage()
+                        Page.People -> PeoplePage()
+                        is Page.Person -> PersonPage(page.id)
+                        Page.UnsortedFaces -> UnsortedFacesPage()
                         Page.Similar -> GroupsPage(exact = false)
                         Page.Exact -> GroupsPage(exact = true)
                         Page.Blurry -> BlurryPage()
@@ -130,6 +135,7 @@ private fun Sidebar(navigator: Navigator) {
         SidebarItem(Icons.Rounded.PhotoLibrary, p.blue, stringResource(Res.string.page_all_photos), current == Page.AllPhotos) { navigator.go(Page.AllPhotos) }
         SidebarItem(Icons.Rounded.Folder, p.blue, stringResource(Res.string.page_albums), current == Page.Albums) { navigator.go(Page.Albums) }
         SidebarItem(Icons.Rounded.Favorite, p.pink, stringResource(Res.string.page_favorites), current == Page.Favorites) { navigator.go(Page.Favorites) }
+        SidebarItem(Icons.Rounded.People, p.teal, stringResource(Res.string.page_people), current == Page.People) { navigator.go(Page.People) }
 
         SidebarHeader(stringResource(Res.string.sidebar_clean_up))
         SidebarItem(Icons.Rounded.AutoAwesome, p.purple, stringResource(Res.string.page_similar), current == Page.Similar) { navigator.go(Page.Similar) }

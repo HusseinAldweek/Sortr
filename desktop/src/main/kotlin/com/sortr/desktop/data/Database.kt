@@ -1,5 +1,6 @@
 package com.sortr.desktop.data
 
+import androidx.room.AutoMigration
 import androidx.room.ColumnInfo
 import androidx.room.Dao
 import androidx.room.Database
@@ -61,7 +62,63 @@ data class FileEntity(
     val favorite: Boolean = false,
     /** Sorted into this album (a folder inside [root]) and waiting for the move to be confirmed. */
     val pendingMove: String? = null,
+    /** Faces: 0 not looked for yet, 1 done, 2 done with the small-faces look, 3 done but a group photo worth a closer look. */
+    @ColumnInfo(defaultValue = "0")
+    val facesScanned: Int = 0,
 )
+
+/** A face in a photo. The box is in fractions of the upright photo; [embedding] is SFace's 128 numbers. */
+@Entity(tableName = "faces", indices = [Index("fileId"), Index("personId")])
+class FaceEntity(
+    @PrimaryKey(autoGenerate = true) val id: Long = 0,
+    val fileId: Long,
+    val left: Float,
+    val top: Float,
+    val right: Float,
+    val bottom: Float,
+    val embedding: ByteArray,
+    /** A [com.sortr.domain.faces.FaceQuality] name. */
+    val quality: String,
+    val sizePx: Int,
+    val personId: Long? = null,
+    /** The user said this face isn't that person. */
+    val rejectedPersonId: Long? = null,
+)
+
+/**
+ * Someone Sortr grouped faces into. [edited] people (named, merged, hidden, corrected or asked
+ * about) stay as they are when everyone else is grouped again.
+ */
+@Entity(tableName = "people")
+data class PersonEntity(
+    @PrimaryKey(autoGenerate = true) val id: Long = 0,
+    val name: String? = null,
+    val hidden: Boolean = false,
+    val edited: Boolean = false,
+)
+
+/** Two people the user said aren't the same person, so Sortr doesn't ask again. */
+@Entity(tableName = "people_apart", primaryKeys = ["first", "second"])
+data class ApartEntity(val first: Long, val second: Long)
+
+/** A face as the screens need it, without its numbers. */
+data class FaceView(
+    val id: Long,
+    val fileId: Long,
+    val left: Float,
+    val top: Float,
+    val right: Float,
+    val bottom: Float,
+    val quality: String,
+    val sizePx: Int,
+    val personId: Long?,
+    val path: String,
+    val name: String,
+    val dateTaken: Long,
+)
+
+/** A face as the grouping needs it. */
+class FaceSampleRow(val id: Long, val embedding: ByteArray, val quality: String, val personId: Long?, val rejectedPersonId: Long?)
 
 /** One decision, so it can be undone. */
 @Entity(tableName = "actions", indices = [Index("fileId")])
@@ -114,7 +171,7 @@ interface FileDao {
 
     @Query(
         "UPDATE files SET size = :size, modified = :modified, dateTaken = :modified, analysed = 0, dHash = NULL, " +
-            "blurScore = NULL, detail = NULL, exposure = NULL, contentHash = NULL WHERE id = :id",
+            "blurScore = NULL, detail = NULL, exposure = NULL, contentHash = NULL, facesScanned = 0 WHERE id = :id",
     )
     suspend fun markChanged(id: Long, size: Long, modified: Long)
 
@@ -275,9 +332,127 @@ interface FileDao {
     suspend fun pruneActions(before: Long)
 }
 
-@Database(entities = [FolderEntity::class, FileEntity::class, ActionEntity::class], version = 1, exportSchema = true)
+/** Faces and people. Faces of photos in the Trash or Private are never shown or counted. */
+@Dao
+interface FaceDao {
+    @Query(
+        "SELECT * FROM files WHERE facesScanned = 0 AND isVideo = 0 AND analysed = 1 AND status NOT IN ('TRASHED', 'VAULTED') " +
+            "ORDER BY dateTaken DESC LIMIT :limit",
+    )
+    suspend fun unscanned(limit: Int): List<FileEntity>
+
+    @Query("SELECT * FROM files WHERE facesScanned = 3 AND status NOT IN ('TRASHED', 'VAULTED') ORDER BY dateTaken DESC LIMIT :limit")
+    suspend fun needingSmallPass(limit: Int): List<FileEntity>
+
+    @Query("SELECT COUNT(*) FROM files WHERE isVideo = 0 AND status NOT IN ('TRASHED', 'VAULTED')")
+    suspend fun photoCount(): Int
+
+    @Query("SELECT COUNT(*) FROM files WHERE isVideo = 0 AND facesScanned != 0 AND status NOT IN ('TRASHED', 'VAULTED')")
+    suspend fun scannedCount(): Int
+
+    @Query("UPDATE files SET facesScanned = :state WHERE id = :id")
+    suspend fun setScanned(id: Long, state: Int)
+
+    @Query("UPDATE files SET facesScanned = 0")
+    suspend fun forgetScans()
+
+    @Insert
+    suspend fun insertFaces(faces: List<FaceEntity>): List<Long>
+
+    @Query("SELECT * FROM faces WHERE fileId = :fileId")
+    suspend fun facesOf(fileId: Long): List<FaceEntity>
+
+    @Query("DELETE FROM faces WHERE fileId IN (:fileIds)")
+    suspend fun deleteFacesOf(fileIds: List<Long>)
+
+    @Query("DELETE FROM faces")
+    suspend fun deleteAllFaces()
+
+    @Query("DELETE FROM faces WHERE fileId NOT IN (SELECT id FROM files)")
+    suspend fun deleteOrphanFaces()
+
+    @Query(
+        "SELECT faces.id, faces.embedding, faces.quality, faces.personId, faces.rejectedPersonId FROM faces " +
+            "JOIN files ON files.id = faces.fileId WHERE files.status NOT IN ('TRASHED', 'VAULTED')",
+    )
+    suspend fun samples(): List<FaceSampleRow>
+
+    @Query(
+        "SELECT faces.id, faces.fileId, faces.left, faces.top, faces.right, faces.bottom, faces.quality, faces.sizePx, faces.personId, " +
+            "files.path, files.name, files.dateTaken FROM faces JOIN files ON files.id = faces.fileId " +
+            "WHERE files.status NOT IN ('TRASHED', 'VAULTED') ORDER BY files.dateTaken DESC",
+    )
+    fun observeFaces(): Flow<List<FaceView>>
+
+    @Query(
+        "SELECT DISTINCT files.* FROM files JOIN faces ON faces.fileId = files.id " +
+            "WHERE faces.personId = :personId AND files.status NOT IN ('TRASHED', 'VAULTED') ORDER BY files.dateTaken DESC",
+    )
+    fun observePhotosOf(personId: Long): Flow<List<FileEntity>>
+
+    @Query("UPDATE faces SET personId = :personId WHERE id IN (:faceIds)")
+    suspend fun setPerson(faceIds: List<Long>, personId: Long?)
+
+    @Query("UPDATE faces SET personId = NULL, rejectedPersonId = :personId WHERE id IN (:faceIds)")
+    suspend fun reject(faceIds: List<Long>, personId: Long)
+
+    @Query("UPDATE faces SET personId = :into WHERE personId IN (:from)")
+    suspend fun movePeople(from: List<Long>, into: Long)
+
+    @Query("UPDATE faces SET personId = NULL WHERE personId IN (:ids)")
+    suspend fun unassign(ids: List<Long>)
+
+    @Query("SELECT id FROM faces WHERE personId = :personId AND fileId IN (:fileIds)")
+    suspend fun facesOfIn(personId: Long, fileIds: List<Long>): List<Long>
+
+    @Insert
+    suspend fun insertPerson(person: PersonEntity): Long
+
+    @Query("SELECT * FROM people")
+    suspend fun people(): List<PersonEntity>
+
+    @Query("SELECT * FROM people")
+    fun observePeople(): Flow<List<PersonEntity>>
+
+    @Query("UPDATE people SET name = :name, edited = 1 WHERE id = :id")
+    suspend fun rename(id: Long, name: String?)
+
+    @Query("UPDATE people SET hidden = :hidden, edited = 1 WHERE id IN (:ids)")
+    suspend fun setHidden(ids: List<Long>, hidden: Boolean)
+
+    @Query("UPDATE people SET edited = 1 WHERE id IN (:ids)")
+    suspend fun markEdited(ids: List<Long>)
+
+    @Query("DELETE FROM people WHERE id IN (:ids)")
+    suspend fun deletePeople(ids: List<Long>)
+
+    @Query("DELETE FROM people")
+    suspend fun deleteAllPeople()
+
+    /** People left with no faces at all, unless they have a name. */
+    @Query("DELETE FROM people WHERE name IS NULL AND id NOT IN (SELECT DISTINCT personId FROM faces WHERE personId IS NOT NULL)")
+    suspend fun deleteEmptyPeople()
+
+    @Insert(onConflict = OnConflictStrategy.IGNORE)
+    suspend fun keepApart(pair: ApartEntity)
+
+    @Query("SELECT * FROM people_apart")
+    suspend fun apart(): List<ApartEntity>
+
+    @Query("DELETE FROM people_apart")
+    suspend fun deleteAllApart()
+}
+
+@Database(
+    entities = [FolderEntity::class, FileEntity::class, ActionEntity::class, FaceEntity::class, PersonEntity::class, ApartEntity::class],
+    version = 2,
+    exportSchema = true,
+    autoMigrations = [AutoMigration(from = 1, to = 2)],
+)
 abstract class DesktopDatabase : RoomDatabase() {
     abstract fun files(): FileDao
+
+    abstract fun faces(): FaceDao
 
     companion object {
         fun open(file: File): DesktopDatabase =
