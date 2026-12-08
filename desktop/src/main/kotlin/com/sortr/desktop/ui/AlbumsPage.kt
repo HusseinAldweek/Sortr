@@ -64,7 +64,6 @@ import java.io.File
 fun AlbumsPage() {
     val services = LocalServices.current
     val navigator = LocalNavigator.current
-    val messages = LocalMessages.current
     val library = services.library
     val albums by library.albums().collectAsState(null)
     val pending by library.pendingMoves().collectAsState(emptyList())
@@ -132,24 +131,35 @@ fun AlbumsPage() {
     }
 
     confirming?.let { files ->
-        val folders = files.mapNotNull { it.pendingMove }.distinct()
-        ConfirmDialog(
-            title = pluralStringResource(Res.plurals.moves_confirm_title, files.size, formatCount(files.size)),
-            text = stringResource(Res.string.moves_confirm_body, folders.joinToString("\n") { "• ${ltr(it)}" }),
-            confirmLabel = stringResource(Res.string.moves_confirm_action),
-            onConfirm = {
-                confirming = null
-                working = true
-                services.scope.launch {
-                    val result = library.applyMoves(files)
-                    working = false
-                    if (result.moved > 0) messages.show { getPluralString(Res.plurals.moves_done, result.moved, formatCount(result.moved)) }
-                    if (result.failed > 0) messages.show { getPluralString(Res.plurals.moves_failed, result.failed, formatCount(result.failed)) }
-                }
-            },
-            onDismiss = { confirming = null },
-        )
+        ConfirmMovesDialog(files, onWorking = { working = it }, onClose = { confirming = null })
     }
+}
+
+/**
+ * The one confirmation before photos waiting for an album are moved into its folder: lists the
+ * folders, then moves them and says how it went.
+ */
+@Composable
+fun ConfirmMovesDialog(files: List<FileEntity>, onWorking: (Boolean) -> Unit, onClose: () -> Unit) {
+    val services = LocalServices.current
+    val messages = LocalMessages.current
+    val folders = files.mapNotNull { it.pendingMove }.distinct()
+    ConfirmDialog(
+        title = pluralStringResource(Res.plurals.moves_confirm_title, files.size, formatCount(files.size)),
+        text = stringResource(Res.string.moves_confirm_body, folders.joinToString("\n") { "• ${ltr(it)}" }),
+        confirmLabel = stringResource(Res.string.moves_confirm_action),
+        onConfirm = {
+            onClose()
+            onWorking(true)
+            services.scope.launch {
+                val result = services.library.applyMoves(files)
+                onWorking(false)
+                if (result.moved > 0) messages.show { getPluralString(Res.plurals.moves_done, result.moved, formatCount(result.moved)) }
+                if (result.failed > 0) messages.show { getPluralString(Res.plurals.moves_failed, result.failed, formatCount(result.failed)) }
+            }
+        },
+        onDismiss = onClose,
+    )
 }
 
 /** Photos sorted into albums, waiting for one confirmation before they move. */

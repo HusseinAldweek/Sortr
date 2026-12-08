@@ -122,7 +122,7 @@
     <string name="viewer_show_in_folder">Show in folder</string>
     <string name="viewer_close">Close</string>
     <string name="settings_setups">Swipe setups</string>
-    <string name="settings_setups_footer">Choose what each direction does. Pick a setup above the photo while sorting. Normal and GF are always there.</string>
+    <string name="settings_setups_footer">Choose what each direction does. Pick a setup above the photo while sorting. Normal is always there.</string>
     <string name="settings_setup_new">New setup</string>
     <string name="setup_new_title">New swipe setup</string>
     <string name="setup_edit_title">Edit swipe setup</string>
@@ -161,6 +161,20 @@
     <string name="size_kb">%1$s KB</string>
     <string name="size_mb">%1$s MB</string>
     <string name="size_gb">%1$s GB</string>
+    <string name="settings_sorting">Sorting</string>
+    <string name="settings_rapid_mode">Rapid mode</string>
+    <string name="settings_rapid_mode_body">No card animation: a short drag or an arrow key sorts, and the next photo appears at once.</string>
+    <string name="sort_rapid">Rapid</string>
+    <string name="sort_rapid_on">Rapid mode on: a short drag sorts</string>
+    <string name="sort_rapid_off">Rapid mode off</string>
+    <string name="choice_gf">GF</string>
+    <string name="choice_general">General</string>
+    <string name="settings_section_gf">GF mode</string>
+    <string name="settings_gf_title">GF mode while sorting</string>
+    <string name="settings_gf_body">Adds GF to the setups above the photo. Right: My GF album. Left: general. Up: delete. Down: pick an album.</string>
+    <string name="settings_gf_footer">Photos you send to My GF or another album move together, after one confirmation, when you finish or click Move now. Click the version 7 times to hide this again.</string>
+    <string name="gf_unlocked">GF mode is now in Settings</string>
+    <string name="gf_hidden">GF mode hidden</string>
     <plurals name="home_to_sort">
         <item quantity="one">%1$s photo to sort</item>
         <item quantity="other">%1$s photos to sort</item>
@@ -248,5 +262,13 @@
     <plurals name="trash_restored">
         <item quantity="one">%1$s put back</item>
         <item quantity="other">%1$s put back</item>
+    </plurals>
+    <plurals name="sort_pending_moves">
+        <item quantity="one">%1$s waiting to move</item>
+        <item quantity="other">%1$s waiting to move</item>
+    </plurals>
+    <plurals name="sort_done_gf">
+        <item quantity="one">%1$s for My GF</item>
+        <item quantity="other">%1$s for My GF</item>
     </plurals>
 </resources>

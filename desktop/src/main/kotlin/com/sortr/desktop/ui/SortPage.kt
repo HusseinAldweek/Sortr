@@ -27,6 +27,7 @@ import androidx.compose.material.icons.automirrored.rounded.OpenInNew
 import androidx.compose.material.icons.automirrored.rounded.Undo
 import androidx.compose.material.icons.rounded.ArrowDownward
 import androidx.compose.material.icons.rounded.ArrowUpward
+import androidx.compose.material.icons.rounded.Bolt
 import androidx.compose.material.icons.rounded.CheckCircle
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -62,19 +63,25 @@ import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import com.sortr.desktop.data.FileEntity
 import com.sortr.desktop.resources.Res
+import com.sortr.desktop.resources.moves_move_now
 import com.sortr.desktop.resources.quick_clean_title
 import com.sortr.desktop.resources.setup_gf
 import com.sortr.desktop.resources.setup_normal
 import com.sortr.desktop.resources.sort_back_home
+import com.sortr.desktop.resources.sort_done_gf
 import com.sortr.desktop.resources.sort_done_kept
 import com.sortr.desktop.resources.sort_done_title
 import com.sortr.desktop.resources.sort_done_trashed
 import com.sortr.desktop.resources.sort_nothing_body
 import com.sortr.desktop.resources.sort_nothing_title
 import com.sortr.desktop.resources.sort_open_trash
+import com.sortr.desktop.resources.sort_pending_moves
 import com.sortr.desktop.resources.sort_photo_gone
 import com.sortr.desktop.resources.sort_play_video
 import com.sortr.desktop.resources.sort_progress
+import com.sortr.desktop.resources.sort_rapid
+import com.sortr.desktop.resources.sort_rapid_off
+import com.sortr.desktop.resources.sort_rapid_on
 import com.sortr.desktop.resources.sort_title
 import com.sortr.desktop.resources.sort_title_chosen
 import com.sortr.desktop.resources.sort_undo
@@ -84,6 +91,7 @@ import com.sortr.domain.model.SetupAction
 import com.sortr.domain.model.SetupStep
 import com.sortr.domain.model.SwipeSetup
 import com.sortr.domain.session.SwipeDeck
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import org.jetbrains.compose.resources.getString
 import org.jetbrains.compose.resources.pluralStringResource
@@ -112,12 +120,23 @@ fun SortPage(page: Page.Sort) {
     // The ASK step waiting for the user to pick an album.
     var asking by remember(page) { mutableStateOf<SetupStep?>(null) }
     val tally = remember(page) { mutableMapOf<SetupAction, Int>() }
-    val decided = remember(page) { ArrayDeque<SetupAction>() }
+    // Each decision, and whether it sent the photo to My GF, so Undo can take it off the tally.
+    val decided = remember(page) { ArrayDeque<Pair<SetupAction, Boolean>>() }
+    var toGf by remember(page) { mutableIntStateOf(0) }
+    // Rapid mode's badge: what was just decided, shown for a moment.
+    var flash by remember(page) { mutableStateOf<Flash?>(null) }
+    var confirmingMoves by remember(page) { mutableStateOf<List<FileEntity>?>(null) }
+    var moving by remember(page) { mutableStateOf(false) }
+    var autoMoved by remember(page) { mutableStateOf(false) }
 
-    val setups by services.settings.setups.collectAsState()
-    val activeId by services.settings.activeSetup.collectAsState()
-    val setup = BuiltInSetups.find(activeId, setups)
+    val settings = services.settings
+    val setups by settings.setups.collectAsState()
+    val activeId by settings.activeSetup.collectAsState()
+    val rapid by settings.rapidMode.collectAsState()
+    val gfEnabled by settings.gfEnabled.collectAsState()
+    val setup = BuiltInSetups.find(activeId, setups, gfEnabled)
     val albums by library.albums().collectAsState(emptyList())
+    val pending by library.pendingMoves().collectAsState(emptyList())
 
     val offset = remember(page) { Animatable(Offset.Zero, Offset.VectorConverter) }
 
@@ -129,19 +148,30 @@ fun SortPage(page: Page.Sort) {
     LaunchedEffect(version) {
         val d = deck ?: return@LaunchedEffect
         current = d.current?.let { library.file(it.id) }
-        Thumbnails.preload(loader, d.upcoming(3).filterNot { it.isVideo }.map { it.uri }, PRELOAD_SIDE)
+        // Rapid mode shows the next photo at once, so it loads more of them ahead.
+        val ahead = if (rapid) RAPID_PRELOAD else PRELOAD
+        Thumbnails.preload(loader, d.upcoming(ahead).filterNot { it.isVideo }.map { it.uri }, PRELOAD_SIDE)
+    }
+    LaunchedEffect(flash) {
+        if (flash != null) {
+            delay(FLASH_MS)
+            flash = null
+        }
     }
 
-    fun commit(photo: Photo, step: SetupStep, album: String?, direction: Direction?) {
+    fun commit(photo: Photo, step: SetupStep, album: String?, direction: Direction?, shown: Flash) {
         val d = deck ?: return
         busy = true
         scope.launch {
             try {
-                if (direction != null) offset.animateTo(flyOut(direction), tween(FLY_MS))
+                if (direction != null && !rapid) offset.animateTo(flyOut(direction), tween(FLY_MS))
                 val decision = library.decide(photo, step.action, album)
                 d.commit(decision)
                 tally[step.action] = (tally[step.action] ?: 0) + 1
-                decided.addLast(step.action)
+                val gf = setup.id == BuiltInSetups.GF_ID && direction == Direction.RIGHT
+                if (gf) toGf++
+                decided.addLast(step.action to gf)
+                if (rapid) flash = shown
             } catch (e: IllegalStateException) {
                 // The photo's folder was removed meanwhile: start again with what's left.
                 deck = SwipeDeck(library.toSort(page.selection))
@@ -154,18 +184,29 @@ fun SortPage(page: Page.Sort) {
         }
     }
 
-    fun decide(direction: Direction) {
+    fun decide(direction: Direction, shown: Flash) {
         val photo = deck?.current ?: return
         if (busy || asking != null) return
         val step = setup.step(direction)
         when (step.action) {
             SetupAction.ASK -> scope.launch {
-                offset.animateTo(Offset.Zero, spring())
+                if (rapid) offset.snapTo(Offset.Zero) else offset.animateTo(Offset.Zero, spring())
                 asking = step
             }
-            SetupAction.MOVE -> commit(photo, step, step.album, direction)
-            else -> commit(photo, step, null, direction)
+            SetupAction.MOVE -> commit(photo, step, step.album, direction, shown)
+            else -> commit(photo, step, null, direction, shown)
         }
+    }
+
+    // What a direction is called right now, for Rapid mode's badge.
+    val flashes = Direction.entries.associateWith { Flash(choiceLabel(setup, it), choiceColor(setup, it), choiceIcon(setup, it)) }
+    fun decide(direction: Direction) = decide(direction, flashes.getValue(direction))
+
+    fun toggleRapid() {
+        val now = !rapid
+        settings.setRapidMode(now)
+        scope.launch { offset.snapTo(Offset.Zero) }
+        messages.show { getString(if (now) Res.string.sort_rapid_on else Res.string.sort_rapid_off) }
     }
 
     fun undo() {
@@ -176,7 +217,10 @@ fun SortPage(page: Page.Sort) {
             val decision = d.undoLast()
             if (decision != null) {
                 library.undo(decision)
-                decided.removeLastOrNull()?.let { action -> tally[action] = (tally[action] ?: 1) - 1 }
+                decided.removeLastOrNull()?.let { (action, gf) ->
+                    tally[action] = (tally[action] ?: 1) - 1
+                    if (gf) toGf--
+                }
                 messages.show { getString(Res.string.sort_undone) }
             }
             version++
@@ -215,6 +259,13 @@ fun SortPage(page: Page.Sort) {
         onBack = navigator::back,
         actions = {
             TintedButton(
+                text = stringResource(Res.string.sort_rapid),
+                onClick = ::toggleRapid,
+                icon = Icons.Rounded.Bolt,
+                color = if (rapid) MaterialTheme.palette.orange else MaterialTheme.palette.gray,
+                compact = true,
+            )
+            TintedButton(
                 text = stringResource(Res.string.sort_undo),
                 onClick = ::undo,
                 enabled = d?.canUndo == true && !busy,
@@ -225,13 +276,20 @@ fun SortPage(page: Page.Sort) {
     ) {
         when {
             d == null -> Unit
-            d.isFinished -> Finished(tally, total = d.total, onUndo = if (d.canUndo) ::undo else null)
+            d.isFinished -> Column(Modifier.fillMaxSize()) {
+                Box(Modifier.weight(1f)) {
+                    Finished(tally, toGf, total = d.total, onUndo = if (d.canUndo) ::undo else null)
+                }
+                PendingMovesBar(pending.size, moving, Modifier.padding(ScreenPadding)) { confirmingMoves = pending }
+            }
             else -> Column(Modifier.fillMaxSize().padding(horizontal = ScreenPadding)) {
-                SetupChooser(setups, setup) { services.settings.setActiveSetup(it) }
+                SetupChooser(setups, setup, gfEnabled) { settings.setActiveSetup(it) }
                 Spacer(Modifier.height(12.dp))
                 Card(
                     file = current,
                     setup = setup,
+                    rapid = rapid,
+                    flash = flash,
                     offset = offset.value,
                     onDrag = { amount -> scope.launch { offset.snapTo(offset.value + amount) } },
                     onRelease = { threshold ->
@@ -246,8 +304,10 @@ fun SortPage(page: Page.Sort) {
                     modifier = Modifier.weight(1f).fillMaxWidth(),
                 )
                 Spacer(Modifier.height(12.dp))
-                Buttons(setup, enabled = !busy, onDecide = ::decide)
-                Spacer(Modifier.height(20.dp))
+                Buttons(setup, enabled = !busy, onDecide = { decide(it) })
+                Spacer(Modifier.height(12.dp))
+                PendingMovesBar(pending.size, moving, Modifier) { confirmingMoves = pending }
+                Spacer(Modifier.height(12.dp))
             }
         }
     }
@@ -258,23 +318,55 @@ fun SortPage(page: Page.Sort) {
             albums = albums,
             onPick = { album ->
                 asking = null
-                if (photo != null) commit(photo, step, album, null)
+                if (photo != null) commit(photo, step, album, null, flashes.getValue(Direction.DOWN))
             },
             onDismiss = { asking = null },
         )
+    }
+
+    // Finishing a session moves what's waiting, after one confirmation, like on the phone.
+    LaunchedEffect(d?.isFinished, pending.isNotEmpty()) {
+        if (d?.isFinished == true && pending.isNotEmpty() && !autoMoved) {
+            autoMoved = true
+            confirmingMoves = pending
+        }
+    }
+    confirmingMoves?.let { files ->
+        ConfirmMovesDialog(files, onWorking = { moving = it }, onClose = { confirmingMoves = null })
+    }
+}
+
+/** Rapid mode's badge: what the last photo became. */
+private data class Flash(val label: String, val color: Color, val icon: androidx.compose.ui.graphics.vector.ImageVector)
+
+/** "5 waiting to move · Move now": album moves wait and go together, after one confirmation. */
+@Composable
+private fun PendingMovesBar(count: Int, moving: Boolean, modifier: Modifier, onMoveNow: () -> Unit) {
+    if (count == 0 && !moving) return
+    GroupedCard(modifier) {
+        Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(horizontal = 16.dp, vertical = 10.dp)) {
+            Text(
+                pluralStringResource(Res.plurals.sort_pending_moves, count, formatCount(count)),
+                style = MaterialTheme.typography.bodyMedium,
+                modifier = Modifier.weight(1f),
+            )
+            TintedButton(stringResource(Res.string.moves_move_now), onClick = onMoveNow, enabled = !moving && count > 0, compact = true)
+        }
     }
 }
 
 /** Normal, GF and the user's own setups, as capsules. */
 @Composable
-private fun SetupChooser(own: List<SwipeSetup>, active: SwipeSetup, onChoose: (Long) -> Unit) {
+private fun SetupChooser(own: List<SwipeSetup>, active: SwipeSetup, gfEnabled: Boolean, onChoose: (Long) -> Unit) {
     Row(
         horizontalArrangement = Arrangement.spacedBy(8.dp),
         verticalAlignment = Alignment.CenterVertically,
         modifier = Modifier.horizontalScroll(rememberScrollState()),
     ) {
         Capsule(stringResource(Res.string.setup_normal), active.id == BuiltInSetups.NORMAL_ID, { onChoose(BuiltInSetups.NORMAL_ID) })
-        Capsule(stringResource(Res.string.setup_gf), active.id == BuiltInSetups.GF_ID, { onChoose(BuiltInSetups.GF_ID) })
+        if (gfEnabled) {
+            Capsule(stringResource(Res.string.setup_gf), active.id == BuiltInSetups.GF_ID, { onChoose(BuiltInSetups.GF_ID) })
+        }
         own.filter { it.isComplete }.forEach { setup ->
             Capsule(setup.name, active.id == setup.id, { onChoose(setup.id) })
         }
@@ -286,12 +378,15 @@ private fun SetupChooser(own: List<SwipeSetup>, active: SwipeSetup, onChoose: (L
 private fun Card(
     file: FileEntity?,
     setup: SwipeSetup,
+    rapid: Boolean,
+    flash: Flash?,
     offset: Offset,
     onDrag: (Offset) -> Unit,
     onRelease: (threshold: Float) -> Unit,
     modifier: Modifier,
 ) {
-    val threshold = with(LocalDensity.current) { DRAG_THRESHOLD.toPx() }
+    // Rapid mode: the photo stays put and a short drag is enough.
+    val threshold = with(LocalDensity.current) { (if (rapid) RAPID_THRESHOLD else DRAG_THRESHOLD).toPx() }
     Column(modifier) {
         BoxWithConstraints(
             contentAlignment = Alignment.Center,
@@ -304,11 +399,13 @@ private fun Card(
                 Modifier
                     .fillMaxSize()
                     .graphicsLayer {
-                        translationX = offset.x
-                        translationY = offset.y
-                        rotationZ = (offset.x / size.width.coerceAtLeast(1f)) * MAX_TILT
+                        if (!rapid) {
+                            translationX = offset.x
+                            translationY = offset.y
+                            rotationZ = (offset.x / size.width.coerceAtLeast(1f)) * MAX_TILT
+                        }
                     }
-                    .pointerInput(file.id) {
+                    .pointerInput(file.id, rapid) {
                         detectDragGestures(
                             onDragEnd = { onRelease(threshold) },
                             onDragCancel = { onRelease(Float.MAX_VALUE) },
@@ -331,6 +428,7 @@ private fun Card(
                     )
                 }
                 DragHint(setup, offset, threshold)
+                if (flash != null) Badge(flash, Modifier.align(Alignment.TopCenter).padding(top = 20.dp))
             }
         }
         Spacer(Modifier.height(8.dp))
@@ -353,12 +451,12 @@ private fun androidx.compose.foundation.layout.BoxScope.DragHint(setup: SwipeSet
     } else {
         if (offset.y < 0) Direction.UP else Direction.DOWN
     }
-    val step = setup.step(direction)
+    val color = choiceColor(setup, direction)
     val strength = (distance / threshold).coerceIn(0f, 1f)
     Box(
         Modifier
             .fillMaxSize()
-            .background(step.action.color.copy(alpha = 0.25f * strength)),
+            .background(color.copy(alpha = 0.25f * strength)),
     )
     Row(
         verticalAlignment = Alignment.CenterVertically,
@@ -366,12 +464,28 @@ private fun androidx.compose.foundation.layout.BoxScope.DragHint(setup: SwipeSet
             .align(Alignment.Center)
             .graphicsLayer { alpha = strength }
             .clip(RoundedCornerShape(14.dp))
-            .background(step.action.color)
+            .background(color)
             .padding(horizontal = 18.dp, vertical = 10.dp),
     ) {
-        Icon(step.action.icon, contentDescription = null, tint = Color.White)
+        Icon(choiceIcon(setup, direction), contentDescription = null, tint = Color.White)
         Spacer(Modifier.padding(start = 8.dp))
-        Text(stepLabel(step), style = MaterialTheme.typography.titleMedium, color = Color.White)
+        Text(choiceLabel(setup, direction), style = MaterialTheme.typography.titleMedium, color = Color.White)
+    }
+}
+
+/** Rapid mode's small coloured badge saying what the last photo became. */
+@Composable
+private fun Badge(flash: Flash, modifier: Modifier) {
+    Row(
+        verticalAlignment = Alignment.CenterVertically,
+        modifier = modifier
+            .clip(RoundedCornerShape(12.dp))
+            .background(flash.color)
+            .padding(horizontal = 14.dp, vertical = 7.dp),
+    ) {
+        Icon(flash.icon, contentDescription = null, tint = Color.White)
+        Spacer(Modifier.padding(start = 6.dp))
+        Text(flash.label, style = MaterialTheme.typography.titleSmall, color = Color.White)
     }
 }
 
@@ -381,7 +495,6 @@ private fun Buttons(setup: SwipeSetup, enabled: Boolean, onDecide: (Direction) -
     CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
         Row(horizontalArrangement = Arrangement.spacedBy(10.dp), modifier = Modifier.fillMaxWidth()) {
             Direction.entries.forEach { direction ->
-                val step = setup.step(direction)
                 val arrow = when (direction) {
                     Direction.LEFT -> Icons.AutoMirrored.Rounded.ArrowBack
                     Direction.DOWN -> Icons.Rounded.ArrowDownward
@@ -389,10 +502,10 @@ private fun Buttons(setup: SwipeSetup, enabled: Boolean, onDecide: (Direction) -
                     Direction.RIGHT -> Icons.AutoMirrored.Rounded.ArrowForward
                 }
                 TintedButton(
-                    text = stepLabel(step),
+                    text = choiceLabel(setup, direction),
                     onClick = { onDecide(direction) },
                     enabled = enabled,
-                    color = step.action.color,
+                    color = choiceColor(setup, direction),
                     icon = arrow,
                     modifier = Modifier.weight(1f),
                 )
@@ -403,15 +516,16 @@ private fun Buttons(setup: SwipeSetup, enabled: Boolean, onDecide: (Direction) -
 
 /** Every photo in the session has been decided on. */
 @Composable
-private fun Finished(tally: Map<SetupAction, Int>, total: Int, onUndo: (() -> Unit)?) {
+private fun Finished(tally: Map<SetupAction, Int>, toGf: Int, total: Int, onUndo: (() -> Unit)?) {
     val navigator = LocalNavigator.current
     val trashed = tally[SetupAction.TRASH] ?: 0
-    val kept = (tally[SetupAction.KEEP] ?: 0) + (tally[SetupAction.FAVORITE] ?: 0) + (tally[SetupAction.MOVE] ?: 0) + (tally[SetupAction.ASK] ?: 0)
+    val kept = (tally[SetupAction.KEEP] ?: 0) + (tally[SetupAction.FAVORITE] ?: 0) + (tally[SetupAction.MOVE] ?: 0) + (tally[SetupAction.ASK] ?: 0) - toGf
     val body = if (total == 0) {
         stringResource(Res.string.sort_nothing_body)
     } else {
-        listOf(
+        listOfNotNull(
             pluralStringResource(Res.plurals.sort_done_kept, kept, formatCount(kept)),
+            if (toGf > 0) pluralStringResource(Res.plurals.sort_done_gf, toGf, formatCount(toGf)) else null,
             pluralStringResource(Res.plurals.sort_done_trashed, trashed, formatCount(trashed)),
         ).joinToString("\n")
     }
@@ -447,6 +561,10 @@ private fun flyOut(direction: Direction): Offset = when (direction) {
 }
 
 private val DRAG_THRESHOLD = 120.dp
+private val RAPID_THRESHOLD = 40.dp
+private const val PRELOAD = 3
+private const val RAPID_PRELOAD = 5
+private const val FLASH_MS = 600L
 private const val FLY_DISTANCE = 1600f
 private const val FLY_MS = 160
 private const val MAX_TILT = 8f

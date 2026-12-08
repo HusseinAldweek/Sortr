@@ -20,7 +20,9 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Add
+import androidx.compose.material.icons.rounded.Bolt
 import androidx.compose.material.icons.rounded.Download
+import androidx.compose.material.icons.rounded.Favorite
 import androidx.compose.material.icons.rounded.Info
 import androidx.compose.material.icons.rounded.Keyboard
 import androidx.compose.material.icons.rounded.Swipe
@@ -31,11 +33,15 @@ import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.Switch
+import androidx.compose.material3.SwitchDefaults
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -63,6 +69,8 @@ import com.sortr.desktop.resources.direction_down
 import com.sortr.desktop.resources.direction_left
 import com.sortr.desktop.resources.direction_right
 import com.sortr.desktop.resources.direction_up
+import com.sortr.desktop.resources.gf_hidden
+import com.sortr.desktop.resources.gf_unlocked
 import com.sortr.desktop.resources.keys_arrows
 import com.sortr.desktop.resources.keys_arrows_body
 import com.sortr.desktop.resources.keys_delete
@@ -86,12 +94,19 @@ import com.sortr.desktop.resources.progress_save
 import com.sortr.desktop.resources.progress_save_failed
 import com.sortr.desktop.resources.progress_saved
 import com.sortr.desktop.resources.settings_about
+import com.sortr.desktop.resources.settings_gf_body
+import com.sortr.desktop.resources.settings_gf_footer
+import com.sortr.desktop.resources.settings_gf_title
 import com.sortr.desktop.resources.settings_keys
 import com.sortr.desktop.resources.settings_progress
 import com.sortr.desktop.resources.settings_progress_footer
+import com.sortr.desktop.resources.settings_rapid_mode
+import com.sortr.desktop.resources.settings_rapid_mode_body
+import com.sortr.desktop.resources.settings_section_gf
 import com.sortr.desktop.resources.settings_setup_new
 import com.sortr.desktop.resources.settings_setups
 import com.sortr.desktop.resources.settings_setups_footer
+import com.sortr.desktop.resources.settings_sorting
 import com.sortr.desktop.resources.setup_album_name
 import com.sortr.desktop.resources.setup_edit_title
 import com.sortr.desktop.resources.setup_name
@@ -113,7 +128,24 @@ fun SettingsPage() {
     val messages = LocalMessages.current
     val settings = services.settings
     val setups by settings.setups.collectAsState()
+    val rapid by settings.rapidMode.collectAsState()
+    val gfUnlocked by settings.gfUnlocked.collectAsState()
+    val gfEnabled by settings.gfEnabled.collectAsState()
     var editing by remember { mutableStateOf<SwipeSetup?>(null) }
+    // Clicking the version 7 times in a row reveals (or hides) GF mode, like on the phone.
+    var versionClicks by remember { mutableIntStateOf(0) }
+    var lastVersionClick by remember { mutableLongStateOf(0L) }
+
+    fun onVersionClicked() {
+        val now = System.currentTimeMillis()
+        versionClicks = if (now - lastVersionClick < SECRET_CLICK_GAP_MS) versionClicks + 1 else 1
+        lastVersionClick = now
+        if (versionClicks >= SECRET_CLICKS) {
+            versionClicks = 0
+            val unlocked = settings.toggleGfUnlocked()
+            messages.show { getString(if (unlocked) Res.string.gf_unlocked else Res.string.gf_hidden) }
+        }
+    }
     val saveTitle = stringResource(Res.string.progress_save)
     val loadTitle = stringResource(Res.string.progress_load)
 
@@ -153,6 +185,19 @@ fun SettingsPage() {
                 .padding(horizontal = ScreenPadding),
         ) {
             Column(Modifier.widthIn(max = 720.dp)) {
+                GroupedSection(header = stringResource(Res.string.settings_sorting)) {
+                    row {
+                        SwitchRow(
+                            title = stringResource(Res.string.settings_rapid_mode),
+                            subtitle = stringResource(Res.string.settings_rapid_mode_body),
+                            icon = Icons.Rounded.Bolt,
+                            iconColor = MaterialTheme.palette.orange,
+                            checked = rapid,
+                            onChange = settings::setRapidMode,
+                        )
+                    }
+                }
+
                 GroupedSection(header = stringResource(Res.string.settings_setups), footer = stringResource(Res.string.settings_setups_footer)) {
                     setups.forEach { setup ->
                         row {
@@ -178,6 +223,21 @@ fun SettingsPage() {
                                 null
                             },
                         )
+                    }
+                }
+
+                if (gfUnlocked) {
+                    GroupedSection(header = stringResource(Res.string.settings_section_gf), footer = stringResource(Res.string.settings_gf_footer)) {
+                        row {
+                            SwitchRow(
+                                title = stringResource(Res.string.settings_gf_title),
+                                subtitle = stringResource(Res.string.settings_gf_body),
+                                icon = Icons.Rounded.Favorite,
+                                iconColor = SwipeColors.Gf,
+                                checked = gfEnabled,
+                                onChange = settings::setGfEnabled,
+                            )
+                        }
                     }
                 }
 
@@ -207,6 +267,8 @@ fun SettingsPage() {
                             subtitle = stringResource(Res.string.about_version, System.getProperty("sortr.version") ?: "dev"),
                             icon = Icons.Rounded.Info,
                             iconColor = MaterialTheme.palette.blue,
+                            showChevron = false,
+                            onClick = ::onVersionClicked,
                         )
                     }
                     row {
@@ -241,6 +303,36 @@ fun SettingsPage() {
         )
     }
 }
+
+/** A row with a switch on its end; clicking anywhere on it flips the switch. */
+@Composable
+private fun SwitchRow(
+    title: String,
+    subtitle: String,
+    icon: androidx.compose.ui.graphics.vector.ImageVector,
+    iconColor: androidx.compose.ui.graphics.Color,
+    checked: Boolean,
+    onChange: (Boolean) -> Unit,
+) {
+    ListRow(
+        title = title,
+        subtitle = subtitle,
+        icon = icon,
+        iconColor = iconColor,
+        showChevron = false,
+        onClick = { onChange(!checked) },
+        trailing = {
+            Switch(
+                checked = checked,
+                onCheckedChange = onChange,
+                colors = SwitchDefaults.colors(checkedTrackColor = MaterialTheme.palette.green, checkedBorderColor = MaterialTheme.palette.green),
+            )
+        },
+    )
+}
+
+private const val SECRET_CLICKS = 7
+private const val SECRET_CLICK_GAP_MS = 1500L
 
 /** Makes or changes a swipe setup: a name, a colour and what each direction does. */
 @Composable

@@ -223,8 +223,19 @@ Both carry their own Java runtime, so nothing else needs installing.
   from Sortr; the files stay where they are.
 - **Sorting.** **Start sorting** on Home, or **Sort these** on any page. Drag the photo with the
   mouse or press an arrow key: right **Keep**, left **Delete** (into Sortr's Trash), up
-  **Private**, down **Skip**. The capsules above the photo switch between Normal, GF and your own
+  **Private**, down **Skip**. The capsules above the photo switch between Normal and your own
   swipe setups (Settings → **Swipe setups**). Ctrl+Z undoes the last decision.
+- **Rapid mode.** The lightning button next to Undo, or Settings → **Rapid mode**. The card stops
+  flying off and tilting, a short drag is enough, and the next photos load ahead so the keys can
+  go as fast as you press them. A small badge in the top middle says what each photo got. Sortr
+  remembers the choice.
+- **GF mode.** Hidden, like on the phone. Settings → click the version row 7 times and a **GF
+  mode** section appears (7 more clicks hide it again and turn it off). Switch it on and a **GF**
+  capsule shows above the photo. In it, right is **GF** (into the **My GF** album, a `My GF`
+  folder inside the folder you added), left is **General** (kept where it is), up is
+  **Delete** and down is **Where to…**. The moves wait: a bar under the buttons says "N waiting
+  to move · Move now", and when the session ends Sortr asks once to move them all. Undo takes a
+  photo's move back too.
 - **Trash.** **Empty Trash** asks once, then sends the files to the **Windows Recycle Bin**, where
   you can still get them back. Some drives have no Recycle Bin (some network and memory-card
   drives); for those, Sortr asks a second time before deleting for good, and **Cancel** keeps

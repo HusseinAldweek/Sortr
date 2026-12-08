@@ -121,7 +121,7 @@
     <string name="viewer_show_in_folder">عرض في المجلد</string>
     <string name="viewer_close">إغلاق</string>
     <string name="settings_setups">إعدادات السحب</string>
-    <string name="settings_setups_footer">اختر ما يفعله كل اتجاه. اختر الإعداد فوق الصورة أثناء الفرز. «عادي» و«GF» متاحان دائمًا.</string>
+    <string name="settings_setups_footer">اختر ما يفعله كل اتجاه. اختر الإعداد فوق الصورة أثناء الفرز. «عادي» متاح دائمًا.</string>
     <string name="settings_setup_new">إعداد جديد</string>
     <string name="setup_new_title">إعداد سحب جديد</string>
     <string name="setup_edit_title">تعديل إعداد السحب</string>
@@ -160,6 +160,20 @@
     <string name="size_kb">%1$s ك.ب</string>
     <string name="size_mb">%1$s م.ب</string>
     <string name="size_gb">%1$s ج.ب</string>
+    <string name="settings_sorting">الفرز</string>
+    <string name="settings_rapid_mode">الوضع السريع</string>
+    <string name="settings_rapid_mode_body">بدون حركة البطاقة: سحبة قصيرة أو مفتاح سهم يفرز، وتظهر الصورة التالية فورًا.</string>
+    <string name="sort_rapid">سريع</string>
+    <string name="sort_rapid_on">الوضع السريع يعمل: سحبة قصيرة تفرز</string>
+    <string name="sort_rapid_off">تم إيقاف الوضع السريع</string>
+    <string name="choice_gf">حبيبتي</string>
+    <string name="choice_general">عام</string>
+    <string name="settings_section_gf">وضع حبيبتي</string>
+    <string name="settings_gf_title">وضع حبيبتي أثناء الفرز</string>
+    <string name="settings_gf_body">يضيف «حبيبتي» إلى الإعدادات فوق الصورة. لليمين: ألبوم My GF. لليسار: عام. للأعلى: حذف. للأسفل: اختر ألبومًا.</string>
+    <string name="settings_gf_footer">الصور التي ترسلها إلى My GF أو إلى ألبوم آخر تُنقل معًا بعد تأكيد واحد، عند انتهائك أو عند الضغط على «انقل الآن». اضغط على الإصدار ٧ مرات لإخفاء هذا من جديد.</string>
+    <string name="gf_unlocked">أصبح وضع حبيبتي في الإعدادات</string>
+    <string name="gf_hidden">أُخفي وضع حبيبتي</string>
     <plurals name="home_to_sort">
         <item quantity="zero">لا صور للفرز</item>
         <item quantity="one">صورة واحدة للفرز</item>
@@ -335,5 +349,21 @@
         <item quantity="few">أُرجعت %1$s عناصر</item>
         <item quantity="many">أُرجع %1$s عنصرًا</item>
         <item quantity="other">أُرجع %1$s عنصر</item>
+    </plurals>
+    <plurals name="sort_pending_moves">
+        <item quantity="zero">لا شيء بانتظار النقل</item>
+        <item quantity="one">عنصر واحد بانتظار النقل</item>
+        <item quantity="two">عنصران بانتظار النقل</item>
+        <item quantity="few">%1$s عناصر بانتظار النقل</item>
+        <item quantity="many">%1$s عنصرًا بانتظار النقل</item>
+        <item quantity="other">%1$s عنصر بانتظار النقل</item>
+    </plurals>
+    <plurals name="sort_done_gf">
+        <item quantity="zero">لا شيء إلى My GF</item>
+        <item quantity="one">عنصر واحد إلى My GF</item>
+        <item quantity="two">عنصران إلى My GF</item>
+        <item quantity="few">%1$s عناصر إلى My GF</item>
+        <item quantity="many">%1$s عنصرًا إلى My GF</item>
+        <item quantity="other">%1$s عنصر إلى My GF</item>
     </plurals>
 </resources>

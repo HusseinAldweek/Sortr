@@ -21,9 +21,44 @@ class Settings(private val file: File) {
     private val _activeSetup = MutableStateFlow(properties.getProperty(ACTIVE)?.toLongOrNull())
     val activeSetup: StateFlow<Long?> = _activeSetup.asStateFlow()
 
+    /** Rapid mode: no card animation, a short drag sorts. */
+    private val _rapidMode = MutableStateFlow(properties.getProperty(RAPID).toBoolean())
+    val rapidMode: StateFlow<Boolean> = _rapidMode.asStateFlow()
+
+    /** GF mode's section in Settings, revealed by clicking the version 7 times. */
+    private val _gfUnlocked = MutableStateFlow(properties.getProperty(GF_UNLOCKED).toBoolean())
+    val gfUnlocked: StateFlow<Boolean> = _gfUnlocked.asStateFlow()
+
+    /** GF mode is on: GF shows with the setups above the photo. */
+    private val _gfEnabled = MutableStateFlow(_gfUnlocked.value && properties.getProperty(GF_ENABLED).toBoolean())
+    val gfEnabled: StateFlow<Boolean> = _gfEnabled.asStateFlow()
+
+    fun setRapidMode(on: Boolean) {
+        _rapidMode.value = on
+        properties.setProperty(RAPID, on.toString())
+        save()
+    }
+
+    /** Reveals GF mode's section, or hides it again, which also turns GF mode off. Returns the new state. */
+    fun toggleGfUnlocked(): Boolean {
+        val now = !_gfUnlocked.value
+        _gfUnlocked.value = now
+        properties.setProperty(GF_UNLOCKED, now.toString())
+        if (!now) setGfEnabled(false) else save()
+        return now
+    }
+
+    fun setGfEnabled(on: Boolean) {
+        _gfEnabled.value = on && _gfUnlocked.value
+        properties.setProperty(GF_ENABLED, _gfEnabled.value.toString())
+        if (!_gfEnabled.value && _activeSetup.value == GF_SETUP) setActiveSetup(null) else save()
+    }
+
     fun saveSetups(setups: List<SwipeSetup>) {
         _setups.value = setups.take(SwipeSetup.MAX)
-        if (_activeSetup.value != null && setups.none { it.id == _activeSetup.value }) setActiveSetup(null)
+        // Only the user's own setups can disappear; Normal and GF (negative ids) always exist.
+        val active = _activeSetup.value
+        if (active != null && active > 0 && setups.none { it.id == active }) setActiveSetup(null)
         properties.setProperty(SETUPS, SwipeSetup.encode(_setups.value))
         save()
     }
@@ -47,5 +82,11 @@ class Settings(private val file: File) {
     private companion object {
         const val SETUPS = "swipeSetups"
         const val ACTIVE = "activeSetup"
+        const val RAPID = "rapidMode"
+        const val GF_UNLOCKED = "gfUnlocked"
+        const val GF_ENABLED = "gfEnabled"
+
+        /** GF's setup id; the same as BuiltInSetups.GF_ID. */
+        const val GF_SETUP = -2L
     }
 }

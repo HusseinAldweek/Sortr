@@ -284,6 +284,14 @@ Build the installer first: `gradle :desktop:packageMsi` (see the README's **Buil
 - [ ] **P10** Windows' display language set to Arabic → Sortr is in Arabic, right to left, and
   file paths still read correctly. Switch back afterwards.
 - [ ] **P11** With the Wi-Fi off, Sortr works the same. (It never uses the network.)
+- [ ] **P12** **Start sorting** → press the lightning button → sort 30 photos quickly with the
+  arrow keys → no card animation, a small badge shows each decision, and every photo goes the
+  way you sent it. Close and reopen Sortr → Rapid mode is still on.
+- [ ] **P13** Settings → click the version row 7 times → a **GF mode** section appears → switch
+  it on → **Start sorting** → tap the **GF** capsule → the buttons read General, Where to…,
+  Delete, GF → send a few photos right → the bar says how many are waiting → at the end Sortr
+  asks to move them → **Move** → they're in a **My GF** folder. 7 more clicks on the version
+  hide the section again.
 
 ---
 

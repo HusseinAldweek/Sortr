@@ -7,6 +7,7 @@ import androidx.compose.material.icons.rounded.Delete
 import androidx.compose.material.icons.rounded.Favorite
 import androidx.compose.material.icons.rounded.Folder
 import androidx.compose.material.icons.rounded.Lock
+import androidx.compose.material.icons.rounded.PhotoLibrary
 import androidx.compose.material.icons.rounded.SkipNext
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
@@ -15,6 +16,8 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import com.sortr.desktop.resources.Res
 import com.sortr.desktop.resources.choice_delete
 import com.sortr.desktop.resources.choice_favorite
+import com.sortr.desktop.resources.choice_general
+import com.sortr.desktop.resources.choice_gf
 import com.sortr.desktop.resources.choice_keep
 import com.sortr.desktop.resources.choice_move
 import com.sortr.desktop.resources.choice_private
@@ -62,11 +65,35 @@ object BuiltInSetups {
         down = SetupStep(SetupAction.ASK),
     )
 
-    fun find(id: Long?, own: List<SwipeSetup>): SwipeSetup = when (id) {
+    /** The setup in use. GF only counts while GF mode is on. */
+    fun find(id: Long?, own: List<SwipeSetup>, gfEnabled: Boolean): SwipeSetup = when (id) {
         null, NORMAL_ID -> NORMAL
-        GF_ID -> GF
+        GF_ID -> if (gfEnabled) GF else NORMAL
         else -> own.firstOrNull { it.id == id && it.isComplete } ?: NORMAL
     }
+}
+
+/**
+ * What one direction of [setup] is called, in its colour and with its icon. GF mode's right and
+ * left are called "GF" and "General", like on the phone; everything else comes from the step.
+ */
+@Composable
+fun choiceLabel(setup: SwipeSetup, direction: Direction): String = when {
+    setup.id == BuiltInSetups.GF_ID && direction == Direction.RIGHT -> stringResource(Res.string.choice_gf)
+    setup.id == BuiltInSetups.GF_ID && direction == Direction.LEFT -> stringResource(Res.string.choice_general)
+    else -> stepLabel(setup.step(direction))
+}
+
+fun choiceColor(setup: SwipeSetup, direction: Direction): Color = when {
+    setup.id == BuiltInSetups.GF_ID && direction == Direction.RIGHT -> SwipeColors.Gf
+    setup.id == BuiltInSetups.GF_ID && direction == Direction.LEFT -> SwipeColors.General
+    else -> setup.step(direction).action.color
+}
+
+fun choiceIcon(setup: SwipeSetup, direction: Direction): ImageVector = when {
+    setup.id == BuiltInSetups.GF_ID && direction == Direction.RIGHT -> Icons.Rounded.Favorite
+    setup.id == BuiltInSetups.GF_ID && direction == Direction.LEFT -> Icons.Rounded.PhotoLibrary
+    else -> setup.step(direction).action.icon
 }
 
 /** What a step is called on its button: a move is called by its album's name. */
