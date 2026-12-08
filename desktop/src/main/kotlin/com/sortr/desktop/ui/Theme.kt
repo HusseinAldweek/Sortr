@@ -2,6 +2,7 @@ package com.sortr.desktop.ui
 
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Shapes
 import androidx.compose.material3.Typography
@@ -183,13 +184,17 @@ fun SortrTheme(
     darkTheme: Boolean = isSystemInDarkTheme(),
     content: @Composable () -> Unit,
 ) {
+    val colors = if (darkTheme) DarkColors else LightColors
     CompositionLocalProvider(LocalPalette provides if (darkTheme) DarkPalette else LightPalette) {
         MaterialTheme(
-            colorScheme = if (darkTheme) DarkColors else LightColors,
+            colorScheme = colors,
             typography = SortrTypography,
             shapes = SortrShapes,
-            content = content,
-        )
+        ) {
+            // Pages draw their own background instead of sitting in a Surface, so text and icons
+            // would otherwise stay black on the dark page.
+            CompositionLocalProvider(LocalContentColor provides colors.onBackground, content = content)
+        }
     }
 }
 

@@ -1,3 +1,8 @@
+# Sortr 1.0.1
+
+- Sortr for Windows: text is light again when Windows is in dark mode. Before, it stayed black on the dark page.
+- Only the Windows app changed. The phone app is the same as 1.0.0.
+
 # Sortr 1.0.0
 
 Sortr 1.0.0 is the first full version. Everything runs on your phone or PC: there's no internet permission, no analytics and no cloud service.
