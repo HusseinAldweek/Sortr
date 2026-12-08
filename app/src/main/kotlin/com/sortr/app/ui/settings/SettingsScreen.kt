@@ -119,6 +119,7 @@ fun SettingsScreen(
     // Read when Settings opens and after deleting; they only change when something goes wrong.
     var problemReports by remember { mutableStateOf(ProblemLog.reports(context)) }
     var showProblems by remember { mutableStateOf(false) }
+    var showWhatsNew by remember { mutableStateOf(false) }
 
     // "0.9.0 (2)": the name, then the build number, which goes up with every build.
     val versionName = remember {
@@ -316,6 +317,9 @@ fun SettingsScreen(
                     )
                 }
                 row {
+                    WhatsNewRow(onClick = { showWhatsNew = true })
+                }
+                row {
                     ListRow(
                         title = stringResource(R.string.places_credit_title),
                         subtitle = stringResource(R.string.places_credit_body),
@@ -331,6 +335,10 @@ fun SettingsScreen(
                 }
             }
         }
+    }
+
+    if (showWhatsNew) {
+        WhatsNewDialog(onDismiss = { showWhatsNew = false })
     }
 
     if (showProblems) {

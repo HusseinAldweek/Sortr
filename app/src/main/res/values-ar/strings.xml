@@ -18,9 +18,13 @@
     <!-- Onboarding -->
     <string name="onboarding_title">رتّب معرض صورك بسحبة واحدة في كل مرة</string>
     <string name="onboarding_swipe_title">اسحب للفرز</string>
-    <string name="onboarding_swipe_body">لليمين للاحتفاظ، ولليسار للحذف، وللأعلى للإخفاء في خزنتك الخاصة، وللأسفل للتخطي.</string>
+    <string name="onboarding_swipe_body">لليمين للاحتفاظ، ولليسار للحذف، وللأعلى للقفل في خزنتك الخاصة، وللأسفل للتخطي. التراجع يعيد آخر صورة، ومن الإعدادات يمكنك تغيير ما يفعله كل اتجاه.</string>
     <string name="onboarding_safe_title">لا يضيع شيء عن طريق الخطأ</string>
-    <string name="onboarding_safe_body">تنتظر الصور المحذوفة في سلة مهملات Sortr، ولا تغادر هاتفك إلا بعد أن تفرغ السلة وتؤكد ذلك.</string>
+    <string name="onboarding_safe_body">تنتظر الصور المحذوفة في سلة مهملات Sortr، ويمكنك إعادتها منها. إفراغ السلة يحتاج إلى تأكيد Android، ثم تحتفظ بها سلة مهملات الهاتف 30 يومًا أخرى.</string>
+    <string name="onboarding_vault_title">خزنة خاصة</string>
+    <string name="onboarding_vault_body">تُشفَّر الصور التي تسحبها للأعلى وتُحفظ داخل Sortr، ولا يفتحها إلا بصمتك أو رقمك السري. إلغاء تثبيت Sortr يحذف الخزنة، لذا احفظ نسخة احتياطية منها من الإعدادات بين حين وآخر.</string>
+    <string name="onboarding_quick_title">تنظيف سريع</string>
+    <string name="onboarding_quick_body">تعرض الشاشة الرئيسية الصور الأجدر بالحذف: النسخ الزائدة، والصور الضبابية، واللقطات الأضعف من سلسلة صور، ولقطات الشاشة القديمة، والفيديوهات الكبيرة. افرزها أولًا لتوفّر المساحة بسرعة.</string>
     <string name="onboarding_private_title">لا شيء يغادر هاتفك</string>
     <string name="onboarding_private_body">لا يملك Sortr إذنًا بالاتصال بالإنترنت. لا تُرفع صورك أبدًا، ولا توجد إعلانات ولا تتبّع.</string>
     <string name="onboarding_permission_note">بعد ذلك سيطلب منك Android السماح لـ Sortr برؤية صورك.</string>
@@ -1414,7 +1418,18 @@
     <string name="places_reading">جارٍ قراءة المواقع… بقي %1$s</string>
     <string name="places_elsewhere">أماكن أخرى في %1$s</string>
     <string name="places_credit_title">أسماء المدن</string>
-    <string name="places_credit_body">من GeoNames ‏(geonames.org)، بترخيص CC BY 4.0</string>
+    <string name="places_credit_body">من GeoNames ‏(geonames.org)، بترخيص CC BY 4.0. يحمل Sortr نسخة مختصرة: المدن التي يزيد سكانها على 15 ألف نسمة، مع أسمائها العربية.</string>
+    <string name="whats_new_title">ما الجديد</string>
+    <string name="whats_new_body">ما الذي تغيّر في هذا الإصدار</string>
+    <string name="whats_new_dialog_title">ما الجديد في Sortr</string>
+    <string name="whats_new_1">التنظيف السريع: الصور الأجدر بالحذف من كل مكان، والأهم أولًا.</string>
+    <string name="whats_new_2">إعدادات سحب خاصة بك: اختر ما يفعله كل اتجاه.</string>
+    <string name="whats_new_3">الأماكن: أين التُقطت كل صورة، بأسماء مدن تعمل دون إنترنت، مع البحث حسب المكان.</string>
+    <string name="whats_new_4">الفيديو: مشغّل أفضل، ونسخ أصغر من الفيديوهات الكبيرة، وفيديوهات متشابهة، والوجوه في الفيديو.</string>
+    <string name="whats_new_5">فحوص أذكى: كشف أدق للصور الضبابية، وصور متشابهة حسب محتواها، واختيار أفضل لقطة حسب العيون المفتوحة والابتسامات.</string>
+    <string name="whats_new_6">تجميع أفضل للوجوه، بما فيها الوجوه الصغيرة في صور المجموعات.</string>
+    <string name="whats_new_7">«المزيد مثل هذه» على أي صورة، وفئات يمكنك تصحيحها.</string>
+    <string name="whats_new_8">‏Sortr لنظام Windows يقرأ ملف التقدّم نفسه، فيمكنك فرز نسخ الصور الاحتياطية على الكمبيوتر أيضًا.</string>
     <plurals name="places_cities">
         <item quantity="zero">لا مدن</item>
         <item quantity="one">مدينة واحدة</item>

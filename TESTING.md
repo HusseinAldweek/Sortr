@@ -21,6 +21,9 @@ You don't have to do it all at once. Each section stands on its own.
 
 ## A. First open and permissions
 
+- [ ] **A0** *(Only on the emulator or a phone that never had Sortr; never clear Sortr's data on
+  your own phone, it deletes the vault.)* The first page explains the four swipes, the private
+  vault, the Trash, Quick clean and that nothing leaves the phone, in English and in Arabic.
 - [ ] **A1** If Android asks for photo and video access, choose **Allow all** → Home shows how many
   photos are left to sort, close to the number in Samsung Gallery.
 - [ ] **A2** If you ever chose "Select photos" instead → Home shows a row asking for full
@@ -224,6 +227,9 @@ You don't have to do it all at once. Each section stands on its own.
   on → a heart button shows in sessions.
 - [ ] **L2** In GF mode: right → **My GF** album, left → kept, up → Trash, down → pick an album.
   At the end of the session, one Android confirmation moves them all.
+
+- [ ] **L3** Settings → About → **What's new** → a list of what changed in this version.
+  **Done** closes it. The **City names** row credits GeoNames.
 
 ## M. Language and look
 

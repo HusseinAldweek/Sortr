@@ -684,7 +684,7 @@ certificate as the build on your phone). Builds still sign with the original on 
 
 ## Phase 14: Version 1.0
 
-### 14.1 Final docs and in-app help: S–M
+### 14.1 Final docs and in-app help: S–M · ✅ done (the first-run page now covers swipes, the vault, the Trash and Quick clean; About has What's new and a fuller GeoNames credit; the README has First run and help, Sortr for Windows and Credits)
 
 - **What:** A final README, a refreshed first-run guide (swipes, vault, Trash, Quick clean),
   "What's new" in About, and the GeoNames credit.
@@ -863,6 +863,6 @@ Tick these off as we go.
 - [x] 13.2 Speed profile
 
 **Phase 14: Version 1.0**
-- [ ] 14.1 Final docs and help
+- [x] 14.1 Final docs and help
 - [ ] 14.2 Release 1.0.0
 - [x] 14.3 Sortr for Windows

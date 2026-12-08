@@ -13,7 +13,9 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.AutoAwesome
 import androidx.compose.material.icons.rounded.CloudOff
+import androidx.compose.material.icons.rounded.Lock
 import androidx.compose.material.icons.rounded.RestoreFromTrash
 import androidx.compose.material.icons.rounded.Style
 import androidx.compose.material.icons.rounded.Swipe
@@ -69,10 +71,22 @@ fun OnboardingScreen(onGetStarted: () -> Unit) {
                     body = stringResource(R.string.onboarding_swipe_body),
                 )
                 OnboardingPoint(
+                    icon = Icons.Rounded.Lock,
+                    color = MaterialTheme.palette.purple,
+                    title = stringResource(R.string.onboarding_vault_title),
+                    body = stringResource(R.string.onboarding_vault_body),
+                )
+                OnboardingPoint(
                     icon = Icons.Rounded.RestoreFromTrash,
                     color = MaterialTheme.palette.green,
                     title = stringResource(R.string.onboarding_safe_title),
                     body = stringResource(R.string.onboarding_safe_body),
+                )
+                OnboardingPoint(
+                    icon = Icons.Rounded.AutoAwesome,
+                    color = MaterialTheme.palette.orange,
+                    title = stringResource(R.string.onboarding_quick_title),
+                    body = stringResource(R.string.onboarding_quick_body),
                 )
                 OnboardingPoint(
                     icon = Icons.Rounded.CloudOff,

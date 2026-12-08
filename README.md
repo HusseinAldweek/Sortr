@@ -6,6 +6,9 @@ split by year, WhatsApp's hidden photos and videos included, exact duplicates, s
 text search, places, a daily goal and a home screen widget. Everything runs on the phone. The
 app has no internet permission, no analytics and no cloud services.
 
+A Windows version sorts photos that live on a PC (phone backups, SD cards, old folders) with the
+same swipes and checks; see [Sortr for Windows](#sortr-for-windows).
+
 | Swipe | Meaning |
 |---|---|
 | Right | **Keep.** Won't show up again unless you reset reviewed photos. |
@@ -42,7 +45,7 @@ work the same, and the next five photos are loaded ahead so nothing waits.
 | Plan 11 | Better blur check, similar photos by what's in them, best-shot picking (open eyes, smiles), better face grouping, smaller faces in group photos, More like this and category corrections | Done |
 | Plan 12 | Database upgrade tests, automated screen tests, smaller app, battery check, code clean-up | Done |
 | Plan 13 | Build tools and libraries up to date, speed profile for start-up and scrolling | Done |
-| Plan 14 | Sortr for Windows (see [Sortr for Windows](#sortr-for-windows)); the `.msi` is built on the PC | Written and tested; installer still to build |
+| Plan 14 | Sortr for Windows, final README, refreshed first-run guide, What's new in About | Done; the 1.0.0 release and the Windows `.msi` are built on the PC |
 
 ## Building
 
@@ -165,6 +168,15 @@ other and keep your data.
 
 Without a cable: copy the APK to the phone, open it in the Files app, and allow "Install unknown
 apps" for the Files app when asked.
+
+## First run and help
+
+The first time Sortr opens, one page explains the four swipes, the private vault, the Trash,
+Quick clean, and that nothing leaves the phone. **Get started** then leads to Android's photo
+access question.
+
+Settings → **About** has **What's new** (the main changes in this version), the version number,
+the GeoNames credit for place names, and problem reports.
 
 ## Sortr for Windows
 
@@ -898,6 +910,18 @@ tests.
   phone's Trash (from any app), with the days left for each. **Restore** puts photos back in
   their albums and counts them as kept; **Delete permanently** removes them now. Both go through
   Android's dialog.
+
+## Credits
+
+- Place names: [GeoNames](https://www.geonames.org), licensed CC BY 4.0. Sortr carries a
+  shortened copy of the list of towns of over 15,000 people, with their Arabic names. Credited in
+  Settings → About.
+- Image model: Google's MobileNet-V3 (small) image embedder from MediaPipe, Apache License 2.0.
+  See [Image model](#image-model).
+- Face detection, image labels and text reading: Google's ML Kit, with its models bundled in
+  the app.
+- Face model: a MobileFaceNet file you supply; it isn't part of this repository. See
+  [Face model](#face-model).
 
 ## Known limitations
 
