@@ -1,0 +1,18 @@
+package com.sortr.desktop.data
+
+import java.io.File
+
+/** Where Sortr keeps its own files: the database and settings, never photos. */
+object AppFolders {
+
+    /** `%LOCALAPPDATA%\Sortr` on Windows; `~/.local/share/sortr` elsewhere. */
+    val data: File by lazy {
+        val windows = System.getenv("LOCALAPPDATA")?.takeIf { it.isNotBlank() }
+        val dir = if (windows != null) File(windows, "Sortr") else File(System.getProperty("user.home"), ".local/share/sortr")
+        dir.apply { mkdirs() }
+    }
+
+    val database: File get() = File(data, "sortr.db")
+
+    val settings: File get() = File(data, "settings.properties")
+}

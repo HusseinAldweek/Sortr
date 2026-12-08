@@ -1,0 +1,273 @@
+package com.sortr.desktop.data
+
+import androidx.room.ColumnInfo
+import androidx.room.Dao
+import androidx.room.Database
+import androidx.room.Entity
+import androidx.room.Index
+import androidx.room.Insert
+import androidx.room.OnConflictStrategy
+import androidx.room.PrimaryKey
+import androidx.room.Query
+import androidx.room.Room
+import androidx.room.RoomDatabase
+import androidx.room.Transaction
+import androidx.sqlite.driver.bundled.BundledSQLiteDriver
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.flow.Flow
+import java.io.File
+
+/** A folder the user picked. Everything inside it (and its subfolders) is in Sortr. */
+@Entity(tableName = "folders")
+data class FolderEntity(
+    @PrimaryKey val path: String,
+    val addedAt: Long,
+)
+
+/** A photo or video in one of the picked folders. */
+@Entity(
+    tableName = "files",
+    indices = [Index("path", unique = true), Index("status"), Index("root"), Index("size"), Index("analysed"), Index("contentHash")],
+)
+data class FileEntity(
+    @PrimaryKey(autoGenerate = true) val id: Long = 0,
+    /** The full path on this PC. */
+    val path: String,
+    /** The picked folder this file is in. */
+    val root: String,
+    /** The folder inside [root], with forward slashes and a trailing one ("" for the root itself). */
+    val folder: String,
+    val name: String,
+    val size: Long,
+    val modified: Long,
+    /** When the photo was taken (from the photo itself), else [modified]. */
+    val dateTaken: Long,
+    val isVideo: Boolean,
+    /** A [com.sortr.domain.model.PhotoStatus] name. */
+    val status: String = "UNREVIEWED",
+    val statusChangedAt: Long = 0,
+    val width: Int = 0,
+    val height: Int = 0,
+    /** The checks below have run (or the file couldn't be read). */
+    val analysed: Boolean = false,
+    val dHash: Long? = null,
+    /** Sharpness (see BlurMeter); −1 if the photo couldn't be read. */
+    val blurScore: Double? = null,
+    val detail: Double? = null,
+    val exposure: Double? = null,
+    /** SHA-256 of the whole file, only worked out when another file has the same size. */
+    val contentHash: String? = null,
+    @ColumnInfo(defaultValue = "0")
+    val favorite: Boolean = false,
+    /** Sorted into this album (a folder inside [root]) and waiting for the move to be confirmed. */
+    val pendingMove: String? = null,
+)
+
+/** One decision, so it can be undone. */
+@Entity(tableName = "actions", indices = [Index("fileId")])
+data class ActionEntity(
+    @PrimaryKey(autoGenerate = true) val id: Long = 0,
+    val fileId: Long,
+    val action: String,
+    val previousStatus: String,
+    val previousFavorite: Boolean,
+    val previousPendingMove: String?,
+    val at: Long,
+)
+
+/** Just what change detection needs. */
+data class FileKey(val id: Long, val path: String, val size: Long, val modified: Long)
+
+data class AlbumRow(val root: String, val folder: String, val count: Int, val cover: String?)
+
+data class CountRow(val status: String, val count: Int)
+
+@Dao
+interface FileDao {
+
+    @Query("SELECT * FROM folders ORDER BY addedAt")
+    fun observeFolders(): Flow<List<FolderEntity>>
+
+    @Query("SELECT * FROM folders ORDER BY addedAt")
+    suspend fun folders(): List<FolderEntity>
+
+    @Insert(onConflict = OnConflictStrategy.IGNORE)
+    suspend fun addFolder(folder: FolderEntity)
+
+    @Transaction
+    suspend fun removeFolder(path: String) {
+        deleteFolder(path)
+        deleteFilesIn(path)
+    }
+
+    @Query("DELETE FROM folders WHERE path = :path")
+    suspend fun deleteFolder(path: String)
+
+    @Query("DELETE FROM files WHERE root = :root")
+    suspend fun deleteFilesIn(root: String)
+
+    @Query("SELECT id, path, size, modified FROM files WHERE root = :root")
+    suspend fun keys(root: String): List<FileKey>
+
+    @Insert(onConflict = OnConflictStrategy.IGNORE)
+    suspend fun insert(files: List<FileEntity>)
+
+    @Query(
+        "UPDATE files SET size = :size, modified = :modified, dateTaken = :modified, analysed = 0, dHash = NULL, " +
+            "blurScore = NULL, detail = NULL, exposure = NULL, contentHash = NULL WHERE id = :id",
+    )
+    suspend fun markChanged(id: Long, size: Long, modified: Long)
+
+    @Query("DELETE FROM files WHERE id IN (:ids)")
+    suspend fun delete(ids: List<Long>)
+
+    @Query("SELECT * FROM files WHERE id = :id")
+    suspend fun byId(id: Long): FileEntity?
+
+    @Query("SELECT * FROM files WHERE id IN (:ids)")
+    suspend fun byIds(ids: List<Long>): List<FileEntity>
+
+    @Query("SELECT * FROM files WHERE analysed = 0 ORDER BY dateTaken DESC LIMIT :limit")
+    suspend fun unanalysed(limit: Int): List<FileEntity>
+
+    @Query(
+        "UPDATE files SET analysed = 1, width = :width, height = :height, dateTaken = :dateTaken, dHash = :dHash, " +
+            "blurScore = :blurScore, detail = :detail, exposure = :exposure WHERE id = :id",
+    )
+    suspend fun setAnalysis(id: Long, width: Int, height: Int, dateTaken: Long, dHash: Long?, blurScore: Double?, detail: Double?, exposure: Double?)
+
+    /** Files that share their size with another file and haven't been fingerprinted yet. */
+    @Query(
+        "SELECT * FROM files WHERE contentHash IS NULL AND size > 0 AND size IN " +
+            "(SELECT size FROM files GROUP BY size HAVING COUNT(*) > 1) LIMIT :limit",
+    )
+    suspend fun unfingerprinted(limit: Int): List<FileEntity>
+
+    @Query("UPDATE files SET contentHash = :hash WHERE id = :id")
+    suspend fun setContentHash(id: Long, hash: String)
+
+    @Query("SELECT COUNT(*) FROM files")
+    fun observeTotal(): Flow<Int>
+
+    @Query("SELECT COUNT(*) FROM files")
+    suspend fun totalNow(): Int
+
+    @Query("SELECT COUNT(*) FROM files WHERE analysed = 1")
+    suspend fun analysedNow(): Int
+
+    @Query("SELECT COUNT(*) FROM files WHERE analysed = 1")
+    fun observeAnalysed(): Flow<Int>
+
+    @Query("SELECT status, COUNT(*) AS count FROM files GROUP BY status")
+    fun observeCounts(): Flow<List<CountRow>>
+
+    /** To sort: never decided first, then skipped; newest first. */
+    @Query(
+        "SELECT * FROM files WHERE status IN ('UNREVIEWED', 'SKIPPED') AND (:root IS NULL OR (root = :root AND folder = :folder)) " +
+            "ORDER BY status = 'SKIPPED', dateTaken DESC",
+    )
+    suspend fun toSort(root: String?, folder: String?): List<FileEntity>
+
+    @Query("SELECT * FROM files WHERE status NOT IN ('TRASHED', 'VAULTED') ORDER BY dateTaken DESC")
+    fun observeLibrary(): Flow<List<FileEntity>>
+
+    @Query("SELECT * FROM files WHERE root = :root AND folder = :folder AND status NOT IN ('TRASHED', 'VAULTED') ORDER BY dateTaken DESC")
+    fun observeAlbum(root: String, folder: String): Flow<List<FileEntity>>
+
+    @Query("SELECT * FROM files WHERE status = :status ORDER BY statusChangedAt DESC")
+    fun observeWithStatus(status: String): Flow<List<FileEntity>>
+
+    @Query("SELECT * FROM files WHERE favorite = 1 AND status NOT IN ('TRASHED', 'VAULTED') ORDER BY dateTaken DESC")
+    fun observeFavorites(): Flow<List<FileEntity>>
+
+    @Query(
+        "SELECT * FROM files WHERE isVideo = 0 AND blurScore >= 0 AND blurScore < :threshold AND detail >= :plain " +
+            "AND status NOT IN ('TRASHED', 'VAULTED') ORDER BY blurScore",
+    )
+    fun observeBlurry(threshold: Double, plain: Double): Flow<List<FileEntity>>
+
+    @Query("SELECT * FROM files WHERE isVideo = 1 AND status NOT IN ('TRASHED', 'VAULTED') ORDER BY size DESC")
+    fun observeVideos(): Flow<List<FileEntity>>
+
+    @Query("SELECT * FROM files WHERE dHash IS NOT NULL AND isVideo = 0 AND status NOT IN ('TRASHED', 'VAULTED')")
+    fun observeHashed(): Flow<List<FileEntity>>
+
+    @Query(
+        "SELECT * FROM files WHERE contentHash IN (SELECT contentHash FROM files WHERE contentHash IS NOT NULL " +
+            "AND status NOT IN ('TRASHED', 'VAULTED') GROUP BY contentHash HAVING COUNT(*) > 1) " +
+            "AND status NOT IN ('TRASHED', 'VAULTED') ORDER BY contentHash, dateTaken",
+    )
+    fun observeExactCopies(): Flow<List<FileEntity>>
+
+    @Query(
+        "SELECT * FROM files WHERE contentHash IN (SELECT contentHash FROM files WHERE contentHash IS NOT NULL " +
+            "AND status NOT IN ('TRASHED', 'VAULTED') GROUP BY contentHash HAVING COUNT(*) > 1) " +
+            "AND status NOT IN ('TRASHED', 'VAULTED') ORDER BY contentHash, dateTaken",
+    )
+    suspend fun exactCopiesNow(): List<FileEntity>
+
+    @Query(
+        "SELECT * FROM files WHERE isVideo = 0 AND blurScore >= 0 AND blurScore < :threshold AND detail >= :plain " +
+            "AND status NOT IN ('TRASHED', 'VAULTED') ORDER BY blurScore LIMIT :limit",
+    )
+    suspend fun blurryNow(threshold: Double, plain: Double, limit: Int): List<FileEntity>
+
+    @Query("SELECT * FROM files WHERE dHash IS NOT NULL AND isVideo = 0 AND status NOT IN ('TRASHED', 'VAULTED')")
+    suspend fun hashedNow(): List<FileEntity>
+
+    @Query("SELECT * FROM files WHERE isVideo = 1 AND status NOT IN ('TRASHED', 'VAULTED') ORDER BY size DESC LIMIT :limit")
+    suspend fun biggestVideosNow(limit: Int): List<FileEntity>
+
+    @Query(
+        "SELECT root, folder, COUNT(*) AS count, MAX(CASE WHEN isVideo = 0 THEN path END) AS cover FROM files " +
+            "WHERE status NOT IN ('TRASHED', 'VAULTED') GROUP BY root, folder ORDER BY root, folder",
+    )
+    fun observeAlbums(): Flow<List<AlbumRow>>
+
+    @Query("SELECT * FROM files WHERE pendingMove IS NOT NULL AND status NOT IN ('TRASHED', 'VAULTED')")
+    fun observePendingMoves(): Flow<List<FileEntity>>
+
+    @Query("UPDATE files SET status = :status, statusChangedAt = :at WHERE id IN (:ids)")
+    suspend fun setStatus(ids: List<Long>, status: String, at: Long)
+
+    @Query("UPDATE files SET favorite = :favorite WHERE id IN (:ids)")
+    suspend fun setFavorite(ids: List<Long>, favorite: Boolean)
+
+    @Query("UPDATE files SET pendingMove = :album WHERE id IN (:ids)")
+    suspend fun setPendingMove(ids: List<Long>, album: String?)
+
+    @Query("UPDATE files SET path = :path, root = :root, folder = :folder, name = :name, pendingMove = NULL WHERE id = :id")
+    suspend fun moved(id: Long, path: String, root: String, folder: String, name: String)
+
+    @Query("SELECT * FROM files WHERE status IN ('KEPT', 'SKIPPED', 'TRASHED')")
+    suspend fun decided(): List<FileEntity>
+
+    @Query("SELECT * FROM files")
+    suspend fun all(): List<FileEntity>
+
+    @Insert
+    suspend fun log(action: ActionEntity): Long
+
+    @Query("SELECT * FROM actions WHERE id = :id")
+    suspend fun action(id: Long): ActionEntity?
+
+    @Query("DELETE FROM actions WHERE id = :id")
+    suspend fun deleteAction(id: Long)
+
+    /** Undo only covers the current session; older log rows aren't needed. */
+    @Query("DELETE FROM actions WHERE at < :before")
+    suspend fun pruneActions(before: Long)
+}
+
+@Database(entities = [FolderEntity::class, FileEntity::class, ActionEntity::class], version = 1, exportSchema = true)
+abstract class DesktopDatabase : RoomDatabase() {
+    abstract fun files(): FileDao
+
+    companion object {
+        fun open(file: File): DesktopDatabase =
+            Room.databaseBuilder<DesktopDatabase>(name = file.absolutePath)
+                .setDriver(BundledSQLiteDriver())
+                .setQueryCoroutineContext(Dispatchers.IO)
+                .build()
+    }
+}

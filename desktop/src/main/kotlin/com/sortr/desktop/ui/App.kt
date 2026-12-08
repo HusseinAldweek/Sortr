@@ -1,0 +1,132 @@
+package com.sortr.desktop.ui
+
+import androidx.compose.material3.SnackbarHostState
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.staticCompositionLocalOf
+import androidx.compose.ui.input.key.KeyEvent
+import com.sortr.desktop.data.Album
+import com.sortr.desktop.data.FileEntity
+import com.sortr.desktop.data.Library
+import com.sortr.desktop.data.Scanner
+import com.sortr.desktop.data.Selection
+import com.sortr.desktop.data.Settings
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.launch
+
+/** What the app is made of, for every page. */
+class Services(
+    val library: Library,
+    val scanner: Scanner,
+    val settings: Settings,
+    val scope: CoroutineScope,
+)
+
+/** A page of the app. */
+sealed interface Page {
+    data object Home : Page
+    data object AllPhotos : Page
+    data object Albums : Page
+    data class AlbumPage(val album: Album) : Page
+    data object Favorites : Page
+    data object Similar : Page
+    data object Exact : Page
+    data object Blurry : Page
+    data object Videos : Page
+    data object Trash : Page
+    data object Private : Page
+    data object Settings : Page
+
+    /** Sorting [selection] by swiping. [kind] says what it is, for the title. */
+    data class Sort(val selection: Selection, val kind: SortKind = SortKind.EVERYTHING, val albumName: String? = null) : Page
+}
+
+enum class SortKind { EVERYTHING, ALBUM, QUICK_CLEAN, CHOSEN }
+
+/** Where the user is: a sidebar page, and pages opened from it on top. */
+class Navigator {
+    var stack by mutableStateOf(listOf<Page>(Page.Home))
+        private set
+
+    val current: Page get() = stack.last()
+
+    val canGoBack: Boolean get() = stack.size > 1
+
+    /** Opens a sidebar page: what was open before is closed. */
+    fun go(page: Page) {
+        stack = listOf(page)
+    }
+
+    fun open(page: Page) {
+        stack = stack + page
+    }
+
+    fun back() {
+        if (stack.size > 1) stack = stack.dropLast(1)
+    }
+}
+
+/**
+ * Keys pressed anywhere in the window go to the topmost handler first (the photo viewer over a
+ * grid, say). A handler returns true when it used the key.
+ */
+class KeyRouter {
+    private val handlers = ArrayList<(KeyEvent) -> Boolean>()
+
+    fun add(handler: (KeyEvent) -> Boolean) {
+        handlers += handler
+    }
+
+    fun remove(handler: (KeyEvent) -> Boolean) {
+        handlers.remove(handler)
+    }
+
+    fun handle(event: KeyEvent): Boolean = handlers.asReversed().any { it(event) }
+}
+
+/** Listens to keys while this is on screen. */
+@Composable
+fun KeyHandler(enabled: Boolean = true, onKey: (KeyEvent) -> Boolean) {
+    val router = LocalKeys.current
+    val latest by rememberUpdatedState(onKey)
+    DisposableEffect(router, enabled) {
+        val handler: (KeyEvent) -> Boolean = { latest(it) }
+        if (enabled) router.add(handler)
+        onDispose { router.remove(handler) }
+    }
+}
+
+/** Short messages at the bottom of the window. */
+class Messages(private val host: SnackbarHostState, private val scope: CoroutineScope) {
+    fun show(text: suspend () -> String) {
+        scope.launch { host.showSnackbar(text()) }
+    }
+}
+
+/** The full-size photo viewer, over whatever page is open. */
+class ViewerState {
+    var files by mutableStateOf<List<FileEntity>>(emptyList())
+        private set
+    var index by mutableStateOf(0)
+
+    val isOpen: Boolean get() = files.isNotEmpty()
+
+    fun open(files: List<FileEntity>, index: Int) {
+        this.files = files
+        this.index = index.coerceIn(0, (files.size - 1).coerceAtLeast(0))
+    }
+
+    fun close() {
+        files = emptyList()
+    }
+}
+
+val LocalServices = staticCompositionLocalOf<Services> { error("No services") }
+val LocalNavigator = staticCompositionLocalOf<Navigator> { error("No navigator") }
+val LocalKeys = staticCompositionLocalOf<KeyRouter> { error("No key router") }
+val LocalMessages = staticCompositionLocalOf<Messages> { error("No messages") }
+val LocalViewer = staticCompositionLocalOf<ViewerState> { error("No viewer") }

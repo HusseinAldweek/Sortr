@@ -1,0 +1,453 @@
+package com.sortr.desktop.ui
+
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.VectorConverter
+import androidx.compose.animation.core.spring
+import androidx.compose.animation.core.tween
+import androidx.compose.foundation.background
+import androidx.compose.foundation.gestures.detectDragGestures
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.rounded.ArrowBack
+import androidx.compose.material.icons.automirrored.rounded.ArrowForward
+import androidx.compose.material.icons.automirrored.rounded.OpenInNew
+import androidx.compose.material.icons.automirrored.rounded.Undo
+import androidx.compose.material.icons.rounded.ArrowDownward
+import androidx.compose.material.icons.rounded.ArrowUpward
+import androidx.compose.material.icons.rounded.CheckCircle
+import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.input.key.Key
+import androidx.compose.ui.input.key.KeyEventType
+import androidx.compose.ui.input.key.isCtrlPressed
+import androidx.compose.ui.input.key.isMetaPressed
+import androidx.compose.ui.input.key.key
+import androidx.compose.ui.input.key.type
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.LayoutDirection
+import androidx.compose.ui.unit.dp
+import com.sortr.desktop.data.FileEntity
+import com.sortr.desktop.resources.Res
+import com.sortr.desktop.resources.quick_clean_title
+import com.sortr.desktop.resources.setup_gf
+import com.sortr.desktop.resources.setup_normal
+import com.sortr.desktop.resources.sort_back_home
+import com.sortr.desktop.resources.sort_done_kept
+import com.sortr.desktop.resources.sort_done_title
+import com.sortr.desktop.resources.sort_done_trashed
+import com.sortr.desktop.resources.sort_nothing_body
+import com.sortr.desktop.resources.sort_nothing_title
+import com.sortr.desktop.resources.sort_open_trash
+import com.sortr.desktop.resources.sort_photo_gone
+import com.sortr.desktop.resources.sort_play_video
+import com.sortr.desktop.resources.sort_progress
+import com.sortr.desktop.resources.sort_title
+import com.sortr.desktop.resources.sort_title_chosen
+import com.sortr.desktop.resources.sort_undo
+import com.sortr.desktop.resources.sort_undone
+import com.sortr.domain.model.Photo
+import com.sortr.domain.model.SetupAction
+import com.sortr.domain.model.SetupStep
+import com.sortr.domain.model.SwipeSetup
+import com.sortr.domain.session.SwipeDeck
+import kotlinx.coroutines.launch
+import org.jetbrains.compose.resources.getString
+import org.jetbrains.compose.resources.pluralStringResource
+import org.jetbrains.compose.resources.stringResource
+import java.io.File
+import kotlin.math.abs
+
+/**
+ * Sorting by swiping: drag the photo with the mouse, press an arrow key or click a button.
+ * Ctrl+Z takes back the last decision; Escape leaves.
+ */
+@Composable
+fun SortPage(page: Page.Sort) {
+    val services = LocalServices.current
+    val library = services.library
+    val navigator = LocalNavigator.current
+    val messages = LocalMessages.current
+    val loader = LocalImageLoader.current
+    val scope = rememberCoroutineScope()
+
+    var deck by remember(page) { mutableStateOf<SwipeDeck?>(null) }
+    // SwipeDeck isn't observable: this changes whenever it does, so the page redraws.
+    var version by remember(page) { mutableIntStateOf(0) }
+    var current by remember(page) { mutableStateOf<FileEntity?>(null) }
+    var busy by remember(page) { mutableStateOf(false) }
+    // The ASK step waiting for the user to pick an album.
+    var asking by remember(page) { mutableStateOf<SetupStep?>(null) }
+    val tally = remember(page) { mutableMapOf<SetupAction, Int>() }
+    val decided = remember(page) { ArrayDeque<SetupAction>() }
+
+    val setups by services.settings.setups.collectAsState()
+    val activeId by services.settings.activeSetup.collectAsState()
+    val setup = BuiltInSetups.find(activeId, setups)
+    val albums by library.albums().collectAsState(emptyList())
+
+    val offset = remember(page) { Animatable(Offset.Zero, Offset.VectorConverter) }
+
+    LaunchedEffect(page) {
+        library.pruneUndo()
+        deck = SwipeDeck(library.toSort(page.selection))
+        version++
+    }
+    LaunchedEffect(version) {
+        val d = deck ?: return@LaunchedEffect
+        current = d.current?.let { library.file(it.id) }
+        Thumbnails.preload(loader, d.upcoming(3).filterNot { it.isVideo }.map { it.uri }, PRELOAD_SIDE)
+    }
+
+    fun commit(photo: Photo, step: SetupStep, album: String?, direction: Direction?) {
+        val d = deck ?: return
+        busy = true
+        scope.launch {
+            try {
+                if (direction != null) offset.animateTo(flyOut(direction), tween(FLY_MS))
+                val decision = library.decide(photo, step.action, album)
+                d.commit(decision)
+                tally[step.action] = (tally[step.action] ?: 0) + 1
+                decided.addLast(step.action)
+            } catch (e: IllegalStateException) {
+                // The photo's folder was removed meanwhile: start again with what's left.
+                deck = SwipeDeck(library.toSort(page.selection))
+                messages.show { getString(Res.string.sort_photo_gone) }
+            } finally {
+                offset.snapTo(Offset.Zero)
+                version++
+                busy = false
+            }
+        }
+    }
+
+    fun decide(direction: Direction) {
+        val photo = deck?.current ?: return
+        if (busy || asking != null) return
+        val step = setup.step(direction)
+        when (step.action) {
+            SetupAction.ASK -> scope.launch {
+                offset.animateTo(Offset.Zero, spring())
+                asking = step
+            }
+            SetupAction.MOVE -> commit(photo, step, step.album, direction)
+            else -> commit(photo, step, null, direction)
+        }
+    }
+
+    fun undo() {
+        val d = deck ?: return
+        if (busy || asking != null || !d.canUndo) return
+        busy = true
+        scope.launch {
+            val decision = d.undoLast()
+            if (decision != null) {
+                library.undo(decision)
+                decided.removeLastOrNull()?.let { action -> tally[action] = (tally[action] ?: 1) - 1 }
+                messages.show { getString(Res.string.sort_undone) }
+            }
+            version++
+            busy = false
+        }
+    }
+
+    KeyHandler(enabled = asking == null) { event ->
+        if (event.type != KeyEventType.KeyDown) return@KeyHandler false
+        when {
+            event.key == Key.Z && (event.isCtrlPressed || event.isMetaPressed) -> undo()
+            event.key == Key.DirectionLeft -> decide(Direction.LEFT)
+            event.key == Key.DirectionRight -> decide(Direction.RIGHT)
+            event.key == Key.DirectionUp -> decide(Direction.UP)
+            event.key == Key.DirectionDown -> decide(Direction.DOWN)
+            event.key == Key.Escape -> navigator.back()
+            event.key == Key.Enter -> current?.let { SystemFiles.open(it.path) }
+            else -> return@KeyHandler false
+        }
+        true
+    }
+
+    // Reading the version here redraws the page whenever the deck changes.
+    val d = deck.takeIf { version >= 0 }
+    val title = when (page.kind) {
+        SortKind.EVERYTHING -> stringResource(Res.string.sort_title)
+        SortKind.ALBUM -> page.albumName ?: stringResource(Res.string.sort_title)
+        SortKind.QUICK_CLEAN -> stringResource(Res.string.quick_clean_title)
+        SortKind.CHOSEN -> stringResource(Res.string.sort_title_chosen)
+    }
+    LargeTitleScaffold(
+        title = title,
+        subtitle = d?.takeIf { !it.isFinished && it.total > 0 }?.let {
+            stringResource(Res.string.sort_progress, formatCount(it.position + 1), formatCount(it.total))
+        },
+        onBack = navigator::back,
+        actions = {
+            TintedButton(
+                text = stringResource(Res.string.sort_undo),
+                onClick = ::undo,
+                enabled = d?.canUndo == true && !busy,
+                icon = Icons.AutoMirrored.Rounded.Undo,
+                compact = true,
+            )
+        },
+    ) {
+        when {
+            d == null -> Unit
+            d.isFinished -> Finished(tally, total = d.total, onUndo = if (d.canUndo) ::undo else null)
+            else -> Column(Modifier.fillMaxSize().padding(horizontal = ScreenPadding)) {
+                SetupChooser(setups, setup) { services.settings.setActiveSetup(it) }
+                Spacer(Modifier.height(12.dp))
+                Card(
+                    file = current,
+                    setup = setup,
+                    offset = offset.value,
+                    onDrag = { amount -> scope.launch { offset.snapTo(offset.value + amount) } },
+                    onRelease = { threshold ->
+                        val o = offset.value
+                        val direction = when {
+                            maxOf(abs(o.x), abs(o.y)) < threshold -> null
+                            abs(o.x) >= abs(o.y) -> if (o.x > 0) Direction.RIGHT else Direction.LEFT
+                            else -> if (o.y < 0) Direction.UP else Direction.DOWN
+                        }
+                        if (direction == null) scope.launch { offset.animateTo(Offset.Zero, spring()) } else decide(direction)
+                    },
+                    modifier = Modifier.weight(1f).fillMaxWidth(),
+                )
+                Spacer(Modifier.height(12.dp))
+                Buttons(setup, enabled = !busy, onDecide = ::decide)
+                Spacer(Modifier.height(20.dp))
+            }
+        }
+    }
+
+    asking?.let { step ->
+        val photo = d?.current
+        AlbumPickerDialog(
+            albums = albums,
+            onPick = { album ->
+                asking = null
+                if (photo != null) commit(photo, step, album, null)
+            },
+            onDismiss = { asking = null },
+        )
+    }
+}
+
+/** Normal, GF and the user's own setups, as capsules. */
+@Composable
+private fun SetupChooser(own: List<SwipeSetup>, active: SwipeSetup, onChoose: (Long) -> Unit) {
+    Row(
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        modifier = Modifier.horizontalScroll(rememberScrollState()),
+    ) {
+        Capsule(stringResource(Res.string.setup_normal), active.id == BuiltInSetups.NORMAL_ID, { onChoose(BuiltInSetups.NORMAL_ID) })
+        Capsule(stringResource(Res.string.setup_gf), active.id == BuiltInSetups.GF_ID, { onChoose(BuiltInSetups.GF_ID) })
+        own.filter { it.isComplete }.forEach { setup ->
+            Capsule(setup.name, active.id == setup.id, { onChoose(setup.id) })
+        }
+    }
+}
+
+/** The photo, which follows the mouse while it's dragged and shows where it's going. */
+@Composable
+private fun Card(
+    file: FileEntity?,
+    setup: SwipeSetup,
+    offset: Offset,
+    onDrag: (Offset) -> Unit,
+    onRelease: (threshold: Float) -> Unit,
+    modifier: Modifier,
+) {
+    val threshold = with(LocalDensity.current) { DRAG_THRESHOLD.toPx() }
+    Column(modifier) {
+        BoxWithConstraints(
+            contentAlignment = Alignment.Center,
+            modifier = Modifier
+                .weight(1f)
+                .fillMaxWidth(),
+        ) {
+            if (file == null) return@BoxWithConstraints
+            Box(
+                Modifier
+                    .fillMaxSize()
+                    .graphicsLayer {
+                        translationX = offset.x
+                        translationY = offset.y
+                        rotationZ = (offset.x / size.width.coerceAtLeast(1f)) * MAX_TILT
+                    }
+                    .pointerInput(file.id) {
+                        detectDragGestures(
+                            onDragEnd = { onRelease(threshold) },
+                            onDragCancel = { onRelease(Float.MAX_VALUE) },
+                        ) { change, amount ->
+                            change.consume()
+                            onDrag(amount)
+                        }
+                    }
+                    .clip(RoundedCornerShape(20.dp))
+                    .background(MaterialTheme.colorScheme.surfaceContainer),
+            ) {
+                Thumbnail(file, Modifier.fillMaxSize(), contentScale = ContentScale.Fit, playSize = 72.dp)
+                if (file.isVideo) {
+                    TintedButton(
+                        text = stringResource(Res.string.sort_play_video),
+                        onClick = { SystemFiles.open(file.path) },
+                        icon = Icons.AutoMirrored.Rounded.OpenInNew,
+                        compact = true,
+                        modifier = Modifier.align(Alignment.BottomCenter).padding(bottom = 20.dp),
+                    )
+                }
+                DragHint(setup, offset, threshold)
+            }
+        }
+        Spacer(Modifier.height(8.dp))
+        if (file != null) {
+            Footnote(
+                listOf(ltr(file.name), formatDate(file.dateTaken), formatSize(file.size), ltr(File(file.root, file.folder).path)).joinToString("  ·  "),
+                Modifier.fillMaxWidth(),
+            )
+        }
+    }
+}
+
+/** While dragging, the label of where the photo would go, stronger the further it's dragged. */
+@Composable
+private fun androidx.compose.foundation.layout.BoxScope.DragHint(setup: SwipeSetup, offset: Offset, threshold: Float) {
+    val distance = maxOf(abs(offset.x), abs(offset.y))
+    if (distance < threshold / 4) return
+    val direction = if (abs(offset.x) >= abs(offset.y)) {
+        if (offset.x > 0) Direction.RIGHT else Direction.LEFT
+    } else {
+        if (offset.y < 0) Direction.UP else Direction.DOWN
+    }
+    val step = setup.step(direction)
+    val strength = (distance / threshold).coerceIn(0f, 1f)
+    Box(
+        Modifier
+            .fillMaxSize()
+            .background(step.action.color.copy(alpha = 0.25f * strength)),
+    )
+    Row(
+        verticalAlignment = Alignment.CenterVertically,
+        modifier = Modifier
+            .align(Alignment.Center)
+            .graphicsLayer { alpha = strength }
+            .clip(RoundedCornerShape(14.dp))
+            .background(step.action.color)
+            .padding(horizontal = 18.dp, vertical = 10.dp),
+    ) {
+        Icon(step.action.icon, contentDescription = null, tint = Color.White)
+        Spacer(Modifier.padding(start = 8.dp))
+        Text(stepLabel(step), style = MaterialTheme.typography.titleMedium, color = Color.White)
+    }
+}
+
+/** One button per direction, laid out left to right like the arrow keys, even in Arabic. */
+@Composable
+private fun Buttons(setup: SwipeSetup, enabled: Boolean, onDecide: (Direction) -> Unit) {
+    CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
+        Row(horizontalArrangement = Arrangement.spacedBy(10.dp), modifier = Modifier.fillMaxWidth()) {
+            Direction.entries.forEach { direction ->
+                val step = setup.step(direction)
+                val arrow = when (direction) {
+                    Direction.LEFT -> Icons.AutoMirrored.Rounded.ArrowBack
+                    Direction.DOWN -> Icons.Rounded.ArrowDownward
+                    Direction.UP -> Icons.Rounded.ArrowUpward
+                    Direction.RIGHT -> Icons.AutoMirrored.Rounded.ArrowForward
+                }
+                TintedButton(
+                    text = stepLabel(step),
+                    onClick = { onDecide(direction) },
+                    enabled = enabled,
+                    color = step.action.color,
+                    icon = arrow,
+                    modifier = Modifier.weight(1f),
+                )
+            }
+        }
+    }
+}
+
+/** Every photo in the session has been decided on. */
+@Composable
+private fun Finished(tally: Map<SetupAction, Int>, total: Int, onUndo: (() -> Unit)?) {
+    val navigator = LocalNavigator.current
+    val trashed = tally[SetupAction.TRASH] ?: 0
+    val kept = (tally[SetupAction.KEEP] ?: 0) + (tally[SetupAction.FAVORITE] ?: 0) + (tally[SetupAction.MOVE] ?: 0) + (tally[SetupAction.ASK] ?: 0)
+    val body = if (total == 0) {
+        stringResource(Res.string.sort_nothing_body)
+    } else {
+        listOf(
+            pluralStringResource(Res.plurals.sort_done_kept, kept, formatCount(kept)),
+            pluralStringResource(Res.plurals.sort_done_trashed, trashed, formatCount(trashed)),
+        ).joinToString("\n")
+    }
+    EmptyState(
+        icon = Icons.Rounded.CheckCircle,
+        iconColor = SwipeColors.Keep,
+        title = stringResource(if (total == 0) Res.string.sort_nothing_title else Res.string.sort_done_title),
+        body = body,
+    ) {
+        Column(Modifier.widthIn(max = 320.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+            if (trashed > 0) {
+                PillButton(stringResource(Res.string.sort_open_trash), onClick = { navigator.go(Page.Trash) })
+            }
+            TintedButton(stringResource(Res.string.sort_back_home), onClick = { navigator.go(Page.Home) }, modifier = Modifier.fillMaxWidth())
+            if (onUndo != null) {
+                TintedButton(
+                    stringResource(Res.string.sort_undo),
+                    onClick = onUndo,
+                    icon = Icons.AutoMirrored.Rounded.Undo,
+                    color = MaterialTheme.palette.gray,
+                    modifier = Modifier.fillMaxWidth(),
+                )
+            }
+        }
+    }
+}
+
+private fun flyOut(direction: Direction): Offset = when (direction) {
+    Direction.LEFT -> Offset(-FLY_DISTANCE, 0f)
+    Direction.RIGHT -> Offset(FLY_DISTANCE, 0f)
+    Direction.UP -> Offset(0f, -FLY_DISTANCE)
+    Direction.DOWN -> Offset(0f, FLY_DISTANCE)
+}
+
+private val DRAG_THRESHOLD = 120.dp
+private const val FLY_DISTANCE = 1600f
+private const val FLY_MS = 160
+private const val MAX_TILT = 8f
+private const val PRELOAD_SIDE = 1200

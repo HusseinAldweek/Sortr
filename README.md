@@ -42,6 +42,7 @@ work the same, and the next five photos are loaded ahead so nothing waits.
 | Plan 11 | Better blur check, similar photos by what's in them, best-shot picking (open eyes, smiles), better face grouping, smaller faces in group photos, More like this and category corrections | Done |
 | Plan 12 | Database upgrade tests, automated screen tests, smaller app, battery check, code clean-up | Done |
 | Plan 13 | Build tools and libraries up to date, speed profile for start-up and scrolling | Done |
+| Plan 14 | Sortr for Windows (see [Sortr for Windows](#sortr-for-windows)); the `.msi` is built on the PC | Written and tested; installer still to build |
 
 ## Building
 
@@ -58,6 +59,17 @@ gradle connectedDebugAndroidTest        # database upgrade tests and screen test
 gradle :app:generateBaselineProfile     # records the speed profile, on the emulator
 gradle :baselineprofile:connectedBenchmarkReleaseAndroidTest   # start-up time with and without it
 ```
+
+Sortr for Windows, from the same PowerShell window:
+
+```powershell
+gradle :desktop:run                     # opens Sortr for Windows straight from the code
+gradle :desktop:test                    # its unit tests
+gradle :desktop:packageMsi              # installer: desktop\build\compose\binaries\main\msi\Sortr-*.msi
+gradle :desktop:packagePortableZip      # no-install copy: desktop\build\compose\binaries\main\zip\
+```
+
+The `.msi` and the `.zip` can only be built on Windows, because they bundle a Windows Java runtime.
 
 **Run the on-device tests on the emulator only, never on your own phone.** The screen tests
 clear Sortr's data before each test (settings, progress, people and the vault), and add and
@@ -153,6 +165,86 @@ other and keep your data.
 
 Without a cable: copy the APK to the phone, open it in the Files app, and allow "Install unknown
 apps" for the Files app when asked.
+
+## Sortr for Windows
+
+A second app, built from the `:desktop` module, for photos that live on the PC: a phone backup,
+a camera's SD card, or old folders. It uses the phone app's own code from `:domain` for swipe
+sessions, swipe setups, Quick clean, exact copies, similar photos and picking the best one, so
+the two behave the same way.
+
+### Installing it
+
+Build it on the PC (see [Building](#building)), then either:
+
+- run `Sortr-<version>.msi` from `desktop\build\compose\binaries\main\msi\`. It installs for your
+  Windows account only, lets you choose the folder, and adds Sortr to the Start menu and the
+  desktop. A newer `.msi` installs over an older one and keeps your progress.
+- or unzip `Sortr-<version>-portable.zip` from `desktop\build\compose\binaries\main\zip\` anywhere
+  (a USB stick works) and open `Sortr.exe` inside it.
+
+Both carry their own Java runtime, so nothing else needs installing.
+
+### Using it
+
+- **Folders.** Home → **Add a folder**. Sortr reads every photo and video in it and its
+  subfolders, skipping hidden folders and Windows' own (`$RECYCLE.BIN`, `System Volume
+  Information`). **Look for new photos** reads them again. Removing a folder only removes it
+  from Sortr; the files stay where they are.
+- **Sorting.** **Start sorting** on Home, or **Sort these** on any page. Drag the photo with the
+  mouse or press an arrow key: right **Keep**, left **Delete** (into Sortr's Trash), up
+  **Private**, down **Skip**. The capsules above the photo switch between Normal, GF and your own
+  swipe setups (Settings → **Swipe setups**). Ctrl+Z undoes the last decision.
+- **Trash.** **Empty Trash** asks once, then sends the files to the **Windows Recycle Bin**, where
+  you can still get them back. Some drives have no Recycle Bin (some network and memory-card
+  drives); for those, Sortr asks a second time before deleting for good, and **Cancel** keeps
+  them. **Put back** returns photos to be sorted again.
+- **Albums are folders.** Sorting a photo into an album (a swipe setup, **Where to…**, or **Move
+  to album** on chosen photos) doesn't move it yet. The photos wait at the top of **Albums**
+  until you press **Move now** and confirm the list of folders. A new album is a new folder
+  inside the folder you added. If a file of the same name is already there, the moved one
+  becomes `name (2).jpg`.
+- **Clean up.** Quick clean (the photos most worth deleting, best first), Similar photos, Exact
+  duplicates, Blurry photos and Big videos, each with the photo Sortr would keep marked by a star
+  where that applies. The checks run in the background after a scan and carry on where they
+  stopped if Sortr is closed.
+- **Private.** There's no vault on the PC. Private puts photos on Sortr's **Private** page and out
+  of sessions; the files themselves aren't moved or encrypted.
+- **Progress file.** Settings → **Save progress to a file** writes the same file as the phone's
+  (Settings → Sorting progress on the phone), and **Load progress from a file** reads one. Photos are
+  matched by folder, name and size, so decisions made on the phone carry over to its backup on
+  the PC, and back. People and phone settings in the file are ignored on the PC.
+- **Language.** Sortr follows the Windows display language: Arabic shows right to left, with
+  file names and paths kept left to right.
+
+| Key | What it does |
+|---|---|
+| Arrow keys | While sorting: the four swipes. In the viewer: next or previous photo. |
+| Ctrl+Z | Undo the last decision while sorting |
+| Click, Ctrl+click, Shift+click | Choose one photo, add one, or choose a range |
+| Ctrl+A | Choose every photo on the page |
+| Delete | Put the chosen photos in Sortr's Trash |
+| Enter | Open the photo, or play the video in Windows' own player |
+| Escape | Close, clear the choice, or leave sorting |
+
+Enter never confirms a dialog that deletes something; that always takes a click.
+
+Sortr keeps its database and settings in `%LOCALAPPDATA%\Sortr`. Deleting that folder starts
+Sortr fresh; your photos aren't touched.
+
+### Offline
+
+Sortr for Windows has no network code. Images are read with Coil 3 without its network module,
+and the build task `:desktop:verifyNoNetworkLibraries` fails the build if an HTTP client, a cloud
+SDK or Coil's network module ever reaches the app. The libraries it does ship are listed in
+`desktop/build/reports/libraries.txt`.
+
+### Not in the Windows version
+
+- Faces and People: ML Kit only runs on Android.
+- The vault: it needs Windows Hello or a password design of its own.
+- WhatsApp's hidden folders, a phone-only idea.
+- The image model, so similar photos are found by their outline only.
 
 ## Private vault
 
@@ -764,10 +856,12 @@ data/     Room database, MediaStore access (photos and videos), gallery sync, al
           and embedding (LiteRT).
 app/      Compose UI (design system in ui/design), ViewModels, navigation, dependency injection
           (Hilt), background scan worker.
+desktop/  Sortr for Windows: Compose Multiplatform UI, folder scanning, Room database (SQLite),
+          Recycle Bin, progress file, Windows installer settings. Uses domain/ as it is.
 scripts/  env.ps1 for the local toolchain.
 ```
 
-The database schema is exported to `data/schemas/` so future changes can be migrated without
+The database schemas are exported to `data/schemas/` and `desktop/schemas/` so future changes can be migrated without
 losing data. `data/src/androidTest` tests every upgrade; `app/src/androidTest` holds the screen
 tests.
 
@@ -867,3 +961,14 @@ tests.
 - Hidden WhatsApp items are read through the folder permission, which is slower than the
   gallery, so a phone with many thousands of sent WhatsApp photos takes a little longer to sync.
 - Photos copied by a move are new files, so other gallery apps may list them as recently added.
+
+On Windows:
+
+- Private isn't encrypted on the PC: it only sets photos apart in Sortr.
+- HEIC photos, and any photo Java can't read, show without a thumbnail and aren't checked for
+  copies, similarity or blur. They can still be sorted, opened and deleted.
+- Videos aren't checked for similarity, and play in Windows' own player.
+- Similar photos are found by their outline alone, since the image model isn't on the PC.
+- Undo covers the current sorting session only. There's no Recent page on the PC yet.
+- A path longer than Windows allows (about 260 characters, unless long paths are turned on in
+  Windows) can fail to move or delete; Sortr says how many failed and leaves them in place.

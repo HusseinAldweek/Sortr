@@ -1,0 +1,346 @@
+package com.sortr.desktop.ui
+
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.Add
+import androidx.compose.material.icons.rounded.Download
+import androidx.compose.material.icons.rounded.Info
+import androidx.compose.material.icons.rounded.Keyboard
+import androidx.compose.material.icons.rounded.Swipe
+import androidx.compose.material.icons.rounded.Upload
+import androidx.compose.material.icons.rounded.WifiOff
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.input.key.Key
+import androidx.compose.ui.input.key.KeyEventType
+import androidx.compose.ui.input.key.key
+import androidx.compose.ui.input.key.type
+import androidx.compose.ui.unit.dp
+import com.sortr.desktop.data.MediaFiles
+import com.sortr.desktop.data.ProgressFile
+import com.sortr.desktop.data.ProgressFileException
+import com.sortr.desktop.resources.Res
+import com.sortr.desktop.resources.about_credits
+import com.sortr.desktop.resources.about_offline
+import com.sortr.desktop.resources.about_offline_body
+import com.sortr.desktop.resources.about_version
+import com.sortr.desktop.resources.action_cancel
+import com.sortr.desktop.resources.action_delete
+import com.sortr.desktop.resources.action_save
+import com.sortr.desktop.resources.app_name
+import com.sortr.desktop.resources.direction_down
+import com.sortr.desktop.resources.direction_left
+import com.sortr.desktop.resources.direction_right
+import com.sortr.desktop.resources.direction_up
+import com.sortr.desktop.resources.keys_arrows
+import com.sortr.desktop.resources.keys_arrows_body
+import com.sortr.desktop.resources.keys_delete
+import com.sortr.desktop.resources.keys_delete_body
+import com.sortr.desktop.resources.keys_escape
+import com.sortr.desktop.resources.keys_escape_body
+import com.sortr.desktop.resources.keys_open
+import com.sortr.desktop.resources.keys_open_body
+import com.sortr.desktop.resources.keys_select
+import com.sortr.desktop.resources.keys_select_all
+import com.sortr.desktop.resources.keys_select_all_body
+import com.sortr.desktop.resources.keys_select_body
+import com.sortr.desktop.resources.keys_undo
+import com.sortr.desktop.resources.keys_undo_body
+import com.sortr.desktop.resources.page_settings
+import com.sortr.desktop.resources.progress_load
+import com.sortr.desktop.resources.progress_load_failed
+import com.sortr.desktop.resources.progress_loaded
+import com.sortr.desktop.resources.progress_not_sortr
+import com.sortr.desktop.resources.progress_save
+import com.sortr.desktop.resources.progress_save_failed
+import com.sortr.desktop.resources.progress_saved
+import com.sortr.desktop.resources.settings_about
+import com.sortr.desktop.resources.settings_keys
+import com.sortr.desktop.resources.settings_progress
+import com.sortr.desktop.resources.settings_progress_footer
+import com.sortr.desktop.resources.settings_setup_new
+import com.sortr.desktop.resources.settings_setups
+import com.sortr.desktop.resources.settings_setups_footer
+import com.sortr.desktop.resources.setup_album_name
+import com.sortr.desktop.resources.setup_edit_title
+import com.sortr.desktop.resources.setup_name
+import com.sortr.desktop.resources.setup_new_title
+import com.sortr.domain.model.SetupAction
+import com.sortr.domain.model.SetupStep
+import com.sortr.domain.model.SwipeSetup
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
+import org.jetbrains.compose.resources.getString
+import org.jetbrains.compose.resources.stringResource
+import java.time.LocalDate
+
+/** Swipe setups, the progress file, keyboard shortcuts and About. */
+@Composable
+fun SettingsPage() {
+    val services = LocalServices.current
+    val messages = LocalMessages.current
+    val settings = services.settings
+    val setups by settings.setups.collectAsState()
+    var editing by remember { mutableStateOf<SwipeSetup?>(null) }
+    val saveTitle = stringResource(Res.string.progress_save)
+    val loadTitle = stringResource(Res.string.progress_load)
+
+    fun saveProgress() {
+        val file = SystemFiles.chooseSaveFile(saveTitle, "sortr-progress-${LocalDate.now()}.json") ?: return
+        services.scope.launch {
+            val ok = withContext(Dispatchers.IO) {
+                runCatching { file.writeText(ProgressFile.write(services.library.allFiles())) }.isSuccess
+            }
+            messages.show { getString(if (ok) Res.string.progress_saved else Res.string.progress_save_failed) }
+        }
+    }
+
+    fun loadProgress() {
+        val file = SystemFiles.chooseOpenFile(loadTitle) ?: return
+        services.scope.launch {
+            try {
+                val saved = withContext(Dispatchers.IO) { ProgressFile.read(file.readText()) }
+                val (updates, result) = ProgressFile.match(saved, services.library.allFiles())
+                services.library.applyImported(updates)
+                messages.show {
+                    getString(Res.string.progress_loaded, formatCount(result.restored), formatCount(result.alreadySorted), formatCount(result.notFound))
+                }
+            } catch (e: ProgressFileException) {
+                messages.show { getString(Res.string.progress_not_sortr) }
+            } catch (e: java.io.IOException) {
+                messages.show { getString(Res.string.progress_load_failed) }
+            }
+        }
+    }
+
+    LargeTitleScaffold(title = stringResource(Res.string.page_settings)) {
+        Column(
+            Modifier
+                .fillMaxSize()
+                .verticalScroll(rememberScrollState())
+                .padding(horizontal = ScreenPadding),
+        ) {
+            Column(Modifier.widthIn(max = 720.dp)) {
+                GroupedSection(header = stringResource(Res.string.settings_setups), footer = stringResource(Res.string.settings_setups_footer)) {
+                    setups.forEach { setup ->
+                        row {
+                            ListRow(
+                                title = setup.name,
+                                subtitle = Direction.entries.map { stepLabel(setup.step(it)) }.joinToString("  ·  "),
+                                icon = Icons.Rounded.Swipe,
+                                iconColor = setupColor(setup.color),
+                                onClick = { editing = setup },
+                            )
+                        }
+                    }
+                    row {
+                        ListRow(
+                            title = stringResource(Res.string.settings_setup_new),
+                            icon = Icons.Rounded.Add,
+                            iconColor = MaterialTheme.palette.green,
+                            titleColor = if (setups.size < SwipeSetup.MAX) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outline,
+                            showChevron = false,
+                            onClick = if (setups.size < SwipeSetup.MAX) {
+                                { editing = SwipeSetup.blank(System.currentTimeMillis(), color = setups.size % SETUP_COLOR_COUNT) }
+                            } else {
+                                null
+                            },
+                        )
+                    }
+                }
+
+                GroupedSection(header = stringResource(Res.string.settings_progress), footer = stringResource(Res.string.settings_progress_footer)) {
+                    row { ListRow(stringResource(Res.string.progress_save), icon = Icons.Rounded.Upload, iconColor = MaterialTheme.palette.blue, onClick = ::saveProgress) }
+                    row { ListRow(stringResource(Res.string.progress_load), icon = Icons.Rounded.Download, iconColor = MaterialTheme.palette.green, onClick = ::loadProgress) }
+                }
+
+                GroupedSection(header = stringResource(Res.string.settings_keys)) {
+                    listOf(
+                        Res.string.keys_arrows to Res.string.keys_arrows_body,
+                        Res.string.keys_undo to Res.string.keys_undo_body,
+                        Res.string.keys_select to Res.string.keys_select_body,
+                        Res.string.keys_select_all to Res.string.keys_select_all_body,
+                        Res.string.keys_delete to Res.string.keys_delete_body,
+                        Res.string.keys_open to Res.string.keys_open_body,
+                        Res.string.keys_escape to Res.string.keys_escape_body,
+                    ).forEach { (keys, body) ->
+                        row { ListRow(stringResource(keys), subtitle = stringResource(body), icon = Icons.Rounded.Keyboard, iconColor = MaterialTheme.palette.gray) }
+                    }
+                }
+
+                GroupedSection(header = stringResource(Res.string.settings_about), footer = stringResource(Res.string.about_credits)) {
+                    row {
+                        ListRow(
+                            stringResource(Res.string.app_name),
+                            subtitle = stringResource(Res.string.about_version, System.getProperty("sortr.version") ?: "dev"),
+                            icon = Icons.Rounded.Info,
+                            iconColor = MaterialTheme.palette.blue,
+                        )
+                    }
+                    row {
+                        ListRow(
+                            stringResource(Res.string.about_offline),
+                            subtitle = stringResource(Res.string.about_offline_body),
+                            icon = Icons.Rounded.WifiOff,
+                            iconColor = MaterialTheme.palette.green,
+                        )
+                    }
+                }
+                Spacer(Modifier.height(32.dp))
+            }
+        }
+    }
+
+    editing?.let { setup ->
+        SetupEditor(
+            initial = setup,
+            isNew = setups.none { it.id == setup.id },
+            onSave = { saved ->
+                editing = null
+                val updated = if (setups.any { it.id == saved.id }) setups.map { if (it.id == saved.id) saved else it } else setups + saved
+                settings.saveSetups(updated)
+            },
+            onDelete = {
+                editing = null
+                settings.saveSetups(setups.filterNot { it.id == setup.id })
+                if (settings.activeSetup.value == setup.id) settings.setActiveSetup(null)
+            },
+            onDismiss = { editing = null },
+        )
+    }
+}
+
+/** Makes or changes a swipe setup: a name, a colour and what each direction does. */
+@Composable
+private fun SetupEditor(initial: SwipeSetup, isNew: Boolean, onSave: (SwipeSetup) -> Unit, onDelete: () -> Unit, onDismiss: () -> Unit) {
+    var setup by remember { mutableStateOf(initial) }
+    KeyHandler { event ->
+        if (event.type == KeyEventType.KeyDown && event.key == Key.Escape) onDismiss()
+        true
+    }
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text(stringResource(if (isNew) Res.string.setup_new_title else Res.string.setup_edit_title)) },
+        text = {
+            Column(Modifier.width(460.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                OutlinedTextField(
+                    value = setup.name,
+                    onValueChange = { setup = setup.copy(name = it.take(SwipeSetup.MAX_NAME)) },
+                    label = { Text(stringResource(Res.string.setup_name)) },
+                    singleLine = true,
+                    modifier = Modifier.fillMaxWidth(),
+                )
+                Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                    repeat(SETUP_COLOR_COUNT) { index ->
+                        val color = setupColor(index)
+                        Box(
+                            Modifier
+                                .size(28.dp)
+                                .clip(CircleShape)
+                                .background(color)
+                                .then(if (setup.color == index) Modifier.border(3.dp, MaterialTheme.colorScheme.onSurface, CircleShape) else Modifier)
+                                .clickable { setup = setup.copy(color = index) },
+                        )
+                    }
+                }
+                Direction.entries.forEach { direction ->
+                    StepEditor(direction, setup.step(direction)) { step ->
+                        setup = when (direction) {
+                            Direction.RIGHT -> setup.copy(right = step)
+                            Direction.LEFT -> setup.copy(left = step)
+                            Direction.UP -> setup.copy(up = step)
+                            Direction.DOWN -> setup.copy(down = step)
+                        }
+                    }
+                }
+            }
+        },
+        confirmButton = {
+            val valid = setup.isComplete && setup.steps.all { it.action != SetupAction.MOVE || MediaFiles.isValidAlbumName(it.album.orEmpty()) }
+            TextButton(onClick = { onSave(setup.copy(name = setup.name.trim())) }, enabled = valid) { Text(stringResource(Res.string.action_save)) }
+        },
+        dismissButton = {
+            Row {
+                if (!isNew) {
+                    TextButton(onClick = onDelete) { Text(stringResource(Res.string.action_delete), color = MaterialTheme.palette.red) }
+                }
+                TextButton(onClick = onDismiss) { Text(stringResource(Res.string.action_cancel)) }
+            }
+        },
+        containerColor = MaterialTheme.colorScheme.surfaceContainer,
+    )
+}
+
+/** One direction of a setup: what it does and, for a move, the album's name. */
+@Composable
+private fun StepEditor(direction: Direction, step: SetupStep, onChange: (SetupStep) -> Unit) {
+    var open by remember { mutableStateOf(false) }
+    val directionName = stringResource(
+        when (direction) {
+            Direction.RIGHT -> Res.string.direction_right
+            Direction.LEFT -> Res.string.direction_left
+            Direction.UP -> Res.string.direction_up
+            Direction.DOWN -> Res.string.direction_down
+        },
+    )
+    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+        Text(directionName, style = MaterialTheme.typography.bodyMedium, modifier = Modifier.width(90.dp))
+        Box {
+            TintedButton(actionLabel(step.action), onClick = { open = true }, icon = step.action.icon, color = step.action.color, compact = true)
+            DropdownMenu(expanded = open, onDismissRequest = { open = false }) {
+                SetupAction.entries.forEach { action ->
+                    DropdownMenuItem(
+                        text = { Text(actionLabel(action)) },
+                        onClick = {
+                            open = false
+                            onChange(SetupStep(action, if (action == SetupAction.MOVE) step.album else null))
+                        },
+                    )
+                }
+            }
+        }
+        if (step.action == SetupAction.MOVE) {
+            val album = step.album.orEmpty()
+            OutlinedTextField(
+                value = album,
+                onValueChange = { onChange(step.copy(album = it.take(MediaFiles.MAX_NAME))) },
+                singleLine = true,
+                placeholder = { Text(stringResource(Res.string.setup_album_name)) },
+                isError = album.isNotEmpty() && !MediaFiles.isValidAlbumName(album),
+                modifier = Modifier.weight(1f),
+            )
+        }
+    }
+}

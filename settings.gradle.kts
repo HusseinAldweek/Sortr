@@ -22,4 +22,4 @@ dependencyResolutionManagement {
 
 rootProject.name = "Sortr"
 
-include(":app", ":data", ":domain", ":baselineprofile")
+include(":app", ":data", ":domain", ":baselineprofile", ":desktop")

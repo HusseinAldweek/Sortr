@@ -1,0 +1,252 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Sortr</string>
+    <string name="action_back">Back</string>
+    <string name="action_cancel">Cancel</string>
+    <string name="action_delete">Delete</string>
+    <string name="action_save">Save</string>
+    <string name="choice_keep">Keep</string>
+    <string name="choice_delete">Delete</string>
+    <string name="choice_private">Private</string>
+    <string name="choice_skip">Skip</string>
+    <string name="choice_favorite">Favorite</string>
+    <string name="choice_move">Move to album</string>
+    <string name="choice_where_to">Where to…</string>
+    <string name="direction_right">Right</string>
+    <string name="direction_left">Left</string>
+    <string name="direction_up">Up</string>
+    <string name="direction_down">Down</string>
+    <string name="page_home">Home</string>
+    <string name="page_all_photos">All photos</string>
+    <string name="page_albums">Albums</string>
+    <string name="page_favorites">Favorites</string>
+    <string name="page_similar">Similar photos</string>
+    <string name="page_exact">Exact duplicates</string>
+    <string name="page_blurry">Blurry photos</string>
+    <string name="page_videos">Big videos</string>
+    <string name="page_trash">Trash</string>
+    <string name="page_private">Private</string>
+    <string name="page_settings">Settings</string>
+    <string name="sidebar_clean_up">Clean up</string>
+    <string name="sidebar_sorted">Sorted</string>
+    <string name="home_empty_title">Pick a folder of photos</string>
+    <string name="home_empty_body">A phone backup, a camera’s SD card or old folders: Sortr goes through them with you. Nothing is moved or deleted until you confirm it.</string>
+    <string name="home_clean_up">Clean up</string>
+    <string name="home_folders">Folders</string>
+    <string name="home_folders_footer">Sortr looks inside these folders and the folders in them. Removing a folder here only makes Sortr forget it: the files stay where they are.</string>
+    <string name="home_keys_hint">Use the arrow keys or drag the photo. Ctrl+Z undoes.</string>
+    <string name="home_start_sorting">Start sorting</string>
+    <string name="scan_checking">Checking photos for copies and blur: %1$s of %2$s</string>
+    <string name="folder_add">Add a folder</string>
+    <string name="folder_choose">Choose a folder of photos</string>
+    <string name="folder_overlaps">Sortr already looks in %1$s, which overlaps this folder.</string>
+    <string name="folder_remove">Remove</string>
+    <string name="folder_remove_title">Remove this folder from Sortr?</string>
+    <string name="folder_remove_body">Sortr forgets %1$s and what you decided for its photos. The files stay where they are.</string>
+    <string name="folder_scan_again">Look for new photos</string>
+    <string name="folder_scan_again_subtitle">Sortr also does this every time it opens.</string>
+    <string name="quick_clean_title">Quick clean</string>
+    <string name="quick_clean_caption">Copies, blur and big videos</string>
+    <string name="quick_clean_nothing">Nothing to clean up right now.</string>
+    <string name="sort_title">Sort</string>
+    <string name="sort_title_chosen">Chosen photos</string>
+    <string name="sort_progress">%1$s / %2$s</string>
+    <string name="sort_undo">Undo</string>
+    <string name="sort_undone">Undone</string>
+    <string name="sort_play_video">Play video</string>
+    <string name="sort_photo_gone">That photo is no longer in Sortr, so the list was loaded again.</string>
+    <string name="sort_done_title">All done!</string>
+    <string name="sort_nothing_title">Nothing to sort</string>
+    <string name="sort_nothing_body">Every photo here has already been sorted.</string>
+    <string name="sort_open_trash">Open the Trash</string>
+    <string name="sort_back_home">Back to Home</string>
+    <string name="setup_normal">Normal</string>
+    <string name="setup_gf">GF</string>
+    <string name="album_picker_title">Which album?</string>
+    <string name="album_picker_empty">No albums yet. Make one below.</string>
+    <string name="album_new">Create</string>
+    <string name="album_new_hint">New album</string>
+    <string name="album_invalid_name">Windows doesn’t allow this name.</string>
+    <string name="album_show_in_explorer">Show in File Explorer</string>
+    <string name="album_sort">Sort this album</string>
+    <string name="album_empty_title">This album is empty</string>
+    <string name="album_empty_body">Its photos were moved, put in the Trash or marked private.</string>
+    <string name="albums_empty_title">No albums yet</string>
+    <string name="albums_empty_body">Every folder with photos in it shows here as an album.</string>
+    <string name="moves_waiting_body">You sorted them into albums. They move into those folders once you confirm.</string>
+    <string name="moves_move_now">Move now</string>
+    <string name="moves_cancel">Don’t move</string>
+    <string name="moves_confirm_body">They’ll be moved into:\n%1$s\nFolders that don’t exist yet are made.</string>
+    <string name="moves_confirm_action">Move</string>
+    <string name="grid_clear">Clear</string>
+    <string name="grid_hint">Click to choose, Ctrl+click to add, Shift+click for a range. Double-click opens a photo.</string>
+    <string name="grid_sort_these">Sort these</string>
+    <string name="grid_unfavorite">Not a favorite</string>
+    <string name="all_empty_title">No photos yet</string>
+    <string name="all_empty_body">Add a folder on the Home page and its photos show here.</string>
+    <string name="favorites_empty_title">No favorites yet</string>
+    <string name="favorites_empty_body">Choose photos and click Favorite, or give a swipe the Favorite action.</string>
+    <string name="blurry_empty_title">No blurry photos</string>
+    <string name="blurry_empty_body">Sortr hasn’t found any out-of-focus photos. It checks new photos as it finds them.</string>
+    <string name="blurry_hint">Blurriest first. Plain pictures, like a clear sky, aren’t counted as blurry.</string>
+    <string name="videos_empty_title">No videos</string>
+    <string name="videos_empty_body">Videos in your folders show here, biggest first.</string>
+    <string name="videos_hint">Biggest first. Double-click a video, then Play to watch it in Windows’ own player.</string>
+    <string name="private_take_out">Take out of Private</string>
+    <string name="private_empty_title">Nothing private</string>
+    <string name="private_empty_body">Photos you swipe to Private wait here, away from the other pages.</string>
+    <string name="private_hint">On the PC, Private only sets photos apart: they aren’t encrypted or hidden from File Explorer. The vault is on the phone.</string>
+    <string name="groups_best">The one to keep</string>
+    <string name="groups_keep_best">Keep the best</string>
+    <string name="groups_keep_all">Keep all</string>
+    <string name="similar_hint">Photos that look alike. The starred one is the sharpest and best lit. Keep the best puts the others in Sortr’s Trash.</string>
+    <string name="similar_empty_title">No similar photos</string>
+    <string name="similar_empty_body">Sortr hasn’t found photos that look alike. It checks new photos as it finds them.</string>
+    <string name="exact_hint">Files that are byte-for-byte the same. The starred copy is the one Sortr keeps.</string>
+    <string name="exact_empty_title">No exact duplicates</string>
+    <string name="exact_empty_body">No file in your folders is an exact copy of another.</string>
+    <string name="trash_empty">Empty Trash</string>
+    <string name="trash_restore">Put back</string>
+    <string name="trash_restore_all">Put all back</string>
+    <string name="trash_delete_chosen">Delete these</string>
+    <string name="trash_empty_title">The Trash is empty</string>
+    <string name="trash_empty_body">Photos you swipe to Delete wait here. They stay on your PC until you empty the Trash.</string>
+    <string name="trash_hint">These files are still on your PC. Emptying the Trash sends them to the Windows Recycle Bin.</string>
+    <string name="trash_hint_no_bin">These files are still on your PC. This PC has no Recycle Bin Sortr can use, so Sortr asks before deleting them for good.</string>
+    <string name="trash_confirm_body">This frees up %1$s. You can still get them back from the Windows Recycle Bin.</string>
+    <string name="trash_confirm_action">Move to Recycle Bin</string>
+    <string name="trash_no_bin_body">These files are on a drive without a Recycle Bin (a network drive, say). Deleted, they can’t be got back. Cancel keeps them in Sortr’s Trash.</string>
+    <string name="trash_no_bin_action">Delete for good</string>
+    <string name="viewer_open">Open</string>
+    <string name="viewer_play">Play</string>
+    <string name="viewer_show_in_folder">Show in folder</string>
+    <string name="viewer_close">Close</string>
+    <string name="settings_setups">Swipe setups</string>
+    <string name="settings_setups_footer">Choose what each direction does. Pick a setup above the photo while sorting. Normal and GF are always there.</string>
+    <string name="settings_setup_new">New setup</string>
+    <string name="setup_new_title">New swipe setup</string>
+    <string name="setup_edit_title">Edit swipe setup</string>
+    <string name="setup_name">Name</string>
+    <string name="setup_album_name">Album name</string>
+    <string name="settings_progress">Progress file</string>
+    <string name="settings_progress_footer">The same file as on the phone: save it here and load it in Sortr on your phone, or the other way round. Photos are matched by folder, name and size.</string>
+    <string name="progress_save">Save progress to a file</string>
+    <string name="progress_load">Load progress from a file</string>
+    <string name="progress_saved">Progress saved</string>
+    <string name="progress_save_failed">Couldn’t save the file</string>
+    <string name="progress_loaded">Restored %1$s, already sorted %2$s, not found %3$s</string>
+    <string name="progress_not_sortr">That isn’t a Sortr progress file</string>
+    <string name="progress_load_failed">Couldn’t read the file</string>
+    <string name="settings_keys">Keyboard</string>
+    <string name="keys_arrows">Arrow keys</string>
+    <string name="keys_arrows_body">While sorting: the four swipes. In the viewer: the next or previous photo.</string>
+    <string name="keys_undo">Ctrl+Z</string>
+    <string name="keys_undo_body">Undo the last decision while sorting</string>
+    <string name="keys_select">Click, Ctrl+click, Shift+click</string>
+    <string name="keys_select_body">Choose one photo, add one, or choose a range</string>
+    <string name="keys_select_all">Ctrl+A</string>
+    <string name="keys_select_all_body">Choose every photo on the page</string>
+    <string name="keys_delete">Delete</string>
+    <string name="keys_delete_body">Put the chosen photos in Sortr’s Trash</string>
+    <string name="keys_open">Enter</string>
+    <string name="keys_open_body">Open the photo, or play the video</string>
+    <string name="keys_escape">Escape</string>
+    <string name="keys_escape_body">Close, clear the choice, or leave sorting</string>
+    <string name="settings_about">About</string>
+    <string name="about_version">Version %1$s</string>
+    <string name="about_offline">Works offline</string>
+    <string name="about_offline_body">Sortr for Windows makes no network calls. Your photos and decisions stay on this PC.</string>
+    <string name="about_credits">Made with Compose Multiplatform, Coil, Room and SQLite (Apache 2.0; SQLite is public domain).</string>
+    <string name="size_bytes">%1$s bytes</string>
+    <string name="size_kb">%1$s KB</string>
+    <string name="size_mb">%1$s MB</string>
+    <string name="size_gb">%1$s GB</string>
+    <plurals name="home_to_sort">
+        <item quantity="one">%1$s photo to sort</item>
+        <item quantity="other">%1$s photos to sort</item>
+    </plurals>
+    <plurals name="home_total">
+        <item quantity="one">%1$s photo and video in your folders</item>
+        <item quantity="other">%1$s photos and videos in your folders</item>
+    </plurals>
+    <plurals name="scan_listing">
+        <item quantity="one">Looking through your folders: %1$s file found</item>
+        <item quantity="other">Looking through your folders: %1$s files found</item>
+    </plurals>
+    <plurals name="sort_done_kept">
+        <item quantity="one">%1$s kept</item>
+        <item quantity="other">%1$s kept</item>
+    </plurals>
+    <plurals name="sort_done_trashed">
+        <item quantity="one">%1$s in the Trash</item>
+        <item quantity="other">%1$s in the Trash</item>
+    </plurals>
+    <plurals name="albums_count">
+        <item quantity="one">%1$s album</item>
+        <item quantity="other">%1$s albums</item>
+    </plurals>
+    <plurals name="moves_waiting">
+        <item quantity="one">%1$s photo is waiting to move</item>
+        <item quantity="other">%1$s photos are waiting to move</item>
+    </plurals>
+    <plurals name="moves_confirm_title">
+        <item quantity="one">Move %1$s photo?</item>
+        <item quantity="other">Move %1$s photos?</item>
+    </plurals>
+    <plurals name="moves_done">
+        <item quantity="one">%1$s photo moved</item>
+        <item quantity="other">%1$s photos moved</item>
+    </plurals>
+    <plurals name="moves_failed">
+        <item quantity="one">%1$s photo couldn’t be moved</item>
+        <item quantity="other">%1$s photos couldn’t be moved</item>
+    </plurals>
+    <plurals name="grid_chosen">
+        <item quantity="one">%1$s chosen</item>
+        <item quantity="other">%1$s chosen</item>
+    </plurals>
+    <plurals name="grid_count">
+        <item quantity="one">%1$s item</item>
+        <item quantity="other">%1$s items</item>
+    </plurals>
+    <plurals name="grid_trashed">
+        <item quantity="one">%1$s put in the Trash</item>
+        <item quantity="other">%1$s put in the Trash</item>
+    </plurals>
+    <plurals name="grid_moving">
+        <item quantity="one">%1$s photo will move once you confirm on the Albums page</item>
+        <item quantity="other">%1$s photos will move once you confirm on the Albums page</item>
+    </plurals>
+    <plurals name="groups_count">
+        <item quantity="one">%1$s group</item>
+        <item quantity="other">%1$s groups</item>
+    </plurals>
+    <plurals name="trash_subtitle">
+        <item quantity="one">%1$s item, %2$s</item>
+        <item quantity="other">%1$s items, %2$s</item>
+    </plurals>
+    <plurals name="trash_confirm_title">
+        <item quantity="one">Move %1$s file to the Recycle Bin?</item>
+        <item quantity="other">Move %1$s files to the Recycle Bin?</item>
+    </plurals>
+    <plurals name="trash_recycled">
+        <item quantity="one">%1$s file moved to the Recycle Bin</item>
+        <item quantity="other">%1$s files moved to the Recycle Bin</item>
+    </plurals>
+    <plurals name="trash_failed">
+        <item quantity="one">%1$s file couldn’t be deleted. It may be read-only or open in another app.</item>
+        <item quantity="other">%1$s files couldn’t be deleted. They may be read-only or open in another app.</item>
+    </plurals>
+    <plurals name="trash_no_bin_title">
+        <item quantity="one">Delete %1$s file for good?</item>
+        <item quantity="other">Delete %1$s files for good?</item>
+    </plurals>
+    <plurals name="trash_deleted">
+        <item quantity="one">%1$s file deleted for good</item>
+        <item quantity="other">%1$s files deleted for good</item>
+    </plurals>
+    <plurals name="trash_restored">
+        <item quantity="one">%1$s put back</item>
+        <item quantity="other">%1$s put back</item>
+    </plurals>
+</resources>

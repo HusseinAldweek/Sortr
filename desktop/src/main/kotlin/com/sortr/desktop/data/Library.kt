@@ -1,0 +1,347 @@
+package com.sortr.desktop.data
+
+import androidx.room.immediateTransaction
+import androidx.room.useWriterConnection
+import com.sortr.domain.analysis.BlurMeter
+import com.sortr.domain.analysis.CleanCandidate
+import com.sortr.domain.analysis.CleanReason
+import com.sortr.domain.analysis.DuplicateCandidate
+import com.sortr.domain.analysis.DuplicateFinder
+import com.sortr.domain.analysis.ExactCopies
+import com.sortr.domain.analysis.QuickClean
+import com.sortr.domain.analysis.SimilarCandidate
+import com.sortr.domain.analysis.SimilarPhotos
+import com.sortr.domain.model.Decision
+import com.sortr.domain.model.MediaType
+import com.sortr.domain.model.Photo
+import com.sortr.domain.model.PhotoStatus
+import com.sortr.domain.model.SetupAction
+import com.sortr.domain.model.SwipeAction
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.flowOn
+import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.withContext
+import java.io.File
+import java.nio.file.Files
+
+/** Which photos a page or a sorting session covers. */
+sealed interface Selection {
+    data object Everything : Selection
+
+    /** One folder: [folder] inside the picked folder [root]. */
+    data class Album(val root: String, val folder: String) : Selection
+
+    /** Exactly these files, in this order (a group of similar photos, say). */
+    data class Files(val ids: List<Long>) : Selection
+}
+
+/** Photos that look alike, with the one Sortr would keep. */
+data class PhotoGroup(val files: List<FileEntity>, val bestId: Long)
+
+data class Album(val root: String, val folder: String, val count: Int, val cover: String?) {
+    val path: String get() = File(root, folder).absolutePath
+    val name: String get() = folder.trimEnd('/').substringAfterLast('/').ifEmpty { File(root).name.ifEmpty { root } }
+}
+
+data class Counts(val total: Int, val toSort: Int, val trashed: Int, val private: Int)
+
+/** What happened when the Trash was emptied. */
+data class EmptyResult(val recycled: Int, val noRecycleBin: List<FileEntity>, val failed: Int)
+
+data class MoveResult(val moved: Int, val failed: Int)
+
+/** Everything the screens read and change. Files on disk change only in [emptyTrash], [deleteForGood] and [applyMoves]. */
+class Library(private val db: DesktopDatabase) {
+
+    private val dao = db.files()
+
+    val folders: Flow<List<FolderEntity>> = dao.observeFolders()
+
+    val counts: Flow<Counts> = dao.observeCounts().map { rows ->
+        val by = rows.associate { it.status to it.count }
+        Counts(
+            total = rows.sumOf { it.count },
+            toSort = (by["UNREVIEWED"] ?: 0) + (by["SKIPPED"] ?: 0),
+            trashed = by["TRASHED"] ?: 0,
+            private = by["VAULTED"] ?: 0,
+        )
+    }.distinctUntilChanged()
+
+    val checked: Flow<Pair<Int, Int>> = combine(dao.observeAnalysed(), dao.observeTotal()) { done, total -> done to total }
+
+    suspend fun addFolder(folder: File) = dao.addFolder(FolderEntity(folder.absolutePath, System.currentTimeMillis()))
+
+    /** Sortr forgets the folder and its decisions; the files stay where they are. */
+    suspend fun removeFolder(path: String) = dao.removeFolder(path)
+
+    fun library(): Flow<List<FileEntity>> = dao.observeLibrary()
+
+    fun album(root: String, folder: String): Flow<List<FileEntity>> = dao.observeAlbum(root, folder)
+
+    fun trash(): Flow<List<FileEntity>> = dao.observeWithStatus(PhotoStatus.TRASHED.name)
+
+    fun private(): Flow<List<FileEntity>> = dao.observeWithStatus(PhotoStatus.VAULTED.name)
+
+    fun favorites(): Flow<List<FileEntity>> = dao.observeFavorites()
+
+    fun blurry(): Flow<List<FileEntity>> = dao.observeBlurry(BlurMeter.BLURRY_THRESHOLD, BlurMeter.PLAIN_DETAIL)
+
+    fun videos(): Flow<List<FileEntity>> = dao.observeVideos()
+
+    fun albums(): Flow<List<Album>> = dao.observeAlbums().map { rows -> rows.map { Album(it.root, it.folder, it.count, it.cover) } }
+
+    fun pendingMoves(): Flow<List<FileEntity>> = dao.observePendingMoves()
+
+    /** Similar photos: copies by perceptual hash, best shot first. Groups where every photo was kept are left out. */
+    fun similarGroups(): Flow<List<PhotoGroup>> = dao.observeHashed().map { files ->
+        val byId = files.associateBy { it.id }
+        SimilarPhotos.groups(files.map { SimilarCandidate(it.id, it.dHash ?: 0, null, it.dateTaken) })
+            .map { ids -> ids.mapNotNull(byId::get) }
+            .filterNot { group -> group.all { it.status == PhotoStatus.KEPT.name } }
+            .map { group -> PhotoGroup(group, DuplicateFinder.pickBest(group.map(::candidate))) }
+            .sortedByDescending { group -> group.files.maxOf { it.dateTaken } }
+    }.flowOn(Dispatchers.Default)
+
+    /** Byte-identical files, with the copy to keep. */
+    fun exactGroups(): Flow<List<PhotoGroup>> = dao.observeExactCopies().map { files ->
+        files.groupBy { it.contentHash }.values
+            .filter { it.size > 1 }
+            .map { group -> PhotoGroup(group, ExactCopies.pickKeeper(group.map { it.toPhoto() })) }
+    }.flowOn(Dispatchers.Default)
+
+    /** Photos to sort for [selection]: never decided first, then skipped. */
+    suspend fun toSort(selection: Selection): List<Photo> = when (selection) {
+        Selection.Everything -> dao.toSort(null, null)
+        is Selection.Album -> dao.toSort(selection.root, selection.folder)
+        is Selection.Files -> dao.byIds(selection.ids).let { found ->
+            val byId = found.associateBy { it.id }
+            selection.ids.mapNotNull(byId::get).filter { it.status == "UNREVIEWED" || it.status == "SKIPPED" }
+        }
+    }.map { it.toPhoto() }
+
+    suspend fun file(id: Long): FileEntity? = dao.byId(id)
+
+    /**
+     * Records a decision from a swipe. [album] is where a MOVE or ASK step sends the photo: a
+     * folder path, or an album name for a folder inside the photo's picked folder. The move
+     * itself waits for confirmation on the Albums page.
+     */
+    suspend fun decide(photo: Photo, action: SetupAction, album: String?): Decision {
+        val file = checkNotNull(dao.byId(photo.id)) { "Photo ${photo.id} is gone" }
+        val target = album?.let { albumPath(file, it) }
+        val swipe = when (action) {
+            SetupAction.TRASH -> SwipeAction.DELETE
+            SetupAction.VAULT -> SwipeAction.PRIVATE
+            SetupAction.SKIP -> SwipeAction.SKIP
+            SetupAction.KEEP, SetupAction.FAVORITE, SetupAction.MOVE, SetupAction.ASK -> SwipeAction.KEEP
+        }
+        val now = System.currentTimeMillis()
+        val actionId = db.useWriterConnection { connection ->
+            connection.immediateTransaction {
+                val id = dao.log(ActionEntity(fileId = file.id, action = action.name, previousStatus = file.status, previousFavorite = file.favorite, previousPendingMove = file.pendingMove, at = now))
+                dao.setStatus(listOf(file.id), swipe.resultStatus.name, now)
+                if (action == SetupAction.FAVORITE) dao.setFavorite(listOf(file.id), true)
+                if ((action == SetupAction.MOVE || action == SetupAction.ASK) && target != null) dao.setPendingMove(listOf(file.id), target)
+                id
+            }
+        }
+        return Decision(actionId, photo, swipe, PhotoStatus.valueOf(file.status))
+    }
+
+    /** Puts a photo back exactly as it was before [decision]. */
+    suspend fun undo(decision: Decision) {
+        val action = dao.action(decision.actionId) ?: return
+        db.useWriterConnection { connection ->
+            connection.immediateTransaction {
+                dao.setStatus(listOf(action.fileId), action.previousStatus, System.currentTimeMillis())
+                dao.setFavorite(listOf(action.fileId), action.previousFavorite)
+                dao.setPendingMove(listOf(action.fileId), action.previousPendingMove)
+                dao.deleteAction(action.id)
+            }
+        }
+    }
+
+    /** Undo only covers the current session, so older log rows go when a session starts. */
+    suspend fun pruneUndo() = dao.pruneActions(System.currentTimeMillis())
+
+    suspend fun setStatus(files: Collection<FileEntity>, status: PhotoStatus) {
+        files.map { it.id }.chunked(CHUNK).forEach { dao.setStatus(it, status.name, System.currentTimeMillis()) }
+    }
+
+    suspend fun setFavorite(files: Collection<FileEntity>, favorite: Boolean) {
+        files.map { it.id }.chunked(CHUNK).forEach { dao.setFavorite(it, favorite) }
+    }
+
+    /**
+     * Sorts [files] into [album] (a folder path, or a name for a folder inside each file's picked
+     * folder). They move once the user confirms.
+     */
+    suspend fun sortIntoAlbum(files: Collection<FileEntity>, album: String) {
+        files.groupBy { albumPath(it, album) }.forEach { (target, group) ->
+            group.map { it.id }.chunked(CHUNK).forEach { dao.setPendingMove(it, target) }
+        }
+    }
+
+    suspend fun cancelMoves(files: Collection<FileEntity>) {
+        files.map { it.id }.chunked(CHUNK).forEach { dao.setPendingMove(it, null) }
+    }
+
+    /** Keeps the best photo of the group and puts the others in Sortr's Trash. */
+    suspend fun keepBest(group: PhotoGroup) {
+        val now = System.currentTimeMillis()
+        dao.setStatus(listOf(group.bestId), PhotoStatus.KEPT.name, now)
+        dao.setStatus(group.files.map { it.id }.filter { it != group.bestId }, PhotoStatus.TRASHED.name, now)
+    }
+
+    /** Not copies after all: every photo is kept, and the group goes away. */
+    suspend fun keepAll(group: PhotoGroup) = setStatus(group.files, PhotoStatus.KEPT)
+
+    /**
+     * Sends [files] to the Recycle Bin, after the user confirmed. Files on a drive without one
+     * are returned, so the user can be asked about deleting them for good.
+     */
+    suspend fun emptyTrash(files: List<FileEntity>): EmptyResult = withContext(Dispatchers.IO) {
+        var recycled = 0
+        var failed = 0
+        val gone = ArrayList<Long>()
+        val noBin = ArrayList<FileEntity>()
+        for (file in files) {
+            val source = File(file.path)
+            when {
+                !source.exists() -> gone += file.id
+                RecycleBin.moveToTrash(source) -> {
+                    gone += file.id
+                    recycled++
+                }
+                RecycleBin.isAvailable && source.exists() && !source.canWrite() -> failed++
+                else -> noBin += file
+            }
+        }
+        gone.chunked(CHUNK).forEach { dao.delete(it) }
+        EmptyResult(recycled, noBin, failed)
+    }
+
+    /** Deletes [files] for good, after the user confirmed. Returns how many couldn't be deleted. */
+    suspend fun deleteForGood(files: List<FileEntity>): Int = withContext(Dispatchers.IO) {
+        val (deleted, failed) = files.partition { RecycleBin.deleteForGood(File(it.path)) }
+        deleted.map { it.id }.chunked(CHUNK).forEach { dao.delete(it) }
+        failed.size
+    }
+
+    /** Moves the waiting files into their albums, after the user confirmed. */
+    suspend fun applyMoves(files: List<FileEntity>): MoveResult = withContext(Dispatchers.IO) {
+        val roots = dao.folders().map { it.path }
+        var moved = 0
+        var failed = 0
+        for (file in files) {
+            val targetDir = File(file.pendingMove ?: continue)
+            val source = File(file.path)
+            if (source.parentFile?.absolutePath == targetDir.absolutePath) {
+                dao.setPendingMove(listOf(file.id), null)
+                continue
+            }
+            val target = runCatching {
+                Files.createDirectories(targetDir.toPath())
+                val destination = freeName(targetDir, file.name)
+                Files.move(source.toPath(), destination.toPath())
+                destination
+            }.getOrNull()
+            if (target == null) {
+                failed++
+                continue
+            }
+            val root = roots.filter { targetDir.absolutePath.startsWith(it) }.maxByOrNull { it.length }
+            if (root == null) {
+                dao.delete(listOf(file.id))
+            } else {
+                dao.moved(file.id, target.absolutePath, root, Scanner.folderOf(File(root).toPath(), target.toPath()), target.name)
+            }
+            moved++
+        }
+        MoveResult(moved, failed)
+    }
+
+    /** All files, for the progress file. */
+    suspend fun allFiles(): List<FileEntity> = dao.all()
+
+    suspend fun applyImported(updates: Map<PhotoStatus, List<Long>>) {
+        val now = System.currentTimeMillis()
+        updates.forEach { (status, ids) -> ids.chunked(CHUNK).forEach { dao.setStatus(it, status.name, now) } }
+    }
+
+    /**
+     * What Quick clean suggests deleting, best first: copies of photos being kept, the blurriest
+     * photos, weaker shots of similar photos and the biggest videos. Only photos still to sort.
+     */
+    suspend fun quickClean(): List<Long> = withContext(Dispatchers.Default) {
+        val toSort = setOf(PhotoStatus.UNREVIEWED.name, PhotoStatus.SKIPPED.name)
+        val candidates = ArrayList<CleanCandidate>()
+        val exact = dao.exactCopiesNow()
+        exact.groupBy { it.contentHash }.values.filter { it.size > 1 }.forEach { group ->
+            val keeper = ExactCopies.pickKeeper(group.map { it.toPhoto() })
+            group.filter { it.id != keeper && it.status in toSort }
+                .forEach { candidates += CleanCandidate(it.id, CleanReason.EXACT_COPY, it.size) }
+        }
+        dao.blurryNow(BlurMeter.BLURRY_THRESHOLD, BlurMeter.PLAIN_DETAIL, QuickClean.BLURRIEST)
+            .filter { it.status in toSort }
+            .forEach { candidates += CleanCandidate(it.id, CleanReason.BLURRY, it.size, it.blurScore) }
+        val hashed = dao.hashedNow()
+        val byId = hashed.associateBy { it.id }
+        SimilarPhotos.groups(hashed.map { SimilarCandidate(it.id, it.dHash ?: 0, null, it.dateTaken) }).forEach { ids ->
+            val group = ids.mapNotNull(byId::get)
+            val best = DuplicateFinder.pickBest(group.map(::candidate))
+            group.filter { it.id != best && it.status in toSort }
+                .forEach { candidates += CleanCandidate(it.id, CleanReason.SIMILAR, it.size) }
+        }
+        dao.biggestVideosNow(QuickClean.BIG_VIDEOS)
+            .filter { it.status in toSort }
+            .forEach { candidates += CleanCandidate(it.id, CleanReason.BIG_VIDEO, it.size) }
+        QuickClean.rank(candidates).map { it.photoId }
+    }
+
+    private fun albumPath(file: FileEntity, album: String): String =
+        File(album).takeIf { it.isAbsolute }?.absolutePath ?: File(file.root, album).absolutePath
+
+    private fun candidate(file: FileEntity) = DuplicateCandidate(
+        id = file.id,
+        pixels = file.width.toLong() * file.height,
+        sharpness = file.blurScore,
+        sizeBytes = file.size,
+        dateTaken = file.dateTaken,
+        exposure = file.exposure,
+    )
+
+    companion object {
+        private const val CHUNK = 500
+
+        /** [name], or "name (2).jpg" and so on if a file with that name is already there. */
+        fun freeName(dir: File, name: String): File {
+            var candidate = File(dir, name)
+            val base = name.substringBeforeLast('.', name)
+            val ext = name.substringAfterLast('.', "").let { if (it.isEmpty()) "" else ".$it" }
+            var n = 2
+            while (candidate.exists()) candidate = File(dir, "$base ($n)$ext").also { n++ }
+            return candidate
+        }
+    }
+}
+
+fun FileEntity.toPhoto() = Photo(
+    id = id,
+    uri = path,
+    displayName = name,
+    mimeType = if (isVideo) "video/*" else "image/${MediaFiles.extension(name)}",
+    dateTaken = dateTaken,
+    sizeBytes = size,
+    width = width,
+    height = height,
+    bucketName = folder.trimEnd('/').substringAfterLast('/').ifEmpty { File(root).name },
+    relativePath = folder,
+    status = PhotoStatus.valueOf(status),
+    mediaType = if (isVideo) MediaType.VIDEO else MediaType.IMAGE,
+    blurScore = blurScore,
+    isFavorite = favorite,
+)

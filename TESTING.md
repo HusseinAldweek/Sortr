@@ -252,6 +252,33 @@ You don't have to do it all at once. Each section stands on its own.
   files, Sortr's) confirmation.
 - [ ] **O3** Settings → About → Problem reports → still "None". If not, **Share** them with me.
 
+## P. Sortr for Windows (on your PC)
+
+Build the installer first: `gradle :desktop:packageMsi` (see the README's **Building**).
+
+- [ ] **P1** Run `Sortr-<version>.msi` → it installs without asking for an administrator, and
+  Sortr is in the Start menu.
+- [ ] **P2** Home → **Add a folder** → pick your phone-backup folder → the count of photos goes
+  up while it reads them, and the number looks right.
+- [ ] **P3** **Start sorting** → sort 50 photos with the arrow keys and by dragging with the
+  mouse → each one goes the way you sent it.
+- [ ] **P4** Press **Ctrl+Z** a few times → those photos come back, and the counts on Home go
+  back too.
+- [ ] **P5** **Trash** → **Empty Trash** → **Move to Recycle Bin** → open the Windows Recycle Bin
+  → the photos are there, and they're gone from their folder.
+- [ ] **P6** Try **Empty Trash** again with something in it, and press **Escape** → nothing is
+  deleted.
+- [ ] **P7** Choose a few photos → **Move to album** → type a new name → **Albums** shows them
+  waiting → **Move now** → confirm → a new folder with that name has the photos.
+- [ ] **P8** Similar photos, Exact duplicates, Blurry photos and Big videos open and show what
+  you'd expect from your folder.
+- [ ] **P9** On the phone, Settings → Sorting progress → save a progress file, copy it to the PC,
+  then Sortr for Windows → Settings → **Load progress from a file** → photos you sorted on the
+  phone count as sorted on the PC.
+- [ ] **P10** Windows' display language set to Arabic → Sortr is in Arabic, right to left, and
+  file paths still read correctly. Switch back afterwards.
+- [ ] **P11** With the Wi-Fi off, Sortr works the same. (It never uses the network.)
+
 ---
 
 **When you're done:** send me the numbers that failed, with a note or screenshot each. I'll fix

@@ -1,0 +1,182 @@
+package com.sortr.desktop.data
+
+import com.sortr.domain.model.PhotoStatus
+import com.sortr.domain.model.SetupAction
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.cancel
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.withTimeout
+import org.junit.After
+import org.junit.Before
+import org.junit.Rule
+import org.junit.Test
+import org.junit.rules.TemporaryFolder
+import java.awt.Color
+import java.awt.image.BufferedImage
+import java.io.File
+import java.nio.file.Paths
+import javax.imageio.ImageIO
+import kotlin.test.assertEquals
+import kotlin.test.assertFalse
+import kotlin.test.assertNotNull
+import kotlin.test.assertNull
+import kotlin.test.assertTrue
+
+/** A real database and real files in a temporary folder: scanning, deciding, undo, moves and the Trash. */
+class LibraryTest {
+
+    @get:Rule
+    val temp = TemporaryFolder()
+
+    private lateinit var db: DesktopDatabase
+    private lateinit var library: Library
+    private lateinit var scanner: Scanner
+    private lateinit var root: File
+    private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
+
+    @Before
+    fun setUp() {
+        // No desktop here, so there's no Recycle Bin: the "ask before deleting for good" path.
+        System.setProperty("java.awt.headless", "true")
+        root = temp.newFolder("photos")
+        val camera = File(root, "Camera").apply { mkdirs() }
+        photo(File(camera, "a.jpg"), Color.RED)
+        photo(File(camera, "b.png"), Color.BLUE)
+        File(camera, "a.jpg").copyTo(File(root, "a copy.jpg"))
+        File(root, "notes.txt").writeText("not a photo")
+        File(root, ".hidden").mkdirs()
+        photo(File(root, ".hidden/secret.jpg"), Color.GREEN)
+        db = DesktopDatabase.open(File(temp.root, "sortr.db"))
+        library = Library(db)
+        scanner = Scanner(db, scope)
+    }
+
+    @After
+    fun tearDown() {
+        scope.cancel()
+        db.close()
+    }
+
+    private fun photo(file: File, color: Color) {
+        val image = BufferedImage(64, 48, BufferedImage.TYPE_INT_RGB)
+        image.createGraphics().apply {
+            this.color = color
+            fillRect(0, 0, 64, 48)
+            this.color = Color.WHITE
+            fillOval(10, 10, 20, 20)
+            dispose()
+        }
+        ImageIO.write(image, file.extension.replace("jpg", "jpeg"), file)
+    }
+
+    private suspend fun scan() {
+        library.addFolder(root)
+        scanner.start()
+        withTimeout(20_000) {
+            while (true) {
+                delay(50)
+                val files = library.allFiles()
+                if (files.size == 3 && files.all { it.analysed } && files.filter { it.size == files[0].size }.all { it.contentHash != null }) break
+            }
+        }
+        // Let the scan finish its last step.
+        withTimeout(20_000) { while (scanner.state.value != ScanState.Idle) delay(50) }
+    }
+
+    @Test
+    fun scanningFindsPhotosButNotHiddenFoldersOrOtherFiles() = runBlocking {
+        scan()
+        val files = library.allFiles().sortedBy { it.name }
+        assertEquals(listOf("a copy.jpg", "a.jpg", "b.png"), files.map { it.name })
+        assertEquals(listOf("", "Camera/", "Camera/"), files.map { it.folder })
+        assertTrue(files.all { it.width == 64 && it.height == 48 && it.dHash != null })
+        assertEquals(1, library.exactGroups().first().size)
+        assertEquals(3, library.toSort(Selection.Everything).size)
+        assertEquals(2, library.toSort(Selection.Album(root.absolutePath, "Camera/")).size)
+    }
+
+    @Test
+    fun aDecisionCanBeUndone() = runBlocking {
+        scan()
+        val photo = library.toSort(Selection.Everything).first()
+        val decision = library.decide(photo, SetupAction.FAVORITE, null)
+        val decided = assertNotNull(library.file(photo.id))
+        assertEquals(PhotoStatus.KEPT.name, decided.status)
+        assertTrue(decided.favorite)
+        library.undo(decision)
+        val undone = assertNotNull(library.file(photo.id))
+        assertEquals(PhotoStatus.UNREVIEWED.name, undone.status)
+        assertFalse(undone.favorite)
+    }
+
+    @Test
+    fun movesWaitForConfirmationThenGoIntoTheAlbumFolder() = runBlocking {
+        scan()
+        val photo = library.toSort(Selection.Everything).first { it.displayName == "b.png" }
+        library.decide(photo, SetupAction.MOVE, "Best")
+        val waiting = library.pendingMoves().first()
+        assertEquals(listOf(File(root, "Best").absolutePath), waiting.map { it.pendingMove })
+        // Nothing has moved yet.
+        assertTrue(File(root, "Camera/b.png").exists())
+
+        // A file with the same name is already there: the moved one gets a new name.
+        File(root, "Best").mkdirs()
+        File(root, "Best/b.png").writeText("someone else's file")
+        assertEquals(MoveResult(moved = 1, failed = 0), library.applyMoves(waiting))
+        assertFalse(File(root, "Camera/b.png").exists())
+        val moved = assertNotNull(library.file(photo.id))
+        assertEquals(File(root, "Best/b (2).png").absolutePath, moved.path)
+        assertEquals("Best/", moved.folder)
+        assertNull(moved.pendingMove)
+        assertTrue(library.pendingMoves().first().isEmpty())
+    }
+
+    @Test
+    fun emptyingTheTrashWithoutARecycleBinDeletesNothingUntilAskedAgain() = runBlocking {
+        scan()
+        val copy = library.allFiles().first { it.name == "a copy.jpg" }
+        library.setStatus(listOf(copy), PhotoStatus.TRASHED)
+        val trash = library.trash().first()
+        val result = library.emptyTrash(trash)
+        assertEquals(0, result.recycled)
+        assertEquals(listOf(copy.id), result.noRecycleBin.map { it.id })
+        assertTrue(File(copy.path).exists())
+        assertEquals(PhotoStatus.TRASHED.name, library.file(copy.id)?.status)
+
+        assertEquals(0, library.deleteForGood(result.noRecycleBin))
+        assertFalse(File(copy.path).exists())
+        assertNull(library.file(copy.id))
+    }
+
+    @Test
+    fun quickCleanSuggestsTheExtraCopy() = runBlocking {
+        scan()
+        val suggested = library.quickClean().mapNotNull { library.file(it)?.name }
+        assertEquals(1, suggested.count { it == "a.jpg" || it == "a copy.jpg" })
+    }
+
+    @Test
+    fun removingAFolderForgetsItsFilesButLeavesThemOnDisk() = runBlocking {
+        scan()
+        library.removeFolder(root.absolutePath)
+        assertTrue(library.allFiles().isEmpty())
+        assertTrue(File(root, "Camera/a.jpg").exists())
+    }
+
+    @Test
+    fun freeNameAndFolderOf() {
+        val dir = temp.newFolder("names")
+        assertEquals("x.jpg", Library.freeName(dir, "x.jpg").name)
+        File(dir, "x.jpg").writeText("1")
+        File(dir, "x (2).jpg").writeText("2")
+        assertEquals("x (3).jpg", Library.freeName(dir, "x.jpg").name)
+        assertEquals("noext (2)", Library.freeName(dir.also { File(it, "noext").writeText("") }, "noext").name)
+        val r = Paths.get("/p")
+        assertEquals("", Scanner.folderOf(r, Paths.get("/p/a.jpg")))
+        assertEquals("A/B/", Scanner.folderOf(r, Paths.get("/p/A/B/a.jpg")))
+    }
+}

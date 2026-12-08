@@ -702,7 +702,7 @@ certificate as the build on your phone). Builds still sign with the original on 
   Then tag `v1.0.0` on GitHub with release notes.
 - **Test on your phone:** install over your current Sortr; everything is still there.
 
-### 14.3 Sortr for Windows: L–XL
+### 14.3 Sortr for Windows: L–XL · ✅ done (the `:desktop` app is written, built and tested here, with Room for storage; the `.msi` and portable `.zip` are built on the PC with `gradle :desktop:packageMsi` and `gradle :desktop:packagePortableZip`)
 
 - **What:** A Windows version of Sortr for sorting photos that live on the PC: a phone backup,
   a camera's SD card, or old folders. Pick folders, then swipe (or use the arrow keys) through
@@ -865,4 +865,4 @@ Tick these off as we go.
 **Phase 14: Version 1.0**
 - [ ] 14.1 Final docs and help
 - [ ] 14.2 Release 1.0.0
-- [ ] 14.3 Sortr for Windows
+- [x] 14.3 Sortr for Windows
