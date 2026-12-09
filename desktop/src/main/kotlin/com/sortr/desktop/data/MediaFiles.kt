@@ -14,6 +14,12 @@ object MediaFiles {
     /** Photos Java can read itself, so Sortr can check them for copies and blur. */
     val READABLE = setOf("jpg", "jpeg", "png", "gif", "bmp", "webp", "tif", "tiff")
 
+    /** Phones' high-efficiency photos: Windows draws them for Sortr (see [WindowsThumbnails]). */
+    val HEIF = setOf("heic", "heif")
+
+    /** Photos Sortr can look at, one way or another. */
+    fun canRead(name: String): Boolean = extension(name).let { it in READABLE || (it in HEIF && WindowsThumbnails.available) }
+
     fun extension(name: String): String = name.substringAfterLast('.', "").lowercase()
 
     fun isMedia(name: String): Boolean = extension(name).let { it in PHOTOS || it in VIDEOS }
@@ -36,6 +42,42 @@ object MediaFiles {
     }
 
     private val NAME_DATE = Regex("""(?<!\d)((?:19|20)\d{2})(\d{2})(\d{2})(?:[_-](\d{2})(\d{2})(\d{2}))?(?!\d)""")
+
+    /** Where a file came from, as the "Not from a camera" page sorts them. */
+    const val ORIGIN_UNKNOWN = 0
+    const val ORIGIN_CAMERA = 1
+    const val ORIGIN_NOT_CAMERA = 2
+
+    /**
+     * A photo is from a camera when it names one (EXIF make or model); phones' own HEIC photos
+     * count too. Everything else (downloaded, saved from an app, received) is not.
+     */
+    fun photoOrigin(name: String, exif: ExifInfo): Int = when {
+        exif.camera != null -> ORIGIN_CAMERA
+        extension(name) in HEIF -> ORIGIN_CAMERA
+        else -> ORIGIN_NOT_CAMERA
+    }
+
+    /**
+     * Videos don't say which camera made them, so their name and folder tell: a camera's
+     * "VID_20240301_101010.mp4", "20240301_101010.mp4", "PXL_…", "IMG_1234.MOV", "GOPR…", "DJI_…",
+     * or anything in a DCIM folder. WhatsApp's "VID-20240301-WA0001.mp4" is not.
+     */
+    fun videoOrigin(folder: String, name: String): Int {
+        val base = name.substringBeforeLast('.')
+        return when {
+            WHATSAPP_NAME.containsMatchIn(base) -> ORIGIN_NOT_CAMERA
+            CAMERA_VIDEO_NAME.matches(base) -> ORIGIN_CAMERA
+            folder.split('/').any { it.equals("DCIM", ignoreCase = true) || it.equals("Camera", ignoreCase = true) } -> ORIGIN_CAMERA
+            else -> ORIGIN_NOT_CAMERA
+        }
+    }
+
+    private val WHATSAPP_NAME = Regex("""-WA\d{3,}""", RegexOption.IGNORE_CASE)
+    private val CAMERA_VIDEO_NAME = Regex(
+        """(?:VID|PXL|MVIMG|IMG|DJI|GOPR|GH\d|GX\d|MAH|MOV|DSC|DSCF|MVI|P\d{3})[_\-]?\d.*|\d{8}_\d{6}.*|C\d{4}""",
+        RegexOption.IGNORE_CASE,
+    )
 
     /** Folders that hold system files, never photos to sort. */
     fun skipFolder(name: String): Boolean =

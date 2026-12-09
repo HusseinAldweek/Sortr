@@ -137,6 +137,11 @@ import org.jetbrains.compose.resources.getPluralString
 import org.jetbrains.compose.resources.getString
 import org.jetbrains.compose.resources.pluralStringResource
 import org.jetbrains.compose.resources.stringResource
+import androidx.compose.runtime.mutableIntStateOf
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.joinAll
+import com.sortr.desktop.resources.face_questions_intro_keys
+import com.sortr.desktop.resources.face_questions_progress
 
 /** Questions skipped this time Sortr is open; they're asked again next time. */
 private var skippedQuestions by mutableStateOf(emptySet<String>())
@@ -228,7 +233,7 @@ fun PeoplePage() {
                 verticalArrangement = Arrangement.spacedBy(18.dp),
                 modifier = Modifier.weight(1f),
             ) {
-                if (state is FaceState.Idle) fullLine { QuestionsCard(all) }
+                if (state is FaceState.Idle) fullLine { QuestionsCard() }
                 if (unsorted.isNotEmpty()) {
                     fullLine {
                         GroupedCard(onClick = { navigator.open(Page.UnsortedFaces) }) {
@@ -351,44 +356,95 @@ private fun PersonTile(person: PersonSummary, chosen: Boolean, choosing: Boolean
 
 /**
  * One question at a time about faces Sortr wasn't sure of: "Is this Sara?" or "Same person?".
- * Yes and No teach the grouping; Skip leaves the question until Sortr is opened again.
+ * Yes and No teach the grouping; Skip leaves the question until Sortr is opened again. The
+ * questions are worked out once and answered from that list, so each answer is instant; the
+ * faces of the next few are read ahead. Y, N and S answer from the keyboard.
  */
 @Composable
-private fun QuestionsCard(everyone: List<PersonSummary>) {
+private fun QuestionsCard() {
     val services = LocalServices.current
     val people = services.people
-    var questions by remember { mutableStateOf<List<Question>>(emptyList()) }
-    LaunchedEffect(everyone, skippedQuestions) { questions = people.questions(skippedQuestions) }
-    val question = questions.firstOrNull() ?: return
+    var queue by remember { mutableStateOf<List<Question>?>(null) }
+    var answered by remember { mutableIntStateOf(0) }
+    // Answers still being saved: the next list is worked out once they're in.
+    val saving = remember { mutableListOf<Job>() }
+    var refills by remember { mutableIntStateOf(0) }
 
-    fun answer(yes: Boolean?) {
-        questions = questions.drop(1)
-        if (yes == null) {
-            skippedQuestions = skippedQuestions + People.key(question)
-        } else {
-            services.scope.launch { people.answer(question, yes) }
+    LaunchedEffect(refills) {
+        saving.toList().joinAll()
+        saving.clear()
+        queue = people.questions(skippedQuestions)
+    }
+    // The next questions' faces, read ahead so they show at once.
+    LaunchedEffect(queue) {
+        queue.orEmpty().take(PRELOAD_QUESTIONS).forEach { question ->
+            when (question) {
+                is Question.IsThis -> listOfNotNull(question.face, question.person.cover)
+                is Question.SamePerson -> listOfNotNull(question.first.cover, question.second.cover)
+            }.forEach { FaceCrops.load(it) }
         }
     }
+    val question = queue?.firstOrNull()
 
+    fun answer(yes: Boolean?) {
+        val current = question ?: return
+        // Questions this answer settles, or that are about someone who's just been merged, go too.
+        val people = when (current) {
+            is Question.IsThis -> emptySet()
+            is Question.SamePerson -> if (yes == true) setOf(current.first.id, current.second.id) else emptySet()
+        }
+        queue = queue.orEmpty().drop(1).filterNot { next ->
+            when (next) {
+                is Question.IsThis -> (current is Question.IsThis && next.face.id == current.face.id) || next.person.id in people
+                is Question.SamePerson -> next.first.id in people || next.second.id in people
+            }
+        }
+        answered++
+        if (yes == null) {
+            skippedQuestions = skippedQuestions + People.key(current)
+        } else {
+            saving += services.scope.launch { services.people.answer(current, yes) }
+        }
+        if (queue.isNullOrEmpty()) refills++
+    }
+
+    KeyHandler(enabled = question != null) { event ->
+        if (event.type != KeyEventType.KeyDown) return@KeyHandler false
+        when (event.key) {
+            Key.Y -> answer(true)
+            Key.N -> answer(false)
+            Key.S -> answer(null)
+            else -> return@KeyHandler false
+        }
+        true
+    }
+
+    val shown = question ?: return
     GroupedCard(Modifier.widthIn(max = 720.dp)) {
         Column(Modifier.padding(16.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Text(stringResource(Res.string.face_questions_title), style = MaterialTheme.typography.titleMedium, modifier = Modifier.weight(1f))
-                Footnote(stringResource(Res.string.face_questions_left, formatCount(questions.size)))
+                Footnote(
+                    if (answered > 0) {
+                        stringResource(Res.string.face_questions_progress, formatCount(answered), formatCount(queue.orEmpty().size))
+                    } else {
+                        stringResource(Res.string.face_questions_left, formatCount(queue.orEmpty().size))
+                    },
+                )
             }
-            Footnote(stringResource(Res.string.face_questions_intro), Modifier.padding(top = 2.dp, bottom = 12.dp))
+            Footnote(stringResource(Res.string.face_questions_intro_keys), Modifier.padding(top = 2.dp, bottom = 12.dp))
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                val (first, second, text) = when (question) {
+                val (first, second, text) = when (shown) {
                     is Question.IsThis -> Triple(
-                        question.face,
-                        question.person.cover,
-                        question.person.name?.let { stringResource(Res.string.face_question_is_this, it) }
+                        shown.face,
+                        shown.person.cover,
+                        shown.person.name?.let { stringResource(Res.string.face_question_is_this, it) }
                             ?: stringResource(Res.string.face_question_is_this_unnamed),
                     )
-                    is Question.SamePerson -> Triple(question.first.cover, question.second.cover, stringResource(Res.string.face_question_same_person))
+                    is Question.SamePerson -> Triple(shown.first.cover, shown.second.cover, stringResource(Res.string.face_question_same_person))
                 }
-                FaceImage(first, Modifier.size(72.dp))
-                FaceImage(second, Modifier.size(72.dp))
+                FaceImage(first, Modifier.size(88.dp))
+                FaceImage(second, Modifier.size(88.dp))
                 Spacer(Modifier.width(4.dp))
                 Text(text, style = MaterialTheme.typography.titleSmall, modifier = Modifier.weight(1f))
                 TintedButton(stringResource(Res.string.face_question_skip), onClick = { answer(null) }, color = MaterialTheme.palette.gray, compact = true)
@@ -398,6 +454,8 @@ private fun QuestionsCard(everyone: List<PersonSummary>) {
         }
     }
 }
+
+private const val PRELOAD_QUESTIONS = 4
 
 /**
  * One person's photos. Choosing photos and clicking Not them takes this person's face off them

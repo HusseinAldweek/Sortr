@@ -29,9 +29,14 @@ import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.withContext
 import java.io.File
 import java.nio.file.Files
+import java.nio.file.attribute.BasicFileAttributeView
+import java.nio.file.attribute.FileTime
 import java.time.Instant
 import java.time.LocalDate
 import java.time.ZoneId
+import java.time.format.TextStyle
+import java.util.Locale
+import kotlin.math.abs
 
 /** Which photos a page or a sorting session covers. */
 sealed interface Selection {
@@ -74,6 +79,12 @@ data class Counts(val total: Int, val toSort: Int, val trashed: Int, val private
 data class EmptyResult(val recycled: Int, val noRecycleBin: List<FileEntity>, val failed: Int)
 
 data class MoveResult(val moved: Int, val failed: Int)
+
+/** A folder arranging by date would fill, and how many photos go into it. */
+data class DateFolder(val folder: File, val year: Int, val count: Int)
+
+/** Why a folder couldn't be moved. */
+enum class FolderMoveProblem { PICKED_FOLDER, INTO_ITSELF, ALREADY_THERE }
 
 /**
  * Everything the screens read and change. Files on disk change only in [emptyTrash],
@@ -167,15 +178,43 @@ class Library(private val db: DesktopDatabase) {
             .map { group -> PhotoGroup(group, ExactCopies.pickKeeper(group.map { it.toPhoto() })) }
             .sortedByDescending { group -> group.files.maxOf { it.dateTaken } }
 
-    /** Photos to sort for [selection]: never decided first, then skipped. */
-    suspend fun toSort(selection: Selection): List<Photo> = when (selection) {
-        Selection.Everything -> dao.toSort(null, null)
-        is Selection.Album -> dao.toSort(selection.root, selection.folder)
+    /**
+     * Photos to sort for [selection]: never decided first, then skipped. Everything and albums
+     * show only [media], in [order]; chosen photos come as they were chosen.
+     */
+    suspend fun toSort(selection: Selection, media: SortMedia = SortMedia.ALL, order: SortOrder = SortOrder.NEWEST): List<Photo> = when (selection) {
+        Selection.Everything -> arrange(dao.toSort(null, null), media, order)
+        is Selection.Album -> arrange(dao.toSort(selection.root, selection.folder), media, order)
         is Selection.Files -> dao.byIds(selection.ids).let { found ->
             val byId = found.associateBy { it.id }
             selection.ids.mapNotNull(byId::get).filter { it.status == "UNREVIEWED" || it.status == "SKIPPED" }
         }
     }.map { it.toPhoto() }
+
+    private fun arrange(files: List<FileEntity>, media: SortMedia, order: SortOrder): List<FileEntity> {
+        val wanted = when (media) {
+            SortMedia.ALL -> files
+            SortMedia.PHOTOS -> files.filter { !it.isVideo }
+            SortMedia.VIDEOS -> files.filter { it.isVideo }
+        }
+        // Skipped photos still come after the ones never decided.
+        val (fresh, skipped) = wanted.partition { it.status != PhotoStatus.SKIPPED.name }
+        fun ordered(list: List<FileEntity>) = when (order) {
+            SortOrder.NEWEST -> list
+            SortOrder.OLDEST -> list.sortedBy { it.dateTaken }
+            SortOrder.BIGGEST -> list.sortedByDescending { it.size }
+            SortOrder.RANDOM -> list.shuffled()
+        }
+        return ordered(fresh) + ordered(skipped)
+    }
+
+    /** Photos and videos still to sort, counted apart. */
+    val toSortByType: Flow<MediaCountsRow> = dao.observeToSortByType().distinctUntilChanged()
+
+    /** Photos and videos that didn't come from a camera, screenshots left out (they have their own place). */
+    fun notFromCamera(): Flow<List<FileEntity>> = dao.observeNotFromCamera()
+        .map { files -> files.filterNot { Sources.matches(it, MediaSource.SCREENSHOTS) } }
+        .flowOn(Dispatchers.Default)
 
     suspend fun file(id: Long): FileEntity? = dao.byId(id)
 
@@ -368,12 +407,12 @@ class Library(private val db: DesktopDatabase) {
     }
 
     /**
-     * For each group, keeps the chosen photo and puts the others in Sortr's Trash. Returns the
+     * For each group, keeps the chosen photos and puts the others in Sortr's Trash. Returns the
      * decisions, for Undo, and how many went to the Trash.
      */
-    suspend fun keepOne(choices: List<Pair<PhotoGroup, Long>>): Pair<List<Long>, Int> {
-        val keep = choices.mapNotNull { (group, keeper) -> group.files.firstOrNull { it.id == keeper && it.status != PhotoStatus.KEPT.name } }
-        val trash = choices.flatMap { (group, keeper) -> group.files.filter { it.id != keeper } }
+    suspend fun keepOne(choices: List<Pair<PhotoGroup, Set<Long>>>): Pair<List<Long>, Int> {
+        val keep = choices.flatMap { (group, keepers) -> group.files.filter { it.id in keepers && it.status != PhotoStatus.KEPT.name } }
+        val trash = choices.flatMap { (group, keepers) -> group.files.filter { it.id !in keepers } }
         return (decideAll(keep, SetupAction.KEEP) + decideAll(trash, SetupAction.TRASH)) to trash.size
     }
 
@@ -540,13 +579,173 @@ class Library(private val db: DesktopDatabase) {
             Files.move(source.toPath(), destination.toPath())
             destination
         }.getOrNull() ?: return false
-        val root = roots.filter { targetDir.absolutePath.startsWith(it) }.maxByOrNull { it.length }
+        val root = roots.filter { targetDir.absoluteFile.startsWith(File(it)) }.maxByOrNull { it.length }
         when {
             root == null -> dao.delete(listOf(file.id))
             keepPending -> dao.relocate(file.id, target.absolutePath, root, Scanner.folderOf(File(root).toPath(), target.toPath()), target.name)
             else -> dao.moved(file.id, target.absolutePath, root, Scanner.folderOf(File(root).toPath(), target.toPath()), target.name)
         }
         return true
+    }
+
+    /**
+     * Moves [files] into [target] (made if needed), after the user confirmed. A folder outside
+     * Sortr's folders is added to them, so the photos stay in Sortr with their decisions.
+     */
+    suspend fun moveTo(files: Collection<FileEntity>, target: File): MoveResult = withContext(Dispatchers.IO) {
+        val roots = rootsWith(target.absoluteFile)
+        var moved = 0
+        var failed = 0
+        val emptied = HashSet<File>()
+        for (file in files) {
+            when (moveFile(file, target.absoluteFile, roots, keepPending = true)) {
+                true -> {
+                    moved++
+                    File(file.path).parentFile?.let { emptied += it }
+                }
+                false -> failed++
+                null -> Unit
+            }
+        }
+        emptied.filter { dir -> roots.none { File(it).absoluteFile == dir.absoluteFile } }.forEach(::removeIfEmpty)
+        MoveResult(moved, failed)
+    }
+
+    /** Sortr's folders, with [folder] added to them when it's outside all of them and holds none. */
+    private suspend fun rootsWith(folder: File): List<String> {
+        val roots = dao.folders().map { it.path }
+        if (roots.any { folder.startsWith(File(it)) || File(it).startsWith(folder) }) return roots
+        addFolder(folder)
+        return roots + folder.absolutePath
+    }
+
+    /** Where arranging by date puts a photo taken at [millis]: "2024" or "2024\03 March" inside [base]. */
+    fun dateFolderOf(base: File, millis: Long, layout: DateLayout): File {
+        val date = Instant.ofEpochMilli(millis).atZone(ZoneId.systemDefault())
+        val year = File(base, date.year.toString())
+        if (layout == DateLayout.YEAR) return year
+        val month = date.month.getDisplayName(TextStyle.FULL_STANDALONE, Locale.getDefault())
+        return File(year, String.format(Locale.ROOT, "%02d", date.monthValue) + " " + month)
+    }
+
+    /**
+     * What arranging by date would move: photos and videos from a camera that aren't in their
+     * date's folder yet. Files in [leaveOut] folders (where the Organize page put screenshots and
+     * the like) stay where they are.
+     */
+    suspend fun datePlan(base: File, layout: DateLayout, leaveOut: List<File>): Pair<List<FileEntity>, List<DateFolder>> =
+        withContext(Dispatchers.Default) {
+            val moving = dao.all().filter { file ->
+                file.status != PhotoStatus.TRASHED.name && file.status != PhotoStatus.VAULTED.name &&
+                    file.camera == MediaFiles.ORIGIN_CAMERA &&
+                    leaveOut.none { File(file.path).startsWith(it) } &&
+                    File(file.path).parentFile?.absoluteFile != dateFolderOf(base, file.dateTaken, layout).absoluteFile
+            }
+            val folders = moving.groupBy { dateFolderOf(base, it.dateTaken, layout) }
+                .map { (folder, list) -> DateFolder(folder, yearOf(list.first().dateTaken), list.size) }
+                .sortedBy { it.folder.path }
+            moving to folders
+        }
+
+    /** Moves each of [files] into its date's folder inside [base], after the user confirmed. */
+    suspend fun arrangeByDate(files: List<FileEntity>, base: File, layout: DateLayout): MoveResult = withContext(Dispatchers.IO) {
+        val roots = rootsWith(base.absoluteFile)
+        var moved = 0
+        var failed = 0
+        val emptied = HashSet<File>()
+        for (file in files) {
+            when (moveFile(file, dateFolderOf(base.absoluteFile, file.dateTaken, layout), roots, keepPending = true)) {
+                true -> {
+                    moved++
+                    File(file.path).parentFile?.let { emptied += it }
+                }
+                false -> failed++
+                null -> Unit
+            }
+        }
+        emptied.filter { dir -> roots.none { File(it).absoluteFile == dir.absoluteFile } }.forEach(::removeIfEmpty)
+        MoveResult(moved, failed)
+    }
+
+    /**
+     * Photos whose date on disk is off from when they were taken (by the photo's EXIF, or the
+     * date in its name) by more than a minute: Windows and phones list those in the wrong place.
+     */
+    suspend fun wrongDates(): List<FileEntity> = withContext(Dispatchers.Default) {
+        dao.all().filter { file ->
+            file.status != PhotoStatus.TRASHED.name && file.status != PhotoStatus.VAULTED.name && file.analysed &&
+                abs(file.modified - file.dateTaken) > DATE_SLACK_MS
+        }
+    }
+
+    /** Sets each file's dates on disk to when it was taken, after the user confirmed. Returns how many couldn't be. */
+    suspend fun fixDates(files: List<FileEntity>): Int = withContext(Dispatchers.IO) {
+        var failed = 0
+        for (file in files) {
+            val time = FileTime.fromMillis(file.dateTaken)
+            val done = runCatching {
+                Files.getFileAttributeView(File(file.path).toPath(), BasicFileAttributeView::class.java).setTimes(time, null, time)
+            }.isSuccess
+            if (done) {
+                // What Windows stores may be rounded: the scan must see the file as unchanged.
+                dao.setModified(file.id, File(file.path).lastModified())
+            } else {
+                failed++
+            }
+        }
+        failed
+    }
+
+    /**
+     * Moves an album's folder, with everything in it, into [destination], after the user
+     * confirmed. A folder outside Sortr's folders becomes one of them. Returns null when it
+     * moved, or why it couldn't.
+     */
+    suspend fun moveAlbum(album: Album, destination: File): Pair<FolderMoveProblem?, MoveResult> = withContext(Dispatchers.IO) {
+        val none = MoveResult(0, 0)
+        if (album.isPickedFolder) return@withContext FolderMoveProblem.PICKED_FOLDER to none
+        val source = File(album.path).absoluteFile
+        val into = destination.absoluteFile
+        if (into.startsWith(source)) return@withContext FolderMoveProblem.INTO_ITSELF to none
+        if (source.parentFile == into) return@withContext FolderMoveProblem.ALREADY_THERE to none
+        val target = freeName(into, source.name)
+        val rows = dao.under(album.root, album.folder)
+        Files.createDirectories(into.toPath())
+        // The same drive: one rename. Another drive: file by file, then the empty folders go.
+        val whole = runCatching { Files.move(source.toPath(), target.toPath()) }.isSuccess
+        var failed = 0
+        if (!whole) {
+            source.walkTopDown().filter { it.isFile }.forEach { file ->
+                val to = File(target, file.relativeTo(source).path)
+                val ok = runCatching {
+                    Files.createDirectories(to.parentFile.toPath())
+                    Files.move(file.toPath(), to.toPath())
+                }.isSuccess
+                if (!ok) failed++
+            }
+            source.walkBottomUp().filter { it.isDirectory }.forEach(::removeIfEmpty)
+        }
+        val inLibrary = dao.folders().map { it.path }.filter { target.startsWith(File(it)) }.maxByOrNull { it.length }
+        val root = inLibrary ?: target.absolutePath.also { rootsWith(target) }
+        var moved = 0
+        db.useWriterConnection { connection ->
+            connection.immediateTransaction {
+                rows.forEach { file ->
+                    val now = File(File(target, file.folder.removePrefix(album.folder)), file.name)
+                    if (now.exists() && !File(file.path).exists()) {
+                        dao.relocate(file.id, now.absolutePath, root, Scanner.folderOf(File(root).toPath(), now.toPath()), file.name)
+                        moved++
+                    }
+                }
+                dao.pendingNow().forEach { file ->
+                    val waiting = file.pendingMove ?: return@forEach
+                    if (waiting == source.absolutePath || waiting.startsWith(source.absolutePath + File.separator)) {
+                        dao.setPendingMove(listOf(file.id), target.absolutePath + waiting.removePrefix(source.absolutePath))
+                    }
+                }
+            }
+        }
+        null to MoveResult(moved, failed)
     }
 
     /** Removes a folder only when nothing at all is left in it, not even a hidden file. */
@@ -635,6 +834,7 @@ class Library(private val db: DesktopDatabase) {
         private const val DAY = 24 * 60 * 60 * 1000L
         private const val TALLY_DELETED = "deleted"
         private const val TALLY_FREED = "freed"
+        private const val DATE_SLACK_MS = 60_000L
 
         /** [name], or "name (2).jpg" and so on if a file with that name is already there. */
         fun freeName(dir: File, name: String): File {

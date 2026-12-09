@@ -56,6 +56,12 @@ import org.jetbrains.compose.resources.stringResource
 import java.awt.Desktop
 import java.awt.FileDialog
 import java.awt.Frame
+import com.sortr.desktop.data.FileEntity
+import com.sortr.desktop.data.ImageReading
+import java.awt.Toolkit
+import java.awt.datatransfer.DataFlavor
+import java.awt.datatransfer.Transferable
+import java.awt.datatransfer.UnsupportedFlavorException
 import java.io.File
 import java.text.NumberFormat
 import java.time.Instant
@@ -115,14 +121,47 @@ object SystemFiles {
         }
     }
 
-    fun chooseFolder(title: String): File? {
+    /** Windows' folder picker, opened at [start] when given. */
+    fun chooseFolder(title: String, start: File? = null): File? {
         val chooser = JFileChooser().apply {
             dialogTitle = title
             fileSelectionMode = JFileChooser.DIRECTORIES_ONLY
             isAcceptAllFileFilterUsed = false
+            if (start != null) {
+                val existing = generateSequence(start) { it.parentFile }.firstOrNull { it.isDirectory }
+                if (existing != null) currentDirectory = existing.parentFile ?: existing
+                if (existing == start) selectedFile = start
+            }
         }
         return if (chooser.showOpenDialog(null) == JFileChooser.APPROVE_OPTION) chooser.selectedFile else null
     }
+
+    /**
+     * Puts photos on the clipboard, to paste in File Explorer, WhatsApp, an email and so on: as
+     * files, and a single photo also as a picture.
+     */
+    fun copy(files: List<FileEntity>) {
+        if (files.isEmpty()) return
+        val list = files.map { File(it.path) }
+        val picture = files.singleOrNull()?.takeIf { !it.isVideo }?.let { file ->
+            runCatching { ImageReading.readScaled(File(file.path), CLIPBOARD_SIDE)?.image }.getOrNull()
+        }
+        val flavors = listOfNotNull(DataFlavor.javaFileListFlavor, picture?.let { DataFlavor.imageFlavor }).toTypedArray()
+        val contents = object : Transferable {
+            override fun getTransferDataFlavors(): Array<DataFlavor> = flavors
+
+            override fun isDataFlavorSupported(flavor: DataFlavor): Boolean = flavor in flavors
+
+            override fun getTransferData(flavor: DataFlavor): Any = when (flavor) {
+                DataFlavor.javaFileListFlavor -> list
+                DataFlavor.imageFlavor -> picture ?: throw UnsupportedFlavorException(flavor)
+                else -> throw UnsupportedFlavorException(flavor)
+            }
+        }
+        runCatching { Toolkit.getDefaultToolkit().systemClipboard.setContents(contents, null) }
+    }
+
+    private const val CLIPBOARD_SIDE = 4096
 
     fun chooseSaveFile(title: String, suggested: String, extension: String = "json"): File? {
         val dialog = FileDialog(null as Frame?, title, FileDialog.SAVE).apply {

@@ -66,6 +66,9 @@ data class FileEntity(
     /** Faces: 0 not looked for yet, 1 done, 2 done with the small-faces look, 3 done but a group photo worth a closer look. */
     @ColumnInfo(defaultValue = "0")
     val facesScanned: Int = 0,
+    /** Where it came from: a [MediaFiles.ORIGIN_UNKNOWN], [MediaFiles.ORIGIN_CAMERA] or [MediaFiles.ORIGIN_NOT_CAMERA]. */
+    @ColumnInfo(defaultValue = "0")
+    val camera: Int = 0,
 )
 
 /** A face in a photo. The box is in fractions of the upright photo; [embedding] is SFace's 128 numbers. */
@@ -149,8 +152,21 @@ data class RecentRow(
     @Embedded val file: FileEntity,
 )
 
-/** Counts for Home's Clean up tiles: blurry and plain photos not kept, videos and large files still to sort. */
-data class QuickCountsRow(val blurry: Int, val plain: Int, val videos: Int, val large: Int)
+/**
+ * Counts for Home's Clean up tiles: blurry and plain photos not kept; videos and large files,
+ * all of them (as their pages show) and those still to sort.
+ */
+data class QuickCountsRow(
+    val blurry: Int,
+    val plain: Int,
+    val videos: Int,
+    val large: Int,
+    val allVideos: Int = 0,
+    val allLarge: Int = 0,
+)
+
+/** Photos and videos still to sort. */
+data class MediaCountsRow(val photos: Int, val videos: Int)
 
 /** How many photos were sorted on [day] (yyyy-MM-dd). */
 data class DayCountRow(val day: String, val count: Int)
@@ -191,7 +207,7 @@ interface FileDao {
 
     @Query(
         "UPDATE files SET size = :size, modified = :modified, dateTaken = :modified, analysed = 0, dHash = NULL, " +
-            "blurScore = NULL, detail = NULL, exposure = NULL, contentHash = NULL, facesScanned = 0 WHERE id = :id",
+            "blurScore = NULL, detail = NULL, exposure = NULL, contentHash = NULL, facesScanned = 0, camera = 0 WHERE id = :id",
     )
     suspend fun markChanged(id: Long, size: Long, modified: Long)
 
@@ -209,9 +225,37 @@ interface FileDao {
 
     @Query(
         "UPDATE files SET analysed = 1, width = :width, height = :height, dateTaken = :dateTaken, dHash = :dHash, " +
-            "blurScore = :blurScore, detail = :detail, exposure = :exposure WHERE id = :id",
+            "blurScore = :blurScore, detail = :detail, exposure = :exposure, camera = :camera WHERE id = :id",
     )
-    suspend fun setAnalysis(id: Long, width: Int, height: Int, dateTaken: Long, dHash: Long?, blurScore: Double?, detail: Double?, exposure: Double?)
+    suspend fun setAnalysis(id: Long, width: Int, height: Int, dateTaken: Long, dHash: Long?, blurScore: Double?, detail: Double?, exposure: Double?, camera: Int)
+
+    /** HEIC photos checked before Sortr could read them are checked again. */
+    @Query(
+        "UPDATE files SET analysed = 0, facesScanned = 0 WHERE isVideo = 0 AND analysed = 1 AND blurScore IS NULL " +
+            "AND (lower(name) LIKE '%.heic' OR lower(name) LIKE '%.heif')",
+    )
+    suspend fun recheckHeif()
+
+    /** Files checked before Sortr looked at where they came from. */
+    @Query("SELECT * FROM files WHERE camera = 0 AND analysed = 1 LIMIT :limit")
+    suspend fun originUnknown(limit: Int): List<FileEntity>
+
+    @Query("UPDATE files SET camera = :camera WHERE id = :id")
+    suspend fun setOrigin(id: Long, camera: Int)
+
+    /** The file's date on disk was set to [modified] by Sortr. */
+    @Query("UPDATE files SET modified = :modified WHERE id = :id")
+    suspend fun setModified(id: Long, modified: Long)
+
+    /** Photos (and videos) that didn't come from a camera: downloaded, saved from apps, received. */
+    @Query("SELECT * FROM files WHERE camera = 2 AND status NOT IN ('TRASHED', 'VAULTED') ORDER BY dateTaken DESC")
+    fun observeNotFromCamera(): Flow<List<FileEntity>>
+
+    @Query(
+        "SELECT COALESCE(SUM(CASE WHEN isVideo = 0 THEN 1 ELSE 0 END), 0) AS photos, " +
+            "COALESCE(SUM(CASE WHEN isVideo = 1 THEN 1 ELSE 0 END), 0) AS videos FROM files WHERE status IN ('UNREVIEWED', 'SKIPPED')",
+    )
+    fun observeToSortByType(): Flow<MediaCountsRow>
 
     /** Files that share their size with another file and haven't been fingerprinted yet. */
     @Query(
@@ -283,7 +327,9 @@ interface FileDao {
             "COALESCE(SUM(CASE WHEN isVideo = 0 AND blurScore >= 0 AND blurScore < :threshold AND detail >= :plain AND status != 'KEPT' THEN 1 ELSE 0 END), 0) AS blurry, " +
             "COALESCE(SUM(CASE WHEN isVideo = 0 AND detail >= 0 AND detail < :plain AND status != 'KEPT' THEN 1 ELSE 0 END), 0) AS plain, " +
             "COALESCE(SUM(CASE WHEN isVideo = 1 AND status IN ('UNREVIEWED', 'SKIPPED') THEN 1 ELSE 0 END), 0) AS videos, " +
-            "COALESCE(SUM(CASE WHEN size >= :large AND status IN ('UNREVIEWED', 'SKIPPED') THEN 1 ELSE 0 END), 0) AS large " +
+            "COALESCE(SUM(CASE WHEN size >= :large AND status IN ('UNREVIEWED', 'SKIPPED') THEN 1 ELSE 0 END), 0) AS large, " +
+            "COALESCE(SUM(CASE WHEN isVideo = 1 THEN 1 ELSE 0 END), 0) AS allVideos, " +
+            "COALESCE(SUM(CASE WHEN size >= :large THEN 1 ELSE 0 END), 0) AS allLarge " +
             "FROM files WHERE status NOT IN ('TRASHED', 'VAULTED')",
     )
     fun observeQuickCounts(threshold: Double, plain: Double, large: Long): Flow<QuickCountsRow>
@@ -318,7 +364,7 @@ interface FileDao {
     suspend fun biggestVideosNow(limit: Int): List<FileEntity>
 
     @Query(
-        "SELECT root, folder, COUNT(*) AS count, MAX(CASE WHEN isVideo = 0 THEN path END) AS cover, " +
+        "SELECT root, folder, COUNT(*) AS count, COALESCE(MAX(CASE WHEN isVideo = 0 THEN path END), MAX(path)) AS cover, " +
             "SUM(size) AS size, MAX(dateTaken) AS newest FROM files " +
             "WHERE status NOT IN ('TRASHED', 'VAULTED') GROUP BY root, folder ORDER BY root, folder",
     )
@@ -426,6 +472,21 @@ interface FaceDao {
 
     @Query("UPDATE files SET facesScanned = 0")
     suspend fun forgetScans()
+
+    /** Screenshots left out of face scanning get looked at after all. */
+    @Query("UPDATE files SET facesScanned = 0 WHERE facesScanned = 4")
+    suspend fun forgetSkipped()
+
+    /** Photos with at least one face, for leaving screenshots out. */
+    @Query("SELECT * FROM files WHERE id IN (SELECT DISTINCT fileId FROM faces)")
+    suspend fun withFaces(): List<FileEntity>
+
+    /** Photos looked at for faces where none were found, newest first. */
+    @Query(
+        "SELECT * FROM files WHERE isVideo = 0 AND facesScanned IN (1, 2, 3) AND status NOT IN ('TRASHED', 'VAULTED') " +
+            "AND id NOT IN (SELECT DISTINCT fileId FROM faces) ORDER BY dateTaken DESC",
+    )
+    fun observeNoFaces(): Flow<List<FileEntity>>
 
     @Insert
     suspend fun insertFaces(faces: List<FaceEntity>): List<Long>
@@ -564,9 +625,9 @@ interface VaultDao {
         FolderEntity::class, FileEntity::class, ActionEntity::class, FaceEntity::class, PersonEntity::class, ApartEntity::class,
         VaultItemEntity::class, TallyEntity::class,
     ],
-    version = 4,
+    version = 5,
     exportSchema = true,
-    autoMigrations = [AutoMigration(from = 1, to = 2), AutoMigration(from = 2, to = 3), AutoMigration(from = 3, to = 4)],
+    autoMigrations = [AutoMigration(from = 1, to = 2), AutoMigration(from = 2, to = 3), AutoMigration(from = 3, to = 4), AutoMigration(from = 4, to = 5)],
 )
 abstract class DesktopDatabase : RoomDatabase() {
     abstract fun files(): FileDao

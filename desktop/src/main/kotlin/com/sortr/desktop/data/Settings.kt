@@ -7,6 +7,24 @@ import kotlinx.coroutines.flow.asStateFlow
 import java.io.File
 import java.util.Properties
 
+/** What a sorting session shows: photos and videos, only photos, or only videos. */
+enum class SortMedia { ALL, PHOTOS, VIDEOS }
+
+/** The order photos come in while sorting. */
+enum class SortOrder { NEWEST, OLDEST, BIGGEST, RANDOM }
+
+/** Light or dark, or as Windows is set. */
+enum class ThemeMode { SYSTEM, LIGHT, DARK }
+
+/** Folders by date: one per year, or one per month inside each year. */
+enum class DateLayout { YEAR, YEAR_MONTH }
+
+/** The Organize page's tools, each remembering the folder last used. */
+enum class OrganizeKind { SCREENSHOTS, NOT_CAMERA, NO_FACES, BY_DATE, MOVE_FOLDER }
+
+/** Where the window was and how big, for next time. */
+data class WindowBounds(val x: Int, val y: Int, val width: Int, val height: Int, val maximized: Boolean)
+
 /** Sortr's own settings, in a small text file in the app-data folder. */
 class Settings(private val file: File) {
 
@@ -86,6 +104,98 @@ class Settings(private val file: File) {
         save()
     }
 
+    private inline fun <reified E : Enum<E>> enumSetting(key: String, default: E): E =
+        properties.getProperty(key)?.let { name -> enumValues<E>().firstOrNull { it.name == name } } ?: default
+
+    private fun put(key: String, value: String?) {
+        if (value == null) properties.remove(key) else properties.setProperty(key, value)
+        save()
+    }
+
+    private val _sortMedia = MutableStateFlow(enumSetting(SORT_MEDIA, SortMedia.ALL))
+    val sortMedia: StateFlow<SortMedia> = _sortMedia.asStateFlow()
+
+    fun setSortMedia(media: SortMedia) {
+        _sortMedia.value = media
+        put(SORT_MEDIA, media.name)
+    }
+
+    private val _sortOrder = MutableStateFlow(enumSetting(SORT_ORDER, SortOrder.NEWEST))
+    val sortOrder: StateFlow<SortOrder> = _sortOrder.asStateFlow()
+
+    fun setSortOrder(order: SortOrder) {
+        _sortOrder.value = order
+        put(SORT_ORDER, order.name)
+    }
+
+    private val _theme = MutableStateFlow(enumSetting(THEME, ThemeMode.SYSTEM))
+    val theme: StateFlow<ThemeMode> = _theme.asStateFlow()
+
+    fun setTheme(mode: ThemeMode) {
+        _theme.value = mode
+        put(THEME, mode.name)
+    }
+
+    /** A single click opens a photo (true) or chooses it (false, the default; a double click opens). */
+    private val _clickOpens = MutableStateFlow(properties.getProperty(CLICK_OPENS).toBoolean())
+    val clickOpens: StateFlow<Boolean> = _clickOpens.asStateFlow()
+
+    fun setClickOpens(on: Boolean) {
+        _clickOpens.value = on
+        put(CLICK_OPENS, on.toString())
+    }
+
+    /** How big photos are in the grids, in dp. */
+    private val _tileSize = MutableStateFlow(properties.getProperty(TILE_SIZE)?.toIntOrNull()?.coerceIn(MIN_TILE, MAX_TILE) ?: DEFAULT_TILE)
+    val tileSize: StateFlow<Int> = _tileSize.asStateFlow()
+
+    fun setTileSize(size: Int) {
+        _tileSize.value = size.coerceIn(MIN_TILE, MAX_TILE)
+        put(TILE_SIZE, _tileSize.value.toString())
+    }
+
+    /** Screenshots aren't looked at for faces (on unless turned off). */
+    private val _skipScreenshotFaces = MutableStateFlow(properties.getProperty(SKIP_SCREENSHOT_FACES)?.toBoolean() ?: true)
+    val skipScreenshotFaces: StateFlow<Boolean> = _skipScreenshotFaces.asStateFlow()
+
+    fun setSkipScreenshotFaces(on: Boolean) {
+        _skipScreenshotFaces.value = on
+        put(SKIP_SCREENSHOT_FACES, on.toString())
+    }
+
+    /** New photos in the folders are picked up while Sortr is open (on unless turned off). */
+    private val _watchFolders = MutableStateFlow(properties.getProperty(WATCH_FOLDERS)?.toBoolean() ?: true)
+    val watchFolders: StateFlow<Boolean> = _watchFolders.asStateFlow()
+
+    fun setWatchFolders(on: Boolean) {
+        _watchFolders.value = on
+        put(WATCH_FOLDERS, on.toString())
+    }
+
+    private val _dateLayout = MutableStateFlow(enumSetting(DATE_LAYOUT, DateLayout.YEAR_MONTH))
+    val dateLayout: StateFlow<DateLayout> = _dateLayout.asStateFlow()
+
+    fun setDateLayout(layout: DateLayout) {
+        _dateLayout.value = layout
+        put(DATE_LAYOUT, layout.name)
+    }
+
+    /** The folder last picked for one of the Organize page's tools. */
+    fun organizeFolder(kind: OrganizeKind): String? = properties.getProperty("folder.${kind.name}")
+
+    fun setOrganizeFolder(kind: OrganizeKind, path: String) = put("folder.${kind.name}", path)
+
+    val windowBounds: WindowBounds?
+        get() {
+            val parts = properties.getProperty(WINDOW)?.split(',') ?: return null
+            if (parts.size != 5) return null
+            val numbers = parts.take(4).map { it.toIntOrNull() ?: return null }
+            return WindowBounds(numbers[0], numbers[1], numbers[2], numbers[3], parts[4].toBoolean())
+        }
+
+    fun setWindowBounds(bounds: WindowBounds) =
+        put(WINDOW, listOf(bounds.x, bounds.y, bounds.width, bounds.height, bounds.maximized).joinToString(","))
+
     fun setRapidMode(on: Boolean) {
         _rapidMode.value = on
         properties.setProperty(RAPID, on.toString())
@@ -132,19 +242,32 @@ class Settings(private val file: File) {
         }
     }
 
-    private companion object {
-        const val SETUPS = "swipeSetups"
-        const val ACTIVE = "activeSetup"
-        const val RAPID = "rapidMode"
-        const val DAILY_GOAL = "dailyGoal"
-        const val GF_UNLOCKED = "gfUnlocked"
-        const val GF_ENABLED = "gfEnabled"
-        const val ALBUM_SORT = "albumSort"
-        const val FACE_THRESHOLD = "faceThreshold"
-        const val SMALL_FACES = "smallFaces"
-        const val LAST_REGROUP = "lastRegroup"
+    companion object {
+        const val MIN_TILE = 90
+        const val MAX_TILE = 320
+        const val DEFAULT_TILE = 150
+
+        private const val SETUPS = "swipeSetups"
+        private const val ACTIVE = "activeSetup"
+        private const val RAPID = "rapidMode"
+        private const val DAILY_GOAL = "dailyGoal"
+        private const val GF_UNLOCKED = "gfUnlocked"
+        private const val GF_ENABLED = "gfEnabled"
+        private const val ALBUM_SORT = "albumSort"
+        private const val FACE_THRESHOLD = "faceThreshold"
+        private const val SMALL_FACES = "smallFaces"
+        private const val LAST_REGROUP = "lastRegroup"
+        private const val SORT_MEDIA = "sortMedia"
+        private const val SORT_ORDER = "sortOrder"
+        private const val THEME = "theme"
+        private const val CLICK_OPENS = "clickOpens"
+        private const val TILE_SIZE = "tileSize"
+        private const val SKIP_SCREENSHOT_FACES = "skipScreenshotFaces"
+        private const val WATCH_FOLDERS = "watchFolders"
+        private const val DATE_LAYOUT = "dateLayout"
+        private const val WINDOW = "window"
 
         /** GF's setup id; the same as BuiltInSetups.GF_ID. */
-        const val GF_SETUP = -2L
+        private const val GF_SETUP = -2L
     }
 }

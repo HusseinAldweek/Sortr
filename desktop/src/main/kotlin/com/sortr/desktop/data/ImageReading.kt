@@ -23,10 +23,52 @@ class ScaledPhoto(val image: BufferedImage, val fullWidth: Int, val fullHeight: 
 object ImageReading {
 
     fun readScaled(file: File, maxSide: Int): ScaledPhoto? {
-        val exif = if (MediaFiles.extension(file.name) in setOf("jpg", "jpeg")) Exif.read(file) else ExifInfo()
+        val extension = MediaFiles.extension(file.name)
+        if (extension in MediaFiles.HEIF || extension in MediaFiles.VIDEOS) return readWithWindows(file, maxSide, heif = extension in MediaFiles.HEIF)
+        val exif = if (extension in setOf("jpg", "jpeg", "tif", "tiff")) Exif.read(file) else ExifInfo()
         val decoded = readWithImageIo(file, maxSide) ?: runCatching { file.readBytes() }.getOrNull()?.let { readWithSkia(it, maxSide) } ?: return null
         return upright(decoded, maxSide, exif)
     }
+
+    /**
+     * HEIC photos and video frames, as Windows draws them. Windows already turns HEIC photos the
+     * right way up; their full size comes from the file itself.
+     */
+    private fun readWithWindows(file: File, maxSide: Int, heif: Boolean): ScaledPhoto? {
+        val image = WindowsThumbnails.read(file, maxSide) ?: return null
+        val exif = if (heif) Exif.read(file) else ExifInfo()
+        val full = if (heif) heifSize(file) else null
+        val fitted = fit(image, maxSide)
+        return ScaledPhoto(fitted, full?.first ?: image.width, full?.second ?: image.height, exif.copy(orientation = 1))
+    }
+
+    /**
+     * A HEIC photo's size, from its "ispe" boxes near the start: the biggest one is the photo
+     * (the others are its tiles and thumbnail).
+     */
+    fun heifSize(file: File): Pair<Int, Int>? = runCatching {
+        val head = file.inputStream().use { it.readNBytes(HEIF_HEAD) }
+        var best: Pair<Int, Int>? = null
+        var at = 0
+        while (at + 16 <= head.size) {
+            if (head[at] == 'i'.code.toByte() && head[at + 1] == 's'.code.toByte() && head[at + 2] == 'p'.code.toByte() && head[at + 3] == 'e'.code.toByte()) {
+                val width = int32(head, at + 8)
+                val height = int32(head, at + 12)
+                if (width in 1..100_000 && height in 1..100_000 && width.toLong() * height > (best?.let { it.first.toLong() * it.second } ?: 0)) {
+                    best = width to height
+                }
+                at += 16
+            } else {
+                at++
+            }
+        }
+        best
+    }.getOrNull()
+
+    private fun int32(b: ByteArray, at: Int): Int =
+        ((b[at].toInt() and 0xFF) shl 24) or ((b[at + 1].toInt() and 0xFF) shl 16) or ((b[at + 2].toInt() and 0xFF) shl 8) or (b[at + 3].toInt() and 0xFF)
+
+    private const val HEIF_HEAD = 64 * 1024
 
     /** The same from a photo held in memory, as the vault's are: nothing is written to disk. */
     fun readScaled(bytes: ByteArray, maxSide: Int): ScaledPhoto? {

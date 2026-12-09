@@ -18,6 +18,9 @@ import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.compose.foundation.LocalContextMenuRepresentation
+import androidx.compose.foundation.DarkDefaultContextMenuRepresentation
+import androidx.compose.foundation.LightDefaultContextMenuRepresentation
 
 /*
  * The phone's look on the PC: a light grey page with white rounded cards in light mode, black
@@ -193,7 +196,12 @@ fun SortrTheme(
         ) {
             // Pages draw their own background instead of sitting in a Surface, so text and icons
             // would otherwise stay black on the dark page.
-            CompositionLocalProvider(LocalContentColor provides colors.onBackground, content = content)
+            CompositionLocalProvider(
+                LocalContentColor provides colors.onBackground,
+                // Right-click menus follow light and dark too.
+                LocalContextMenuRepresentation provides if (darkTheme) DarkDefaultContextMenuRepresentation else LightDefaultContextMenuRepresentation,
+                content = content,
+            )
         }
     }
 }

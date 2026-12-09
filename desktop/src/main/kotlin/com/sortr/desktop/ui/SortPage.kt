@@ -98,6 +98,14 @@ import org.jetbrains.compose.resources.pluralStringResource
 import org.jetbrains.compose.resources.stringResource
 import java.io.File
 import kotlin.math.abs
+import com.sortr.desktop.data.SortMedia
+import com.sortr.desktop.data.Selection
+import androidx.compose.foundation.layout.width
+import com.sortr.desktop.resources.sort_media_all
+import com.sortr.desktop.resources.sort_media_photos
+import com.sortr.desktop.resources.sort_media_videos
+import com.sortr.desktop.resources.sort_title_photos
+import com.sortr.desktop.resources.sort_title_videos
 
 /**
  * Sorting by swiping: drag the photo with the mouse, press an arrow key or click a button.
@@ -137,12 +145,17 @@ fun SortPage(page: Page.Sort) {
     val setup = BuiltInSetups.find(activeId, setups, gfEnabled)
     val albums by library.albums().collectAsState(emptyList())
     val pending by library.pendingMoves().collectAsState(emptyList())
+    // Everything and albums follow Home's choice of photos, videos or both, in the order chosen in Settings.
+    val choosesMedia = page.selection !is Selection.Files
+    val media by settings.sortMedia.collectAsState()
+    val order by settings.sortOrder.collectAsState()
+    val shownMedia = if (choosesMedia) media else SortMedia.ALL
 
     val offset = remember(page) { Animatable(Offset.Zero, Offset.VectorConverter) }
 
-    LaunchedEffect(page) {
+    LaunchedEffect(page, shownMedia) {
         library.pruneUndo()
-        deck = SwipeDeck(library.toSort(page.selection))
+        deck = SwipeDeck(library.toSort(page.selection, shownMedia, order))
         version++
     }
     LaunchedEffect(version) {
@@ -174,7 +187,7 @@ fun SortPage(page: Page.Sort) {
                 if (rapid) flash = shown
             } catch (e: IllegalStateException) {
                 // The photo's folder was removed meanwhile: start again with what's left.
-                deck = SwipeDeck(library.toSort(page.selection))
+                deck = SwipeDeck(library.toSort(page.selection, shownMedia, order))
                 messages.show { getString(Res.string.sort_photo_gone) }
             } finally {
                 offset.snapTo(Offset.Zero)
@@ -246,7 +259,11 @@ fun SortPage(page: Page.Sort) {
     // Reading the version here redraws the page whenever the deck changes.
     val d = deck.takeIf { version >= 0 }
     val title = page.title ?: when (page.kind) {
-        SortKind.EVERYTHING, SortKind.ALBUM -> stringResource(Res.string.sort_title)
+        SortKind.EVERYTHING, SortKind.ALBUM -> when (shownMedia) {
+            SortMedia.ALL -> stringResource(Res.string.sort_title)
+            SortMedia.PHOTOS -> stringResource(Res.string.sort_title_photos)
+            SortMedia.VIDEOS -> stringResource(Res.string.sort_title_videos)
+        }
         SortKind.QUICK_CLEAN -> stringResource(Res.string.quick_clean_title)
         SortKind.CHOSEN -> stringResource(Res.string.sort_title_chosen)
     }
@@ -257,6 +274,21 @@ fun SortPage(page: Page.Sort) {
         },
         onBack = navigator::back,
         actions = {
+            if (choosesMedia) {
+                SegmentedControl(
+                    options = SortMedia.entries,
+                    selected = media,
+                    label = {
+                        when (it) {
+                            SortMedia.ALL -> stringResource(Res.string.sort_media_all)
+                            SortMedia.PHOTOS -> stringResource(Res.string.sort_media_photos)
+                            SortMedia.VIDEOS -> stringResource(Res.string.sort_media_videos)
+                        }
+                    },
+                    onSelect = settings::setSortMedia,
+                    modifier = Modifier.width(300.dp),
+                )
+            }
             TintedButton(
                 text = stringResource(Res.string.sort_rapid),
                 onClick = ::toggleRapid,

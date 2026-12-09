@@ -142,6 +142,7 @@ import org.jetbrains.compose.resources.pluralStringResource
 import org.jetbrains.compose.resources.stringResource
 import java.io.File
 import java.time.LocalDate
+import androidx.compose.ui.input.pointer.isShiftPressed
 
 /** Small pictures of vault photos, decrypted into memory; emptied whenever the vault locks. */
 private object VaultPictures {
@@ -562,6 +563,7 @@ private fun WaitingCard(count: Int, enabled: Boolean, onMove: () -> Unit) {
 @Composable
 private fun WaitingTile(files: List<FileEntity>, index: Int, selection: GridSelection) {
     val viewer = LocalViewer.current
+    val clickOpens by LocalServices.current.settings.clickOpens.collectAsState()
     val file = files[index]
     val chosen = file.id in selection.ids
     Box(
@@ -569,12 +571,12 @@ private fun WaitingTile(files: List<FileEntity>, index: Int, selection: GridSele
             .aspectRatio(1f)
             .clip(RoundedCornerShape(6.dp))
             .then(if (chosen) Modifier.border(3.dp, MaterialTheme.colorScheme.primary, RoundedCornerShape(6.dp)) else Modifier)
-            .pointerInput(file.id, files) {
+            .pointerInput(file.id, files, clickOpens) {
                 awaitEachGesture {
                     awaitFirstDown()
                     val keys = currentEvent.keyboardModifiers
                     waitForUpOrCancellation() ?: return@awaitEachGesture
-                    if (selection.click(files, index, ctrl = keys.isCtrlPressed || keys.isMetaPressed, shift = false)) viewer.open(files, index)
+                    if (selection.click(files, index, ctrl = keys.isCtrlPressed || keys.isMetaPressed, shift = keys.isShiftPressed, clickOpens = clickOpens)) viewer.open(files, index)
                 }
             },
     ) {

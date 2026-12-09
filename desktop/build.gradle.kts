@@ -70,6 +70,8 @@ dependencies {
     implementation(libs.desktop.compose.resources)
     // Only the image loader itself: no coil-network module, so it can't fetch anything.
     implementation(libs.coil.compose)
+    // Windows' own thumbnails (HEIC photos, video frames), as File Explorer shows them.
+    implementation(libs.jna.platform)
     implementation(libs.room.runtime)
     implementation(libs.sqlite.bundled)
     ksp(libs.room.compiler)

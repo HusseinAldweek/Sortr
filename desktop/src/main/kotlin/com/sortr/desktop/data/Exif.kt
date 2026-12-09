@@ -7,27 +7,41 @@ import java.time.ZoneId
 import java.time.ZoneOffset
 import java.time.format.DateTimeFormatter
 
-/** The two things Sortr needs from a JPEG's EXIF block: which way up it is, and when it was taken. */
+/** What Sortr needs from a photo's EXIF block: which way up it is, when it was taken, and by what camera. */
 data class ExifInfo(
     /** EXIF orientation, 1 (upright) to 8. */
     val orientation: Int = 1,
     /** Epoch millis, or null when the photo doesn't say. */
     val takenAt: Long? = null,
+    /** The camera's maker and model ("samsung SM-A356E"), or null when the photo names none. */
+    val camera: String? = null,
 )
 
-/** A small EXIF reader: only the start of the file is read, and anything odd gives the defaults. */
+/**
+ * A small EXIF reader for JPEG, TIFF and HEIC: only the start of the file is read, and anything
+ * odd gives the defaults.
+ */
 object Exif {
 
     private const val HEAD_BYTES = 128 * 1024
+
+    /** HEIC keeps its EXIF block wherever the camera put it: further in is looked at too. */
+    private const val HEIF_HEAD_BYTES = 1024 * 1024
     private val DATE = DateTimeFormatter.ofPattern("yyyy:MM:dd HH:mm:ss")
 
     fun read(file: File): ExifInfo = runCatching {
-        val head = file.inputStream().use { it.readNBytes(HEAD_BYTES) }
+        val heif = MediaFiles.extension(file.name) in MediaFiles.HEIF
+        val head = file.inputStream().use { it.readNBytes(if (heif) HEIF_HEAD_BYTES else HEAD_BYTES) }
         parse(head)
     }.getOrDefault(ExifInfo())
 
     fun parse(bytes: ByteArray): ExifInfo {
-        if (bytes.size < 4 || u8(bytes, 0) != 0xFF || u8(bytes, 1) != 0xD8) return ExifInfo()
+        if (bytes.size < 8) return ExifInfo()
+        // A TIFF file is one EXIF block.
+        val tiffStart = String(bytes, 0, 4, Charsets.ISO_8859_1)
+        if (tiffStart == "II*\u0000" || tiffStart == "MM\u0000*") return tiff(bytes, 0, bytes.size)
+        if (String(bytes, 4, 4, Charsets.ISO_8859_1) == "ftyp") return heif(bytes)
+        if (u8(bytes, 0) != 0xFF || u8(bytes, 1) != 0xD8) return ExifInfo()
         var at = 2
         while (at + 4 <= bytes.size) {
             if (u8(bytes, at) != 0xFF) return ExifInfo()
@@ -40,6 +54,27 @@ object Exif {
             at += 2 + length
         }
         return ExifInfo()
+    }
+
+    /** HEIC and HEIF: the EXIF item starts with "Exif", two zero bytes and a TIFF header. */
+    private fun heif(bytes: ByteArray): ExifInfo {
+        val marker = "Exif\u0000\u0000".toByteArray(Charsets.ISO_8859_1)
+        var at = 0
+        while (true) {
+            at = indexOf(bytes, marker, at)
+            if (at < 0 || at + 10 > bytes.size) return ExifInfo()
+            val order = String(bytes, at + 6, 2, Charsets.ISO_8859_1)
+            if (order == "II" || order == "MM") return tiff(bytes, at + 6, bytes.size)
+            at += marker.size
+        }
+    }
+
+    private fun indexOf(bytes: ByteArray, pattern: ByteArray, from: Int): Int {
+        outer@ for (i in from..bytes.size - pattern.size) {
+            for (j in pattern.indices) if (bytes[i + j] != pattern[j]) continue@outer
+            return i
+        }
+        return -1
     }
 
     private fun tiff(b: ByteArray, start: Int, end: Int): ExifInfo {
@@ -58,6 +93,8 @@ object Exif {
         var exifIfd = -1L
         var taken: String? = null
         var offset: String? = null
+        var make: String? = null
+        var model: String? = null
 
         fun ascii(entry: Int): String? {
             val count = u32(entry + 4).toInt()
@@ -83,6 +120,8 @@ object Exif {
                 0x0112 -> orientation = u16(entry + 8).takeIf { it in 1..8 } ?: 1
                 0x8769 -> exifIfd = u32(entry + 8)
                 0x0132 -> if (taken == null) taken = ascii(entry)
+                0x010F -> make = ascii(entry)?.takeIf { it.isNotBlank() }
+                0x0110 -> model = ascii(entry)?.takeIf { it.isNotBlank() }
             }
         }
         readIfd(exifIfd) { tag, entry ->
@@ -91,7 +130,8 @@ object Exif {
                 0x9011 -> offset = ascii(entry)
             }
         }
-        return ExifInfo(orientation, taken?.let { toMillis(it, offset) })
+        val camera = listOfNotNull(make, model).joinToString(" ").takeIf { it.isNotBlank() }
+        return ExifInfo(orientation, taken?.let { toMillis(it, offset) }, camera)
     }
 
     private fun toMillis(date: String, offset: String?): Long? = runCatching {

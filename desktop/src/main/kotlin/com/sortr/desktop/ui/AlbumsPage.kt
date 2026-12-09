@@ -85,6 +85,8 @@ import org.jetbrains.compose.resources.pluralStringResource
 import org.jetbrains.compose.resources.stringResource
 import java.io.File
 import java.text.Collator
+import com.sortr.desktop.resources.albums_move_to
+import com.sortr.desktop.data.MediaFiles
 
 /** How the album list is ordered, like on the phone. */
 enum class AlbumSort(val label: StringResource) {
@@ -122,6 +124,7 @@ fun AlbumsPage() {
         chosen = emptySet()
         selecting = false
     }
+    val moveAlbums = rememberAlbumMove { clearChoice() }
 
     KeyHandler(enabled = selecting || chosen.isNotEmpty()) { event ->
         if (event.type != KeyEventType.KeyDown || event.key != Key.Escape) return@KeyHandler false
@@ -133,7 +136,7 @@ fun AlbumsPage() {
         title = stringResource(Res.string.page_albums),
         subtitle = albums?.let { pluralStringResource(Res.plurals.albums_count, it.size, formatCount(it.size)) },
         actions = {
-            if (list.size >= 2) {
+            if (list.isNotEmpty()) {
                 TintedButton(
                     stringResource(if (selecting) Res.string.albums_select_done else Res.string.albums_select),
                     onClick = { if (selecting) clearChoice() else selecting = true },
@@ -148,6 +151,12 @@ fun AlbumsPage() {
                     onClick = { merging = chosenAlbums },
                     enabled = chosenAlbums.size >= 2,
                     icon = Icons.Rounded.CallMerge,
+                    compact = true,
+                )
+                TintedButton(
+                    stringResource(Res.string.albums_move_to),
+                    onClick = { moveAlbums(chosenAlbums) },
+                    icon = Icons.AutoMirrored.Rounded.DriveFileMove,
                     compact = true,
                 )
             }
@@ -366,5 +375,5 @@ internal fun coverFile(path: String) = FileEntity(
     size = 0,
     modified = 0,
     dateTaken = 0,
-    isVideo = false,
+    isVideo = MediaFiles.isVideo(path),
 )

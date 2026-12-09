@@ -100,6 +100,18 @@ import org.jetbrains.compose.resources.pluralStringResource
 import org.jetbrains.compose.resources.stringResource
 import java.io.File
 import java.time.LocalDate
+import com.sortr.desktop.data.MediaCountsRow
+import com.sortr.desktop.data.SortMedia
+import com.sortr.desktop.resources.home_left_to_sort
+import com.sortr.desktop.resources.home_organize_body
+import com.sortr.desktop.resources.home_split
+import com.sortr.desktop.resources.home_start_photos
+import com.sortr.desktop.resources.home_start_videos
+import com.sortr.desktop.resources.home_tile_to_sort_count
+import com.sortr.desktop.resources.page_organize
+import com.sortr.desktop.resources.sort_media_all_count
+import com.sortr.desktop.resources.sort_media_photos_count
+import com.sortr.desktop.resources.sort_media_videos_count
 
 /** Home: how much is left to sort, the clean-up shortcuts, and the folders Sortr looks in. */
 @Composable
@@ -158,7 +170,9 @@ fun HomePage() {
                 .padding(horizontal = ScreenPadding, vertical = 8.dp),
         ) {
             Column(Modifier.widthIn(max = 980.dp)) {
-                SortCard(counts, scan) { navigator.open(Page.Sort(Selection.Everything)) }
+                val byType by library.toSortByType.collectAsState(MediaCountsRow(0, 0))
+                val media by services.settings.sortMedia.collectAsState()
+                SortCard(counts, byType, scan, media, onMedia = services.settings::setSortMedia) { navigator.open(Page.Sort(Selection.Everything)) }
 
                 val onThisDay by remember { library.onThisDay() }.collectAsState(emptyList())
                 val favorites by remember { library.favorites() }.collectAsState(emptyList())
@@ -237,6 +251,15 @@ fun HomePage() {
                             onClick = { navigator.open(Page.Custom) },
                         )
                     }
+                    row {
+                        ListRow(
+                            title = stringResource(Res.string.page_organize),
+                            subtitle = stringResource(Res.string.home_organize_body),
+                            icon = Icons.AutoMirrored.Rounded.DriveFileMove,
+                            iconColor = MaterialTheme.palette.teal,
+                            onClick = { navigator.go(Page.Organize) },
+                        )
+                    }
                 }
 
                 SectionTitle(stringResource(Res.string.home_clean_up))
@@ -281,15 +304,15 @@ fun HomePage() {
                         { m ->
                             SmartTile(
                                 stringResource(Res.string.page_videos), Icons.Rounded.Videocam, p.indigo, { navigator.go(Page.Videos) }, m,
-                                count = quick?.videos?.let(::formatCount),
-                                caption = stringResource(Res.string.home_tile_to_sort),
+                                count = quick?.allVideos?.let(::formatCount),
+                                caption = quick?.takeIf { it.allVideos > 0 }?.let { stringResource(Res.string.home_tile_to_sort_count, formatCount(it.videos)) },
                             )
                         },
                         { m ->
                             SmartTile(
                                 stringResource(Res.string.page_large), Icons.Rounded.SdStorage, p.orange, { navigator.go(Page.Large) }, m,
-                                count = quick?.large?.let(::formatCount),
-                                caption = stringResource(Res.string.home_tile_to_sort),
+                                count = quick?.allLarge?.let(::formatCount),
+                                caption = quick?.takeIf { it.allLarge > 0 }?.let { stringResource(Res.string.home_tile_to_sort_count, formatCount(it.large)) },
                             )
                         },
                         { m ->
@@ -370,9 +393,24 @@ fun HomePage() {
     }
 }
 
-/** The big card at the top: photos left, the progress bar and Start sorting. */
+/**
+ * The big card at the top: what's left to sort (photos and videos apart), the progress bar, and
+ * Start sorting for everything, only photos or only videos.
+ */
 @Composable
-private fun SortCard(counts: Counts, scan: ScanState, onStart: () -> Unit) {
+private fun SortCard(
+    counts: Counts,
+    byType: MediaCountsRow,
+    scan: ScanState,
+    media: SortMedia,
+    onMedia: (SortMedia) -> Unit,
+    onStart: () -> Unit,
+) {
+    val left = when (media) {
+        SortMedia.ALL -> counts.toSort
+        SortMedia.PHOTOS -> byType.photos
+        SortMedia.VIDEOS -> byType.videos
+    }
     GroupedCard {
         Column(Modifier.padding(20.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
@@ -380,11 +418,12 @@ private fun SortCard(counts: Counts, scan: ScanState, onStart: () -> Unit) {
                 Spacer(Modifier.padding(start = 14.dp))
                 Column(Modifier.weight(1f)) {
                     Text(
-                        pluralStringResource(Res.plurals.home_to_sort, counts.toSort, formatCount(counts.toSort)),
+                        stringResource(Res.string.home_left_to_sort, formatCount(counts.toSort)),
                         style = MaterialTheme.typography.headlineSmall,
                     )
                     Text(
-                        pluralStringResource(Res.plurals.home_total, counts.total, formatCount(counts.total)),
+                        stringResource(Res.string.home_split, formatCount(byType.photos), formatCount(byType.videos)) + "  ·  " +
+                            pluralStringResource(Res.plurals.home_total, counts.total, formatCount(counts.total)),
                         style = MaterialTheme.typography.bodyMedium,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
@@ -411,10 +450,30 @@ private fun SortCard(counts: Counts, scan: ScanState, onStart: () -> Unit) {
                 )
             }
             Spacer(Modifier.height(16.dp))
+            SegmentedControl(
+                options = SortMedia.entries,
+                selected = media,
+                label = {
+                    when (it) {
+                        SortMedia.ALL -> stringResource(Res.string.sort_media_all_count, formatCount(counts.toSort))
+                        SortMedia.PHOTOS -> stringResource(Res.string.sort_media_photos_count, formatCount(byType.photos))
+                        SortMedia.VIDEOS -> stringResource(Res.string.sort_media_videos_count, formatCount(byType.videos))
+                    }
+                },
+                onSelect = onMedia,
+                modifier = Modifier.widthIn(max = 480.dp),
+            )
+            Spacer(Modifier.height(12.dp))
             PillButton(
-                text = stringResource(Res.string.home_start_sorting),
+                text = stringResource(
+                    when (media) {
+                        SortMedia.ALL -> Res.string.home_start_sorting
+                        SortMedia.PHOTOS -> Res.string.home_start_photos
+                        SortMedia.VIDEOS -> Res.string.home_start_videos
+                    },
+                ),
                 onClick = onStart,
-                enabled = counts.toSort > 0,
+                enabled = left > 0,
                 modifier = Modifier.widthIn(max = 320.dp),
             )
             Footnote(stringResource(Res.string.home_keys_hint), Modifier.padding(top = 10.dp))

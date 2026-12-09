@@ -11,16 +11,19 @@ import com.sortr.domain.faces.FaceSample
 import com.sortr.domain.faces.OpenFace
 import com.sortr.domain.faces.Placement
 import com.sortr.domain.model.FaceBox
+import com.sortr.domain.model.MediaSource
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.cancelAndJoin
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
@@ -93,6 +96,7 @@ class People(
             lock.withLock {
                 try {
                     dao.deleteOrphanFaces()
+                    if (settings.skipScreenshotFaces.value) dropScreenshotFaces() else dao.forgetSkipped()
                     val placed = scanAll(faces)
                     if (settings.smallFaces.value) scanSmall(faces)
                     if (placed > 0 && System.currentTimeMillis() - settings.lastRegroup.value > REGROUP_EVERY_MS) regroupLocked()
@@ -116,15 +120,55 @@ class People(
             if (batch.isEmpty()) break
             _state.value = FaceState.Scanning(dao.scannedCount(), dao.photoCount())
             for (file in batch) {
+                if (settings.skipScreenshotFaces.value && Sources.matches(file, MediaSource.SCREENSHOTS)) {
+                    dao.setScanned(file.id, STATE_SKIPPED)
+                    continue
+                }
                 val scan = engine.scan(File(file.path))
                 val faces = scan?.faces.orEmpty()
                 save(file.id, faces, centroids)
-                dao.setScanned(file.id, if (scan?.needsSmallPass == true) STATE_SMALL_PASS else STATE_DONE)
+                dao.setScanned(
+                    file.id,
+                    when {
+                        scan == null -> STATE_UNREADABLE
+                        scan.needsSmallPass -> STATE_SMALL_PASS
+                        else -> STATE_DONE
+                    },
+                )
                 found += faces.size
             }
         }
         return found
     }
+
+    /** Faces found in screenshots before they were left out go, and so do people left with none. */
+    private suspend fun dropScreenshotFaces() {
+        val shots = dao.withFaces().filter { Sources.matches(it, MediaSource.SCREENSHOTS) }
+        if (shots.isEmpty()) return
+        db.useWriterConnection { connection ->
+            connection.immediateTransaction {
+                shots.map { it.id }.chunked(CHUNK).forEach { dao.deleteFacesOf(it) }
+                shots.forEach { dao.setScanned(it.id, STATE_SKIPPED) }
+                dao.deleteEmptyPeople()
+            }
+        }
+    }
+
+    /** Starts again after "Leave out screenshots" changed, so it applies at once. */
+    fun restart() {
+        scope.launch {
+            job?.cancelAndJoin()
+            start()
+        }
+    }
+
+    /**
+     * Photos looked at where no face was found, newest first. Screenshots aren't among them:
+     * they have their own place on the Organize page.
+     */
+    fun noFaces(): Flow<List<FileEntity>> = dao.observeNoFaces()
+        .map { files -> files.filterNot { Sources.matches(it, MediaSource.SCREENSHOTS) } }
+        .flowOn(Dispatchers.Default)
 
     /** "Include small faces": a closer look at group photos, after the normal scan. */
     private suspend fun scanSmall(engine: FaceEngine) {
@@ -390,6 +434,12 @@ class People(
         const val STATE_DONE = 1
         const val STATE_SMALL_DONE = 2
         const val STATE_SMALL_PASS = 3
+
+        /** A screenshot, left out. */
+        const val STATE_SKIPPED = 4
+
+        /** The photo couldn't be read. */
+        const val STATE_UNREADABLE = 5
 
         /** Identifies a question, so a skipped one isn't asked again this session. */
         fun key(question: Question): String = when (question) {

@@ -33,6 +33,20 @@ class MediaFilesTest {
     }
 
     @Test
+    fun whereAPhotoOrVideoCameFromIsTold() {
+        assertEquals(MediaFiles.ORIGIN_CAMERA, MediaFiles.photoOrigin("20240301_101010.jpg", ExifInfo(camera = "samsung SM-A356E")))
+        assertEquals(MediaFiles.ORIGIN_NOT_CAMERA, MediaFiles.photoOrigin("meme.jpg", ExifInfo()))
+        // Only phones and cameras write HEIC.
+        assertEquals(MediaFiles.ORIGIN_CAMERA, MediaFiles.photoOrigin("IMG_0001.HEIC", ExifInfo()))
+        assertEquals(MediaFiles.ORIGIN_CAMERA, MediaFiles.videoOrigin("", "20240301_101010.mp4"))
+        assertEquals(MediaFiles.ORIGIN_CAMERA, MediaFiles.videoOrigin("", "VID_20240301_101010.mp4"))
+        assertEquals(MediaFiles.ORIGIN_CAMERA, MediaFiles.videoOrigin("", "PXL_20240301_101010123.mp4"))
+        assertEquals(MediaFiles.ORIGIN_CAMERA, MediaFiles.videoOrigin("DCIM/Camera/", "clip.mp4"))
+        assertEquals(MediaFiles.ORIGIN_NOT_CAMERA, MediaFiles.videoOrigin("DCIM/Camera/", "VID-20240301-WA0001.mp4"))
+        assertEquals(MediaFiles.ORIGIN_NOT_CAMERA, MediaFiles.videoOrigin("Downloads/", "funny clip.mp4"))
+    }
+
+    @Test
     fun systemFoldersAreSkipped() {
         listOf(".thumbnails", "\$RECYCLE.BIN", "System Volume Information", "Thumbs").forEach { assertTrue(MediaFiles.skipFolder(it), it) }
         assertFalse(MediaFiles.skipFolder("Camera"))

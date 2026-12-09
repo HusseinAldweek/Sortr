@@ -48,6 +48,7 @@ work the same, and the next five photos are loaded ahead so nothing waits.
 | Plan 14 | Sortr for Windows, final README, refreshed first-run guide, What's new in About, version 1.0.0 | Done. 1.0.0 is built and signed with your key; the files are in `release\1.0.0` on the PC |
 | Windows 2 | Rapid mode, hidden GF mode, faces and People, album merge, rename and by year, encrypted vault with phone-compatible backups, By date, From apps with WhatsApp and Screenshots, On this day, Recent with Undo, Stats | Done |
 | Windows 3 (1.0.2) | Light text in dark mode; Keep the best / Keep everything / Sort one by one for duplicates and similar photos; Delete all / Keep all for blurry and plain photos; Plain photos and Large files pages; counts on Home's clean-up tiles; Custom session; daily goal; Reset reviewed photos; Keep, Delete and Favorite in the viewer; Undo after every bulk choice | Done |
+| Windows 4 (1.0.3) | Sort photos only, videos only or both; Organize page (screenshots, not from a camera, no people, arrange by date taken, fix file dates, move folders); screenshots left out of face finding; click chooses and double-click opens; right-click menus, drag-box selection, Ctrl+C, photo size; zoom in the viewer; search; HEIC photos and video previews through Windows; new photos noticed while open; theme choice; window size remembered; smoother People questions; clearer counts | Done |
 
 ## Building
 
@@ -237,10 +238,19 @@ Both carry their own Java runtime, so nothing else needs installing.
   subfolders, skipping hidden folders and Windows' own (`$RECYCLE.BIN`, `System Volume
   Information`). **Look for new photos** reads them again. Removing a folder only removes it
   from Sortr; the files stay where they are.
+- **New photos.** While Sortr is open it notices photos and videos added to your folders and
+  reads them a few seconds later (Settings → **Notice new photos** turns this off).
+- **HEIC photos and videos.** Sortr asks Windows for the same pictures File Explorer shows, so
+  iPhone and Samsung HEIC photos (with Microsoft's free HEIF extension, which most Windows 11 PCs
+  have) and a frame of every video show in the grids and the viewer. HEIC photos are checked for
+  copies, similarity, blur and faces like any other photo.
 - **Sorting.** **Start sorting** on Home, or **Sort these** on any page. Drag the photo with the
   mouse or press an arrow key: right **Keep**, left **Delete** (into Sortr's Trash), up
   **Private**, down **Skip**. The capsules above the photo switch between Normal and your own
-  swipe setups (Settings → **Swipe setups**). Ctrl+Z undoes the last decision.
+  swipe setups (Settings → **Swipe setups**). Ctrl+Z undoes the last decision. Home says how
+  many photos and how many videos are left, and **Everything / Photos / Videos** above the start
+  button (and on the sorting screen) sorts just one kind. Settings → **Sorting** keeps the choice
+  and the order: newest first, oldest first, biggest first or shuffled.
 - **Rapid mode.** The lightning button next to Undo, or Settings → **Rapid mode**. The card stops
   flying off and tilting, a short drag is enough, and the next photos load ahead so the keys can
   go as fast as you press them. A small badge in the top middle says what each photo got. Sortr
@@ -267,7 +277,20 @@ Both carry their own Java runtime, so nothing else needs installing.
   album, photos are grouped by year, each year with its own **Select**. **⋯ → Rename** renames
   the album's folder, and **⋯ → Organize by year** moves everything into one folder per year
   ("Trip 2023", "Trip 2024", …) next to it, after showing the list. A folder left completely
-  empty is removed. The folder you added itself can't be renamed.
+  empty is removed. The folder you added itself can't be renamed. **Select** one or more albums,
+  then **Move to…** (or **⋯ → Move folder to…** in an album) to move whole folders, with
+  everything in them, somewhere else, even to another drive; decisions go with them.
+- **Organize.** In the sidebar, for putting files into folders you choose. Each card remembers its
+  folder, shows where things go, and moves only after a confirmation:
+  - **Screenshots**: every screenshot into one folder (also on the Screenshots page).
+  - **Not from a camera**: photos with no camera named in them (downloads, saved from apps,
+    received) and videos without a camera-style name. Screenshots aren't included.
+  - **No people**: photos where the face scan found no face at all. Screenshots aren't included.
+  - **Arrange by date taken**: camera photos and videos into `2024` or `2024\03 March` folders,
+    by the date read from the photo itself (EXIF). Files already in the right folder, and the
+    folders chosen above, stay put. Folders left empty are removed.
+  - **Fix file dates**: sets each file's date on disk to when it was taken, so File Explorer and
+    phones list it in the right place. The photo itself doesn't change.
 - **People.** After each scan Sortr looks for faces in the background, newest photos first,
   and groups them into people with the phone's own grouping rules. The sidebar's **People**
   page shows everyone with a name or at least two faces, how far the face scan has got, and
@@ -279,7 +302,9 @@ Both carry their own Java runtime, so nothing else needs installing.
   about: click the faces of one person, then **New person** or **Add to person**. Settings →
   **People** has the grouping strictness (changing it regroups everyone you haven't named or
   fixed), **Include small faces** for people at the back of group photos, and **Rescan all
-  faces**. Faces in the Trash or Private are never shown or counted.
+  faces**. Faces in the Trash or Private are never shown or counted. Screenshots aren't looked at
+  for faces (Settings → People → **Leave out screenshots**). Quick questions answer with the Y, N
+  and S keys too.
 - **By date.** Every year with how many photos it has and how many are left to sort; a year
   opens into its months, and **Sort this year** or a month's **Sort these** starts a session
   with just those. A photo's date comes from its camera data, or else from a phone-style file
@@ -292,7 +317,7 @@ Both carry their own Java runtime, so nothing else needs installing.
   **Screenshots** has all screenshots, the ones older than 30 days, and **Put them all in
   "Screenshots"**, which gathers screenshots saved elsewhere (Downloads, say) into the
   screenshots folder; the move waits on the Albums page until you confirm it, like any album
-  move.
+  move. **Move every screenshot to a folder** moves them all to a folder you choose instead.
 - **On this day.** When photos were taken on today's date in earlier years, Home shows a row
   that opens them, grouped by year.
 - **Clean up.** Quick clean (the photos most worth deleting, best first: copies, blur, screenshots
@@ -309,10 +334,19 @@ Both carry their own Java runtime, so nothing else needs installing.
     and **Sort**.
   - Every one of these choices goes through Sortr's Trash, shows in **Recent** and comes with an
     **Undo** button.
-- **Photo pages.** Every page of photos has **Select all**, and pages of photos still to sort
-  have a **Sort** button for just those. Keep, Delete and Private on chosen photos can be undone.
+- **Photo pages.** A click chooses a photo and a double-click opens it (the button in a photo's
+  corner opens it too); Settings → **Clicking a photo** can make a click open instead. Drag a box
+  around photos to choose many, and right-click for **Open**, **Copy**, **Show in folder**, Keep,
+  Favorite, Move to album, Private and **Move to Trash**. Ctrl+C copies the chosen photos, to
+  paste in File Explorer or a chat. Ctrl + mouse wheel (or Settings → **Photo size**) makes the
+  photos bigger or smaller. Every page of photos has **Select all**, and pages of photos still
+  to sort have a **Sort** button for just those. Keep, Delete and Private on chosen photos can be
+  undone. **All photos** has a search box: a name, folder, year or month.
 - **Viewer.** Double-click a photo to see it full size, with **Keep**, **Delete** and the heart for
-  Favorites (keys K, Delete and F), **Open** in Windows' own app and **Show in folder**.
+  Favorites (keys K, Delete and F), **Open** in Windows' own app and **Show in folder**. Zoom
+  with the mouse wheel, double-click or + and −, drag to look around, and 0 fits it back.
+- **Customize.** Settings → **Customize**: light, dark or like Windows, what a click does, photo
+  size and noticing new photos. Sortr reopens at the size and place it was closed.
 - **Custom session.** On Home: photos, videos or both, one year or month, some albums and a
   minimum size, then **Sort**.
 - **Daily goal.** Settings → **Daily goal** (25, 50, 100 or 200 a day). Home shows today's count
@@ -348,9 +382,14 @@ Both carry their own Java runtime, so nothing else needs installing.
 | Ctrl+Z | Undo the last decision while sorting |
 | Click, Ctrl+click, Shift+click | Choose one photo, add one, or choose a range |
 | Ctrl+A | Choose every photo on the page |
+| Drag a box | Choose many photos at once |
+| Ctrl+C | Copy the chosen photos |
+| Ctrl + mouse wheel, Ctrl+= and Ctrl+− | Make the photos bigger or smaller |
 | Delete | Put the chosen photos in Sortr's Trash |
 | Enter | Open the photo, or play the video in Windows' own player |
 | K, F, Delete | In the viewer: keep, favorite or delete the photo shown |
+| Mouse wheel, + − 0 | In the viewer: zoom in, zoom out, fit |
+| Y, N, S | People's questions: yes, no, skip |
 | Escape | Close, clear the choice, or leave sorting |
 
 Enter never confirms a dialog that deletes something; that always takes a click.
@@ -1131,8 +1170,11 @@ tests.
 
 On Windows:
 
-- HEIC photos, and any photo Java can't read, show without a thumbnail and aren't checked for
-  copies, similarity or blur. They can still be sorted, opened and deleted.
+- HEIC photos need Microsoft's HEIF extension (most Windows 11 PCs have it). Without it, and for
+  any other photo neither Java nor Windows can read, they show without a thumbnail and aren't
+  checked for copies, similarity or blur. They can still be sorted, opened and deleted.
+- Whether a photo came from a camera is read from the camera name in it; a photo edited by an
+  app that removes it counts as not from a camera.
 - Videos aren't checked for similarity, and play in Windows' own player.
 - Similar photos are found by their outline alone, since the image model isn't on the PC.
 - The swipe screen's Undo covers the current session; older decisions are undone from Recent,

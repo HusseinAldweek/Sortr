@@ -1,3 +1,20 @@
+# Sortr 1.0.3
+
+Sortr for Windows gets a new Organize page and is easier to use. The phone app is the same as 1.0.0.
+
+- Sort photos only, videos only or both, from Home or the sorting screen. Sorting order: newest, oldest, biggest or shuffled.
+- New Organize page: move every screenshot, everything not taken with a camera (downloads, saved from apps) or every photo with no people into a folder you choose; arrange camera photos into year or year-and-month folders by the date taken (EXIF); fix file dates.
+- Move whole folders somewhere else, even to another drive, from Albums.
+- Screenshots are left out of face finding.
+- A click now chooses a photo and a double-click opens it (Settings can change this). Right-click menus, drag a box to choose many, Ctrl+C to copy, and Ctrl + mouse wheel for bigger or smaller photos.
+- Zoom in the photo viewer, and a search box on All photos.
+- HEIC photos and video previews now show, using Windows' own pictures.
+- New photos added to your folders show up while Sortr is open.
+- Light, dark or like Windows; Sortr remembers its window size.
+- People's questions no longer lag or jump, and answer with Y, N and S.
+- Clearer numbers on Home (photos and videos apart) and in the sidebar.
+- Fixed: Sortr could crash while closing, when a page was still reading its list of photos.
+
 # Sortr 1.0.2
 
 Sortr for Windows catches up with the phone. The phone app is the same as 1.0.0.

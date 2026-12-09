@@ -74,14 +74,14 @@ class LibraryTest {
         ImageIO.write(image, file.extension.replace("jpg", "jpeg"), file)
     }
 
-    private suspend fun scan() {
+    private suspend fun scan(count: Int = 3) {
         library.addFolder(root)
         scanner.start()
         withTimeout(20_000) {
             while (true) {
                 delay(50)
                 val files = library.allFiles()
-                if (files.size == 3 && files.all { it.analysed } && files.filter { it.size == files[0].size }.all { it.contentHash != null }) break
+                if (files.size == count && files.all { it.analysed } && files.filter { it.size == files[0].size }.all { it.contentHash != null }) break
             }
         }
         // Let the scan finish its last step.
@@ -159,7 +159,7 @@ class LibraryTest {
         val group = library.exactGroups().first().single()
         val other = group.files.first { it.id != group.bestId }
         // The user picks the other copy to keep.
-        val (actions, trashed) = library.keepOne(listOf(group to other.id))
+        val (actions, trashed) = library.keepOne(listOf(group to setOf(other.id)))
         assertEquals(1, trashed)
         assertEquals(PhotoStatus.KEPT.name, library.file(other.id)?.status)
         assertEquals(PhotoStatus.TRASHED.name, library.file(group.bestId)?.status)
@@ -268,6 +268,93 @@ class LibraryTest {
         assertTrue(File(root, "Camera $year/a.jpg").exists())
         assertTrue(File(root, "Camera $year/b.png").exists())
         assertEquals(setOf("", "Camera $year/"), library.allFiles().map { it.folder }.toSet())
+    }
+
+    @Test
+    fun photosAndVideosCanBeSortedApart() = runBlocking {
+        scan()
+        assertEquals(3, library.toSort(Selection.Everything, SortMedia.PHOTOS).size)
+        assertTrue(library.toSort(Selection.Everything, SortMedia.VIDEOS).isEmpty())
+        assertEquals(3, library.toSort(Selection.Everything, SortMedia.ALL, SortOrder.RANDOM).size)
+    }
+
+    @Test
+    fun arrangingByDateMovesCameraFilesIntoTheirDatesFolder() = runBlocking {
+        scan()
+        val a = library.allFiles().first { it.name == "a.jpg" }
+        val b = library.allFiles().first { it.name == "b.png" }
+        db.files().setOrigin(a.id, MediaFiles.ORIGIN_CAMERA)
+        db.files().setOrigin(b.id, MediaFiles.ORIGIN_CAMERA)
+        val base = File(root, "By date")
+        // Folders chosen for other things are left alone.
+        assertTrue(library.datePlan(base, DateLayout.YEAR_MONTH, leaveOut = listOf(File(root, "Camera"))).first.isEmpty())
+
+        val (moving, folders) = library.datePlan(base, DateLayout.YEAR_MONTH, leaveOut = emptyList())
+        assertEquals(setOf(a.id, b.id), moving.map { it.id }.toSet())
+        assertEquals(2, folders.sumOf { it.count })
+        assertEquals(MoveResult(moved = 2, failed = 0), library.arrangeByDate(moving, base, DateLayout.YEAR_MONTH))
+        val movedA = assertNotNull(library.file(a.id))
+        assertEquals(File(library.dateFolderOf(base, a.dateTaken, DateLayout.YEAR_MONTH), "a.jpg").absolutePath, movedA.path)
+        assertTrue(File(movedA.path).exists())
+        // The emptied folder is gone, the copy (not from a camera) stays, and nothing is left to do.
+        assertFalse(File(root, "Camera").exists())
+        assertTrue(File(root, "a copy.jpg").exists())
+        assertTrue(library.datePlan(base, DateLayout.YEAR_MONTH, emptyList()).first.isEmpty())
+        assertEquals(File(base, Library.yearOf(a.dateTaken).toString()), library.dateFolderOf(base, a.dateTaken, DateLayout.YEAR))
+    }
+
+    @Test
+    fun fixingDatesSetsTheFileDateToWhenThePhotoWasTaken() = runBlocking {
+        photo(File(root, "IMG_20200101_120000.jpg"), Color.YELLOW)
+        scan(count = 4)
+        val dated = library.allFiles().first { it.name == "IMG_20200101_120000.jpg" }
+        val wrong = library.wrongDates()
+        assertEquals(listOf(dated.id), wrong.map { it.id })
+        assertEquals(0, library.fixDates(wrong))
+        assertEquals(dated.dateTaken, File(dated.path).lastModified())
+        assertTrue(library.wrongDates().isEmpty())
+    }
+
+    @Test
+    fun movingFilesToAFolderOutsideTheLibraryAddsThatFolder() = runBlocking {
+        scan()
+        val copy = library.allFiles().first { it.name == "a copy.jpg" }
+        library.setStatus(listOf(copy), PhotoStatus.KEPT)
+        val shots = File(temp.root, "Shots")
+        assertEquals(MoveResult(moved = 1, failed = 0), library.moveTo(listOf(copy), shots))
+        val moved = assertNotNull(library.file(copy.id))
+        assertEquals(File(shots, "a copy.jpg").absolutePath, moved.path)
+        assertEquals(shots.absolutePath, moved.root)
+        assertEquals(PhotoStatus.KEPT.name, moved.status)
+        assertTrue(File(moved.path).exists())
+        // The picked folder itself is never removed, even when emptied.
+        assertTrue(root.exists())
+    }
+
+    @Test
+    fun movingAFolderTakesEverythingInItAndKeepsDecisions() = runBlocking {
+        scan()
+        val albums = library.albums().first()
+        val camera = albums.first { it.folder == "Camera/" }
+        val top = albums.first { it.isPickedFolder }
+        val a = library.allFiles().first { it.name == "a.jpg" }
+        library.setStatus(listOf(a), PhotoStatus.KEPT)
+        assertEquals(FolderMoveProblem.PICKED_FOLDER, library.moveAlbum(top, temp.root).first)
+        assertEquals(FolderMoveProblem.INTO_ITSELF, library.moveAlbum(camera, File(root, "Camera/Inner")).first)
+        assertEquals(FolderMoveProblem.ALREADY_THERE, library.moveAlbum(camera, root).first)
+
+        val elsewhere = temp.newFolder("elsewhere")
+        val (problem, result) = library.moveAlbum(camera, elsewhere)
+        assertNull(problem)
+        assertEquals(MoveResult(moved = 2, failed = 0), result)
+        assertFalse(File(root, "Camera").exists())
+        val moved = assertNotNull(library.file(a.id))
+        assertEquals(File(elsewhere, "Camera/a.jpg").absolutePath, moved.path)
+        assertEquals(PhotoStatus.KEPT.name, moved.status)
+        assertTrue(File(moved.path).exists())
+        // The folder's new place is one of Sortr's folders now.
+        assertEquals(File(elsewhere, "Camera").absolutePath, moved.root)
+        assertEquals("", moved.folder)
     }
 
     @Test

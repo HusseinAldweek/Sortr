@@ -77,6 +77,8 @@ import com.sortr.desktop.resources.page_videos
 import com.sortr.desktop.resources.sidebar_clean_up
 import com.sortr.desktop.resources.sidebar_sorted
 import org.jetbrains.compose.resources.stringResource
+import androidx.compose.material.icons.automirrored.rounded.DriveFileMove
+import com.sortr.desktop.resources.page_organize
 
 /** The whole window: the sidebar on the leading side, the open page next to it. */
 @Composable
@@ -126,6 +128,9 @@ fun SortrRoot(services: Services, navigator: Navigator, keys: KeyRouter) {
                         Page.Recent -> RecentPage()
                         Page.Stats -> StatsPage()
                         Page.Custom -> CustomPage()
+                        Page.Organize -> OrganizePage()
+                        Page.NotCamera -> NotCameraPage()
+                        Page.NoFaces -> NoFacesPage()
                         is Page.Sort -> SortPage(page)
                     }
                 }
@@ -141,6 +146,8 @@ fun SortrRoot(services: Services, navigator: Navigator, keys: KeyRouter) {
 private fun Sidebar(navigator: Navigator) {
     val services = LocalServices.current
     val counts by services.library.counts.collectAsState(Counts(0, 0, 0, 0))
+    // Private counts what's in the vault and what's waiting to go in, as its page shows.
+    val inVault by remember { services.vault.count() }.collectAsState(0)
     val current = navigator.stack.first()
     val p = MaterialTheme.palette
     Column(
@@ -163,6 +170,7 @@ private fun Sidebar(navigator: Navigator) {
         SidebarItem(Icons.Rounded.People, p.teal, stringResource(Res.string.page_people), current == Page.People) { navigator.go(Page.People) }
         SidebarItem(Icons.Rounded.CalendarMonth, p.red, stringResource(Res.string.page_dates), current == Page.Dates) { navigator.go(Page.Dates) }
         SidebarItem(Icons.Rounded.Apps, p.green, stringResource(Res.string.page_sources), current == Page.Apps) { navigator.go(Page.Apps) }
+        SidebarItem(Icons.AutoMirrored.Rounded.DriveFileMove, p.teal, stringResource(Res.string.page_organize), current == Page.Organize) { navigator.go(Page.Organize) }
 
         SidebarHeader(stringResource(Res.string.sidebar_clean_up))
         SidebarItem(Icons.Rounded.AutoAwesome, p.purple, stringResource(Res.string.page_similar), current == Page.Similar) { navigator.go(Page.Similar) }
@@ -174,7 +182,7 @@ private fun Sidebar(navigator: Navigator) {
 
         SidebarHeader(stringResource(Res.string.sidebar_sorted))
         SidebarItem(Icons.Rounded.Delete, p.red, stringResource(Res.string.page_trash), current == Page.Trash, counts.trashed) { navigator.go(Page.Trash) }
-        SidebarItem(Icons.Rounded.Lock, p.indigo, stringResource(Res.string.page_private), current == Page.Private, counts.private) { navigator.go(Page.Private) }
+        SidebarItem(Icons.Rounded.Lock, p.indigo, stringResource(Res.string.page_private), current == Page.Private, counts.private + inVault) { navigator.go(Page.Private) }
         SidebarItem(Icons.Rounded.History, p.blue, stringResource(Res.string.page_recent), current == Page.Recent) { navigator.go(Page.Recent) }
         SidebarItem(Icons.Rounded.BarChart, p.gray, stringResource(Res.string.page_stats), current == Page.Stats) { navigator.go(Page.Stats) }
 

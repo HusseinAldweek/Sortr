@@ -66,6 +66,9 @@ sealed interface Page {
     data object Recent : Page
     data object Stats : Page
     data object Custom : Page
+    data object Organize : Page
+    data object NotCamera : Page
+    data object NoFaces : Page
 
     /** Sorting [selection] by swiping. [kind] says what it is, for the title. */
     data class Sort(val selection: Selection, val kind: SortKind = SortKind.EVERYTHING, val title: String? = null) : Page

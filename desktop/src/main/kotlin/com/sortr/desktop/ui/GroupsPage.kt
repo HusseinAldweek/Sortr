@@ -83,6 +83,9 @@ import org.jetbrains.compose.resources.getString
 import org.jetbrains.compose.resources.pluralStringResource
 import org.jetbrains.compose.resources.stringResource
 import java.io.File
+import com.sortr.desktop.resources.groups_click_hint
+import com.sortr.desktop.resources.groups_click_hint_opens
+import com.sortr.desktop.resources.groups_keep_chosen
 
 /**
  * Similar photos ([exact] false) or exact duplicates ([exact] true), in groups. Sortr picks the
@@ -100,21 +103,29 @@ fun GroupsPage(exact: Boolean) {
     val flow: Flow<List<PhotoGroup>> = remember(exact) { if (exact) library.exactGroups() else library.similarGroups() }
     val groups by flow.collectAsState(null)
     val checked by library.checked.collectAsState(0 to 0)
-    // The photo to keep in a group, when the user picked another than Sortr's. Keyed by the
+    // The photos to keep in a group, when the user picked others than Sortr's. Keyed by the
     // group's lowest id so a choice survives the list being worked out again.
-    var keepers by remember(exact) { mutableStateOf(emptyMap<Long, Long>()) }
+    var keepers by remember(exact) { mutableStateOf(emptyMap<Long, Set<Long>>()) }
+    val clickOpens by services.settings.clickOpens.collectAsState()
     var confirmAll by remember { mutableStateOf(false) }
     var confirmKeepAll by remember { mutableStateOf(false) }
     val list = groups.orEmpty()
     val title = stringResource(if (exact) Res.string.page_exact else Res.string.page_similar)
 
-    fun keeperOf(group: PhotoGroup): Long {
-        val chosen = keepers[group.key]
-        return if (chosen != null && group.files.any { it.id == chosen }) chosen else group.bestId
+    fun keepersOf(group: PhotoGroup): Set<Long> {
+        val ids = group.files.mapTo(HashSet()) { it.id }
+        return keepers[group.key]?.filter { it in ids }?.toSet()?.takeIf { it.isNotEmpty() } ?: setOf(group.bestId)
+    }
+
+    /** A click on a photo: it's kept, or not; at least one photo of a group always is. */
+    fun toggleKeeper(group: PhotoGroup, file: FileEntity) {
+        val now = keepersOf(group)
+        val next = if (file.id in now) now - file.id else now + file.id
+        if (next.isNotEmpty()) keepers = keepers + (group.key to next)
     }
 
     fun keepOne(chosen: List<PhotoGroup>) {
-        val choices = chosen.map { it to keeperOf(it) }
+        val choices = chosen.map { it to keepersOf(it) }
         services.scope.launch {
             val (actions, trashed) = library.keepOne(choices)
             messages.showUndo({ getPluralString(Res.plurals.grid_trashed, trashed, formatCount(trashed)) }) {
@@ -152,8 +163,8 @@ fun GroupsPage(exact: Boolean) {
                 modifier = Modifier.fillMaxSize(),
             ) {
                 item(key = "summary") {
-                    val extras = list.sumOf { it.files.size - 1 }
-                    val freeable = list.sumOf { group -> group.files.filter { it.id != keeperOf(group) }.sumOf { it.size } }
+                    val extras = list.sumOf { group -> group.files.count { it.id !in keepersOf(group) } }
+                    val freeable = list.sumOf { group -> group.files.filter { it.id !in keepersOf(group) }.sumOf { it.size } }
                     GroupedCard {
                         Column(Modifier.padding(20.dp)) {
                             Text(
@@ -165,6 +176,7 @@ fun GroupsPage(exact: Boolean) {
                                 style = MaterialTheme.typography.titleMedium,
                             )
                             Footnote(stringResource(if (exact) Res.string.exact_hint else Res.string.similar_hint), Modifier.padding(top = 4.dp))
+                            Footnote(stringResource(if (clickOpens) Res.string.groups_click_hint_opens else Res.string.groups_click_hint), Modifier.padding(top = 2.dp))
                             if (checkingText != null) Footnote(checkingText, Modifier.padding(top = 4.dp))
                             Spacer(Modifier.height(16.dp))
                             Row(horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -195,9 +207,10 @@ fun GroupsPage(exact: Boolean) {
                     GroupCard(
                         group = group,
                         exact = exact,
-                        keeperId = keeperOf(group),
+                        keeperIds = keepersOf(group),
+                        clickOpens = clickOpens,
                         onOpen = { index -> viewer.open(group.files, index) },
-                        onChoose = { file -> keepers = keepers + (group.key to file.id) },
+                        onChoose = { file -> toggleKeeper(group, file) },
                         onKeepOne = { keepOne(listOf(group)) },
                         onKeepAll = { keepAll(listOf(group)) },
                         onSort = { navigator.open(Page.Sort(Selection.Files(group.files.map { it.id }), SortKind.CHOSEN, title)) },
@@ -208,7 +221,7 @@ fun GroupsPage(exact: Boolean) {
     }
 
     if (confirmAll) {
-        val extras = list.sumOf { it.files.size - 1 }
+        val extras = list.sumOf { group -> group.files.count { it.id !in keepersOf(group) } }
         ConfirmDialog(
             title = stringResource(Res.string.groups_clean_all_title),
             text = stringResource(Res.string.groups_clean_all_body, formatCount(extras)),
@@ -243,7 +256,8 @@ private val PhotoGroup.key: Long get() = files.minOf { it.id }
 private fun GroupCard(
     group: PhotoGroup,
     exact: Boolean,
-    keeperId: Long,
+    keeperIds: Set<Long>,
+    clickOpens: Boolean,
     onOpen: (Int) -> Unit,
     onChoose: (FileEntity) -> Unit,
     onKeepOne: () -> Unit,
@@ -257,8 +271,9 @@ private fun GroupCard(
                     CopyTile(
                         file = file,
                         exact = exact,
-                        isKeeper = file.id == keeperId,
+                        isKeeper = file.id in keeperIds,
                         isBestShot = !exact && file.id == group.bestId,
+                        clickOpens = clickOpens,
                         onOpen = { onOpen(index) },
                         onChoose = { onChoose(file) },
                     )
@@ -266,8 +281,13 @@ private fun GroupCard(
             }
             Spacer(Modifier.size(12.dp))
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+                val chosenOwn = keeperIds != setOf(group.bestId)
                 TintedButton(
-                    stringResource(if (exact) Res.string.groups_keep_one else Res.string.groups_keep_best),
+                    when {
+                        chosenOwn -> stringResource(Res.string.groups_keep_chosen, formatCount(keeperIds.size))
+                        exact -> stringResource(Res.string.groups_keep_one)
+                        else -> stringResource(Res.string.groups_keep_best)
+                    },
                     onClick = onKeepOne,
                     icon = if (exact) Icons.Rounded.Check else Icons.Rounded.Star,
                     color = SwipeColors.Keep,
@@ -293,11 +313,20 @@ private fun GroupCard(
 }
 
 /**
- * One photo of a group. A click opens it; the circle in its corner makes it the one to keep.
- * In similar groups a star marks Sortr's pick of the best shot, and stays if another is kept.
+ * One photo of a group. A click marks it to keep or not, and a double click opens it (or, with
+ * "Clicking a photo opens it", a click opens and the circle in its corner marks it). In similar
+ * groups a star marks Sortr's pick of the best shot, and stays if another is kept.
  */
 @Composable
-private fun CopyTile(file: FileEntity, exact: Boolean, isKeeper: Boolean, isBestShot: Boolean, onOpen: () -> Unit, onChoose: () -> Unit) {
+private fun CopyTile(
+    file: FileEntity,
+    exact: Boolean,
+    isKeeper: Boolean,
+    isBestShot: Boolean,
+    clickOpens: Boolean,
+    onOpen: () -> Unit,
+    onChoose: () -> Unit,
+) {
     val shape = RoundedCornerShape(10.dp)
     // Exact copies are all the same size: where they are tells them apart.
     val caption = if (exact) File(file.path).parentFile?.name.orEmpty() else formatSize(file.size)
@@ -307,7 +336,7 @@ private fun CopyTile(file: FileEntity, exact: Boolean, isKeeper: Boolean, isBest
                 .size(150.dp)
                 .clip(shape)
                 .then(if (isKeeper) Modifier.border(3.dp, MaterialTheme.colorScheme.primary, shape) else Modifier)
-                .clickable(onClick = onOpen),
+                .photoClicks(file.id, clickOpens, onChoose, onOpen),
         ) {
             Thumbnail(file, Modifier.fillMaxSize())
             if (file.isVideo) {

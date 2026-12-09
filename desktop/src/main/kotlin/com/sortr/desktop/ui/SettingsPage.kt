@@ -155,6 +155,53 @@ import kotlinx.coroutines.withContext
 import org.jetbrains.compose.resources.getString
 import org.jetbrains.compose.resources.stringResource
 import java.time.LocalDate
+import com.sortr.desktop.data.ThemeMode
+import com.sortr.desktop.data.SortMedia
+import com.sortr.desktop.data.SortOrder
+import com.sortr.desktop.data.Settings
+import androidx.compose.material.icons.rounded.DarkMode
+import androidx.compose.material.icons.rounded.Mouse
+import androidx.compose.material.icons.rounded.GridView
+import androidx.compose.material.icons.rounded.Visibility
+import androidx.compose.material.icons.rounded.PermMedia
+import androidx.compose.material.icons.rounded.SwapVert
+import androidx.compose.material.icons.rounded.Screenshot
+import com.sortr.desktop.resources.click_chooses
+import com.sortr.desktop.resources.click_opens
+import com.sortr.desktop.resources.keys_copy
+import com.sortr.desktop.resources.keys_copy_body
+import com.sortr.desktop.resources.keys_drag
+import com.sortr.desktop.resources.keys_drag_body
+import com.sortr.desktop.resources.keys_questions
+import com.sortr.desktop.resources.keys_questions_body
+import com.sortr.desktop.resources.keys_size
+import com.sortr.desktop.resources.keys_size_body
+import com.sortr.desktop.resources.keys_zoom
+import com.sortr.desktop.resources.keys_zoom_body
+import com.sortr.desktop.resources.order_biggest
+import com.sortr.desktop.resources.order_newest
+import com.sortr.desktop.resources.order_oldest
+import com.sortr.desktop.resources.order_random
+import com.sortr.desktop.resources.settings_click
+import com.sortr.desktop.resources.settings_customize
+import com.sortr.desktop.resources.settings_customize_footer
+import com.sortr.desktop.resources.settings_order
+import com.sortr.desktop.resources.settings_skip_screenshots
+import com.sortr.desktop.resources.settings_skip_screenshots_body
+import com.sortr.desktop.resources.settings_sort_media
+import com.sortr.desktop.resources.settings_theme
+import com.sortr.desktop.resources.settings_tile
+import com.sortr.desktop.resources.settings_watch
+import com.sortr.desktop.resources.settings_watch_body
+import com.sortr.desktop.resources.sort_media_all
+import com.sortr.desktop.resources.sort_media_photos
+import com.sortr.desktop.resources.sort_media_videos
+import com.sortr.desktop.resources.theme_dark
+import com.sortr.desktop.resources.theme_light
+import com.sortr.desktop.resources.theme_system
+import com.sortr.desktop.resources.tile_large
+import com.sortr.desktop.resources.tile_medium
+import com.sortr.desktop.resources.tile_small
 
 /** Swipe setups, the progress file, keyboard shortcuts and About. */
 @Composable
@@ -223,7 +270,106 @@ fun SettingsPage() {
                 .padding(horizontal = ScreenPadding),
         ) {
             Column(Modifier.widthIn(max = 720.dp)) {
+                val theme by settings.theme.collectAsState()
+                val clickOpens by settings.clickOpens.collectAsState()
+                val tile by settings.tileSize.collectAsState()
+                val watch by settings.watchFolders.collectAsState()
+                val media by settings.sortMedia.collectAsState()
+                val order by settings.sortOrder.collectAsState()
+                GroupedSection(header = stringResource(Res.string.settings_customize), footer = stringResource(Res.string.settings_customize_footer)) {
+                    row {
+                        ChoiceRow(
+                            title = stringResource(Res.string.settings_theme),
+                            icon = Icons.Rounded.DarkMode,
+                            iconColor = MaterialTheme.palette.indigo,
+                            options = ThemeMode.entries,
+                            selected = theme,
+                            label = {
+                                when (it) {
+                                    ThemeMode.SYSTEM -> stringResource(Res.string.theme_system)
+                                    ThemeMode.LIGHT -> stringResource(Res.string.theme_light)
+                                    ThemeMode.DARK -> stringResource(Res.string.theme_dark)
+                                }
+                            },
+                            onSelect = settings::setTheme,
+                        )
+                    }
+                    row {
+                        ChoiceRow(
+                            title = stringResource(Res.string.settings_click),
+                            icon = Icons.Rounded.Mouse,
+                            iconColor = MaterialTheme.palette.blue,
+                            options = listOf(false, true),
+                            selected = clickOpens,
+                            label = { stringResource(if (it) Res.string.click_opens else Res.string.click_chooses) },
+                            onSelect = settings::setClickOpens,
+                        )
+                    }
+                    row {
+                        ChoiceRow(
+                            title = stringResource(Res.string.settings_tile),
+                            icon = Icons.Rounded.GridView,
+                            iconColor = MaterialTheme.palette.teal,
+                            options = TILE_SIZES,
+                            selected = TILE_SIZES.minBy { kotlin.math.abs(it - tile) },
+                            label = {
+                                when (it) {
+                                    TILE_SIZES[0] -> stringResource(Res.string.tile_small)
+                                    TILE_SIZES[1] -> stringResource(Res.string.tile_medium)
+                                    else -> stringResource(Res.string.tile_large)
+                                }
+                            },
+                            onSelect = settings::setTileSize,
+                        )
+                    }
+                    row {
+                        SwitchRow(
+                            title = stringResource(Res.string.settings_watch),
+                            subtitle = stringResource(Res.string.settings_watch_body),
+                            icon = Icons.Rounded.Visibility,
+                            iconColor = MaterialTheme.palette.green,
+                            checked = watch,
+                            onChange = settings::setWatchFolders,
+                        )
+                    }
+                }
+
                 GroupedSection(header = stringResource(Res.string.settings_sorting)) {
+                    row {
+                        ChoiceRow(
+                            title = stringResource(Res.string.settings_sort_media),
+                            icon = Icons.Rounded.PermMedia,
+                            iconColor = MaterialTheme.palette.blue,
+                            options = SortMedia.entries,
+                            selected = media,
+                            label = {
+                                when (it) {
+                                    SortMedia.ALL -> stringResource(Res.string.sort_media_all)
+                                    SortMedia.PHOTOS -> stringResource(Res.string.sort_media_photos)
+                                    SortMedia.VIDEOS -> stringResource(Res.string.sort_media_videos)
+                                }
+                            },
+                            onSelect = settings::setSortMedia,
+                        )
+                    }
+                    row {
+                        ChoiceRow(
+                            title = stringResource(Res.string.settings_order),
+                            icon = Icons.Rounded.SwapVert,
+                            iconColor = MaterialTheme.palette.purple,
+                            options = SortOrder.entries,
+                            selected = order,
+                            label = {
+                                when (it) {
+                                    SortOrder.NEWEST -> stringResource(Res.string.order_newest)
+                                    SortOrder.OLDEST -> stringResource(Res.string.order_oldest)
+                                    SortOrder.BIGGEST -> stringResource(Res.string.order_biggest)
+                                    SortOrder.RANDOM -> stringResource(Res.string.order_random)
+                                }
+                            },
+                            onSelect = settings::setSortOrder,
+                        )
+                    }
                     row {
                         SwitchRow(
                             title = stringResource(Res.string.settings_rapid_mode),
@@ -317,6 +463,11 @@ fun SettingsPage() {
                         Res.string.keys_delete to Res.string.keys_delete_body,
                         Res.string.keys_open to Res.string.keys_open_body,
                         Res.string.keys_viewer to Res.string.keys_viewer_body,
+                        Res.string.keys_zoom to Res.string.keys_zoom_body,
+                        Res.string.keys_copy to Res.string.keys_copy_body,
+                        Res.string.keys_size to Res.string.keys_size_body,
+                        Res.string.keys_drag to Res.string.keys_drag_body,
+                        Res.string.keys_questions to Res.string.keys_questions_body,
                         Res.string.keys_escape to Res.string.keys_escape_body,
                     ).forEach { (keys, body) ->
                         row { ListRow(stringResource(keys), subtitle = stringResource(body), icon = Icons.Rounded.Keyboard, iconColor = MaterialTheme.palette.gray) }
@@ -454,6 +605,20 @@ private fun PeopleSettings() {
             }
         }
         row {
+            val skip by settings.skipScreenshotFaces.collectAsState()
+            SwitchRow(
+                title = stringResource(Res.string.settings_skip_screenshots),
+                subtitle = stringResource(Res.string.settings_skip_screenshots_body),
+                icon = Icons.Rounded.Screenshot,
+                iconColor = MaterialTheme.palette.blue,
+                checked = skip,
+                onChange = { on ->
+                    settings.setSkipScreenshotFaces(on)
+                    people.restart()
+                },
+            )
+        }
+        row {
             SwitchRow(
                 title = stringResource(Res.string.settings_small_faces),
                 subtitle = stringResource(Res.string.settings_small_faces_body),
@@ -490,6 +655,31 @@ private fun PeopleSettings() {
             },
             onDismiss = { rescanning = false },
         )
+    }
+}
+
+/** Small, medium and large photos in the grids, in dp. */
+private val TILE_SIZES = listOf(110, Settings.DEFAULT_TILE, 220)
+
+/** A setting with a few choices: its name, then the choices side by side. */
+@Composable
+private fun <T> ChoiceRow(
+    title: String,
+    icon: androidx.compose.ui.graphics.vector.ImageVector,
+    iconColor: androidx.compose.ui.graphics.Color,
+    options: List<T>,
+    selected: T,
+    label: @Composable (T) -> String,
+    onSelect: (T) -> Unit,
+) {
+    Column(Modifier.padding(horizontal = 16.dp, vertical = 12.dp)) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            IconBadge(icon, iconColor, size = 30.dp)
+            Spacer(Modifier.width(14.dp))
+            Text(title, style = MaterialTheme.typography.bodyLarge)
+        }
+        Spacer(Modifier.height(10.dp))
+        SegmentedControl(options = options, selected = selected, label = label, onSelect = onSelect)
     }
 }
 

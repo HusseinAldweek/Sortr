@@ -8,16 +8,20 @@ import kotlin.test.assertNull
 
 class ExifTest {
 
-    /** A JPEG start with an EXIF block: IFD0 with the orientation, the Exif IFD with the date and its offset. */
-    private fun jpeg(orientation: Int, date: String?, offset: String?, littleEndian: Boolean = false): ByteArray {
+    /** An EXIF block: IFD0 with the orientation and maybe the camera maker, the Exif IFD with the date and its offset. */
+    private fun tiffBlock(orientation: Int, date: String?, offset: String?, littleEndian: Boolean = false, make: String? = null): ByteArray {
         val tiff = Tiff(littleEndian)
         val exifEntries = listOfNotNull(date?.let { 0x9003 to "$it\u0000" }, offset?.let { 0x9011 to "$it\u0000" })
+        val makeText = make?.let { "$it\u0000" }
+        val ifd0Count = if (makeText != null) 3 else 2
         val ifd0At = 8
-        val ifd0Size = 2 + 2 * 12 + 4
+        val ifd0Size = 2 + ifd0Count * 12 + 4
         val exifAt = ifd0At + ifd0Size
         var dataAt = exifAt + 2 + exifEntries.size * 12 + 4
+        val makeAt = dataAt + exifEntries.sumOf { it.second.length }
         tiff.bytes(if (littleEndian) "II" else "MM").u16(42).u32(ifd0At.toLong())
-        tiff.u16(2)
+        tiff.u16(ifd0Count)
+        if (makeText != null) tiff.u16(0x010F).u16(2).u32(makeText.length.toLong()).u32(makeAt.toLong())
         tiff.u16(0x0112).u16(3).u32(1).u16(orientation).u16(0)
         tiff.u16(0x8769).u16(4).u32(1).u32(exifAt.toLong())
         tiff.u32(0)
@@ -28,7 +32,13 @@ class ExifTest {
         }
         tiff.u32(0)
         exifEntries.forEach { (_, text) -> tiff.bytes(text) }
-        val body = "Exif\u0000\u0000".toByteArray(Charsets.ISO_8859_1) + tiff.out.toByteArray()
+        if (makeText != null) tiff.bytes(makeText)
+        return "Exif\u0000\u0000".toByteArray(Charsets.ISO_8859_1) + tiff.out.toByteArray()
+    }
+
+    /** A JPEG start with an EXIF block. */
+    private fun jpeg(orientation: Int, date: String?, offset: String?, littleEndian: Boolean = false, make: String? = null): ByteArray {
+        val body = tiffBlock(orientation, date, offset, littleEndian, make)
         val length = body.size + 2
         return byteArrayOf(0xFF.toByte(), 0xD8.toByte(), 0xFF.toByte(), 0xE1.toByte(), (length shr 8).toByte(), length.toByte()) + body +
             byteArrayOf(0xFF.toByte(), 0xDA.toByte(), 0, 2)
@@ -77,5 +87,24 @@ class ExifTest {
         // Cut off in the middle: no crash.
         val whole = jpeg(orientation = 3, date = "2020:01:01 00:00:00", offset = null)
         for (size in whole.indices) Exif.parse(whole.copyOf(size))
+    }
+
+    @Test
+    fun theCameraIsReadWhenThePhotoNamesOne() {
+        assertNull(Exif.parse(jpeg(orientation = 1, date = null, offset = null)).camera)
+        assertEquals("samsung", Exif.parse(jpeg(orientation = 1, date = "2024:03:01 10:00:00", offset = null, make = "samsung")).camera)
+        assertEquals("Canon", Exif.parse(jpeg(orientation = 1, date = null, offset = null, littleEndian = true, make = "Canon")).camera)
+    }
+
+    @Test
+    fun heicKeepsItsExifFurtherIn() {
+        // An "ftyp" box, some other boxes, then the EXIF item.
+        val start = byteArrayOf(0, 0, 0, 24) + "ftypheic".toByteArray(Charsets.ISO_8859_1) + ByteArray(12)
+        val heic = start + ByteArray(300) { 7 } + tiffBlock(orientation = 6, date = "2023:12:24 18:00:00", offset = "+00:00", make = "Apple")
+        val info = Exif.parse(heic)
+        assertEquals("Apple", info.camera)
+        assertEquals(6, info.orientation)
+        assertEquals(OffsetDateTime.parse("2023-12-24T18:00:00Z").toInstant().toEpochMilli(), info.takenAt)
+        assertEquals(ExifInfo(), Exif.parse(start + ByteArray(100)))
     }
 }

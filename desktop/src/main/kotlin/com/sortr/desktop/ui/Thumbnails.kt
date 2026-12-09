@@ -38,6 +38,7 @@ import coil3.request.ImageRequest
 import coil3.request.Options
 import coil3.size.pxOrElse
 import com.sortr.desktop.data.FileEntity
+import com.sortr.desktop.data.WindowsThumbnails
 import com.sortr.desktop.data.ImageReading
 import com.sortr.desktop.data.MediaFiles
 import kotlinx.coroutines.runInterruptible
@@ -82,7 +83,8 @@ private class PhotoDecoder(private val file: File, private val options: Options)
     class Factory : Decoder.Factory {
         override fun create(result: SourceFetchResult, options: Options, imageLoader: ImageLoader): Decoder? {
             val file = result.source.fileOrNull()?.toFile() ?: return null
-            if (MediaFiles.extension(file.name) !in MediaFiles.READABLE) return null
+            // Photos Java reads, and HEIC photos and video frames Windows draws.
+            if (!MediaFiles.canRead(file.name) && !(MediaFiles.isVideo(file.name) && WindowsThumbnails.available)) return null
             return PhotoDecoder(file, options)
         }
     }
@@ -93,7 +95,10 @@ private class PhotoDecoder(private val file: File, private val options: Options)
     }
 }
 
-/** A photo's thumbnail, cropped to fill; videos and unreadable files get a symbol instead. */
+/**
+ * A photo's thumbnail, cropped to fill. Videos show a frame (as File Explorer does) with a play
+ * symbol on it; files nothing can draw get a symbol instead.
+ */
 @Composable
 fun Thumbnail(
     file: FileEntity,
@@ -103,17 +108,9 @@ fun Thumbnail(
 ) {
     var failed by remember(file.path) { mutableStateOf(false) }
     Box(modifier.background(MaterialTheme.palette.fill), contentAlignment = Alignment.Center) {
+        val drawable = !file.isVideo || WindowsThumbnails.available
         when {
-            file.isVideo -> Box(
-                contentAlignment = Alignment.Center,
-                modifier = Modifier
-                    .size(playSize)
-                    .clip(CircleShape)
-                    .background(Color.Black.copy(alpha = 0.45f)),
-            ) {
-                Icon(Icons.Rounded.PlayArrow, contentDescription = null, tint = Color.White, modifier = Modifier.padding(4.dp).fillMaxSize())
-            }
-            failed -> Icon(Icons.Rounded.BrokenImage, contentDescription = null, tint = MaterialTheme.colorScheme.outline)
+            failed || !drawable -> if (!file.isVideo) Icon(Icons.Rounded.BrokenImage, contentDescription = null, tint = MaterialTheme.colorScheme.outline)
             else -> AsyncImage(
                 model = File(file.path),
                 imageLoader = LocalImageLoader.current,
@@ -122,6 +119,17 @@ fun Thumbnail(
                 onError = { failed = true },
                 modifier = Modifier.fillMaxSize(),
             )
+        }
+        if (file.isVideo) {
+            Box(
+                contentAlignment = Alignment.Center,
+                modifier = Modifier
+                    .size(playSize)
+                    .clip(CircleShape)
+                    .background(Color.Black.copy(alpha = 0.45f)),
+            ) {
+                Icon(Icons.Rounded.PlayArrow, contentDescription = null, tint = Color.White, modifier = Modifier.padding(4.dp).fillMaxSize())
+            }
         }
     }
 }

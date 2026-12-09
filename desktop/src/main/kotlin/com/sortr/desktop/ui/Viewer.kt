@@ -58,18 +58,68 @@ import com.sortr.domain.model.SetupAction
 import kotlinx.coroutines.launch
 import org.jetbrains.compose.resources.stringResource
 import java.io.File
+import androidx.compose.ui.ExperimentalComposeUiApi
+import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.unit.IntSize
+import androidx.compose.ui.draw.clipToBounds
+import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.ui.input.pointer.onPointerEvent
+import androidx.compose.ui.input.pointer.PointerEventType
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.foundation.gestures.detectTapGestures
+import androidx.compose.foundation.gestures.detectDragGestures
+import androidx.compose.ui.graphics.graphicsLayer
+import coil3.compose.AsyncImage
+import coil3.request.ImageRequest
+import coil3.PlatformContext
+import coil3.size.Size as CoilSize
+import androidx.compose.material.icons.rounded.ZoomIn
+import androidx.compose.material.icons.rounded.ZoomOut
+import androidx.compose.foundation.layout.width
+import androidx.compose.ui.text.style.TextAlign
+import kotlin.math.roundToInt
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
+import org.jetbrains.compose.resources.getString
+import androidx.compose.ui.input.key.isCtrlPressed
+import com.sortr.desktop.resources.grid_copied
+import com.sortr.desktop.resources.viewer_zoom_fit
+import com.sortr.desktop.resources.viewer_zoom_in
+import com.sortr.desktop.resources.viewer_zoom_out
 
 /**
  * A photo at full size over the page. Left and right arrows step through the photos, Escape
- * closes. Keep (K), Delete (Delete) and Favorite (F) decide the photo shown; videos play in
- * Windows' own player.
+ * closes. Keep (K), Delete (Delete) and Favorite (F) decide the photo shown; Ctrl+C copies it;
+ * videos play in Windows' own player. The mouse wheel, a double click, + and − zoom in and out
+ * (0 fits the photo again), and dragging moves a zoomed photo around.
  */
+@OptIn(ExperimentalComposeUiApi::class)
 @Composable
 fun Viewer(state: ViewerState) {
     val services = LocalServices.current
     val messages = LocalMessages.current
     val files = state.files
     val file = files.getOrNull(state.index) ?: return
+    var zoom by remember(file.id) { mutableFloatStateOf(1f) }
+    var pan by remember(file.id) { mutableStateOf(Offset.Zero) }
+    var area by remember { mutableStateOf(IntSize.Zero) }
+
+    fun clampPan(wanted: Offset, scale: Float): Offset {
+        val maxX = area.width * (scale - 1) / 2
+        val maxY = area.height * (scale - 1) / 2
+        return Offset(wanted.x.coerceIn(-maxX, maxX), wanted.y.coerceIn(-maxY, maxY))
+    }
+
+    /** Zooms to [target], keeping the point [focus] (from the middle) where it is. */
+    fun zoomTo(target: Float, focus: Offset = Offset.Zero) {
+        val next = target.coerceIn(1f, MAX_ZOOM)
+        pan = if (next == 1f) Offset.Zero else clampPan(focus - (focus - pan) * (next / zoom), next)
+        zoom = next
+    }
 
     fun decideShown(action: SetupAction) {
         decide(services, messages, listOf(file), action)
@@ -97,6 +147,15 @@ fun Viewer(state: ViewerState) {
                 Key.Delete -> decideShown(SetupAction.TRASH)
                 Key.F -> toggleFavorite()
                 Key.K -> decideShown(SetupAction.KEEP)
+                Key.Equals, Key.Plus, Key.NumPadAdd -> zoomTo(zoom * ZOOM_STEP)
+                Key.Minus, Key.NumPadSubtract -> zoomTo(zoom / ZOOM_STEP)
+                Key.Zero, Key.NumPad0 -> zoomTo(1f)
+                Key.C -> if (event.isCtrlPressed) {
+                    services.scope.launch {
+                        withContext(Dispatchers.IO) { SystemFiles.copy(listOf(file)) }
+                        messages.show { getString(Res.string.grid_copied, formatCount(1)) }
+                    }
+                }
             }
         }
         true
@@ -174,8 +233,56 @@ fun Viewer(state: ViewerState) {
                     Icon(Icons.Rounded.Close, contentDescription = stringResource(Res.string.viewer_close), tint = Color.White)
                 }
             }
-            Box(Modifier.weight(1f).fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp), contentAlignment = Alignment.Center) {
-                Thumbnail(file, Modifier.fillMaxSize(), contentScale = ContentScale.Fit, playSize = 88.dp)
+            Box(
+                Modifier
+                    .weight(1f)
+                    .fillMaxWidth()
+                    .padding(horizontal = 16.dp, vertical = 8.dp)
+                    .clipToBounds()
+                    .onSizeChanged { area = it }
+                    .onPointerEvent(PointerEventType.Scroll) { event ->
+                        val change = event.changes.firstOrNull() ?: return@onPointerEvent
+                        val middle = Offset(area.width / 2f, area.height / 2f)
+                        if (change.scrollDelta.y != 0f) zoomTo(if (change.scrollDelta.y < 0) zoom * ZOOM_STEP else zoom / ZOOM_STEP, change.position - middle)
+                    }
+                    .pointerInput(file.id) {
+                        detectTapGestures(onDoubleTap = { at ->
+                            val middle = Offset(size.width / 2f, size.height / 2f)
+                            zoomTo(if (zoom > 1f) 1f else DOUBLE_CLICK_ZOOM, at - middle)
+                        })
+                    }
+                    .pointerInput(file.id) {
+                        detectDragGestures { change, drag ->
+                            if (zoom > 1f) {
+                                change.consume()
+                                pan = clampPan(pan + drag, zoom)
+                            }
+                        }
+                    },
+                contentAlignment = Alignment.Center,
+            ) {
+                Box(
+                    Modifier
+                        .fillMaxSize()
+                        .graphicsLayer {
+                            scaleX = zoom
+                            scaleY = zoom
+                            translationX = pan.x
+                            translationY = pan.y
+                        },
+                ) {
+                    Thumbnail(file, Modifier.fillMaxSize(), contentScale = ContentScale.Fit, playSize = 88.dp)
+                    // Zoomed in, the photo is read again at full detail on top.
+                    if (zoom > 1f && !file.isVideo) {
+                        AsyncImage(
+                            model = ImageRequest.Builder(PlatformContext.INSTANCE).data(File(file.path)).size(CoilSize.ORIGINAL).build(),
+                            imageLoader = LocalImageLoader.current,
+                            contentDescription = null,
+                            contentScale = ContentScale.Fit,
+                            modifier = Modifier.fillMaxSize(),
+                        )
+                    }
+                }
                 // Arrows sit on the physical left and right, like the arrow keys.
                 CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
                     Box(Modifier.fillMaxSize()) {
@@ -188,15 +295,45 @@ fun Viewer(state: ViewerState) {
                     }
                 }
             }
-            Text(
-                stringResource(Res.string.sort_progress, formatCount(state.index + 1), formatCount(files.size)),
-                style = MaterialTheme.typography.bodySmall,
-                color = Color.White.copy(alpha = 0.7f),
-                modifier = Modifier.align(Alignment.CenterHorizontally).padding(bottom = 12.dp),
-            )
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                modifier = Modifier.align(Alignment.CenterHorizontally).padding(bottom = 8.dp),
+            ) {
+                Text(
+                    stringResource(Res.string.sort_progress, formatCount(state.index + 1), formatCount(files.size)),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = Color.White.copy(alpha = 0.7f),
+                )
+                if (!file.isVideo) {
+                    Spacer(Modifier.width(24.dp))
+                    HoverHint(stringResource(Res.string.viewer_zoom_out)) {
+                        IconButton(onClick = { zoomTo(zoom / ZOOM_STEP) }, enabled = zoom > 1f) {
+                            Icon(Icons.Rounded.ZoomOut, contentDescription = stringResource(Res.string.viewer_zoom_out), tint = Color.White)
+                        }
+                    }
+                    HoverHint(stringResource(Res.string.viewer_zoom_fit)) {
+                        Text(
+                            "${(zoom * 100).roundToInt()}%",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = Color.White,
+                            modifier = Modifier.width(52.dp).clickable { zoomTo(1f) },
+                            textAlign = TextAlign.Center,
+                        )
+                    }
+                    HoverHint(stringResource(Res.string.viewer_zoom_in)) {
+                        IconButton(onClick = { zoomTo(zoom * ZOOM_STEP) }, enabled = zoom < MAX_ZOOM) {
+                            Icon(Icons.Rounded.ZoomIn, contentDescription = stringResource(Res.string.viewer_zoom_in), tint = Color.White)
+                        }
+                    }
+                }
+            }
         }
     }
 }
+
+private const val MAX_ZOOM = 8f
+private const val ZOOM_STEP = 1.25f
+private const val DOUBLE_CLICK_ZOOM = 2.5f
 
 @Composable
 private fun RoundButton(icon: ImageVector, modifier: Modifier, onClick: () -> Unit) {

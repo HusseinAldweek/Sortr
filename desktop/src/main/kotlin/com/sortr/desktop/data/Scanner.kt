@@ -65,13 +65,23 @@ class Scanner(private val db: DesktopDatabase, private val scope: CoroutineScope
     private val _finished = MutableSharedFlow<Unit>(replay = 1)
     val finished: SharedFlow<Unit> = _finished.asSharedFlow()
 
-    /** Looks through every folder again, then checks what's new. Does nothing if a scan is running. */
+    /** Set when a scan was asked for while one was running: another follows it. */
+    @Volatile
+    private var again = false
+
+    /** Looks through every folder again, then checks what's new. If a scan is running, another follows it. */
+    @Synchronized
     fun start() {
-        if (job?.isActive == true) return
+        if (job?.isActive == true) {
+            again = true
+            return
+        }
+        again = false
         job = scope.launch(Dispatchers.IO) {
             lock.withLock {
                 try {
                     for (folder in dao.folders()) list(File(folder.path))
+                    if (MediaFiles.canRead("photo.heic")) dao.recheckHeif()
                     check()
                 } catch (e: CancellationException) {
                     throw e
@@ -82,6 +92,8 @@ class Scanner(private val db: DesktopDatabase, private val scope: CoroutineScope
                     _finished.tryEmit(Unit)
                 }
             }
+        }.also { started ->
+            started.invokeOnCompletion { cause -> if (cause == null && again) start() }
         }
     }
 
@@ -164,17 +176,34 @@ class Scanner(private val db: DesktopDatabase, private val scope: CoroutineScope
                 dao.setContentHash(file.id, hash ?: "unreadable:${file.id}")
             }
         }
+        // Files checked by an older Sortr: where they came from is all that's missing.
+        while (coroutineContext.isActive) {
+            val batch = dao.originUnknown(BATCH)
+            if (batch.isEmpty()) break
+            batch.forEach { file ->
+                val origin = if (file.isVideo) {
+                    MediaFiles.videoOrigin(file.folder, file.name)
+                } else {
+                    MediaFiles.photoOrigin(file.name, withContext(workers) { Exif.read(File(file.path)) })
+                }
+                dao.setOrigin(file.id, origin)
+            }
+        }
     }
 
     private suspend fun analyse(file: FileEntity) {
         val source = File(file.path)
-        if (file.isVideo || MediaFiles.extension(file.name) !in MediaFiles.READABLE) {
-            dao.setAnalysis(file.id, 0, 0, file.dateTaken, null, null, null, null)
+        if (file.isVideo) {
+            dao.setAnalysis(file.id, 0, 0, file.dateTaken, null, null, null, null, MediaFiles.videoOrigin(file.folder, file.name))
+            return
+        }
+        if (!MediaFiles.canRead(file.name)) {
+            dao.setAnalysis(file.id, 0, 0, file.dateTaken, null, null, null, null, MediaFiles.photoOrigin(file.name, ExifInfo()))
             return
         }
         val photo = runCatching { ImageReading.readScaled(source, ANALYSIS_SIDE) }.getOrNull()
         if (photo == null) {
-            dao.setAnalysis(file.id, 0, 0, file.dateTaken, null, -1.0, null, null)
+            dao.setAnalysis(file.id, 0, 0, file.dateTaken, null, -1.0, null, null, MediaFiles.photoOrigin(file.name, Exif.read(source)))
             return
         }
         val image = photo.image
@@ -189,6 +218,7 @@ class Scanner(private val db: DesktopDatabase, private val scope: CoroutineScope
             blurScore = sharpness.score,
             detail = sharpness.detail,
             exposure = Exposure.score(gray, image.width, image.height),
+            camera = MediaFiles.photoOrigin(file.name, photo.exif),
         )
     }
 

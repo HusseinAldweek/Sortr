@@ -164,6 +164,11 @@ import java.time.format.DateTimeFormatter
 import java.time.format.FormatStyle
 import java.time.format.TextStyle
 import java.util.Locale
+import com.sortr.desktop.data.OrganizeKind
+import androidx.compose.material.icons.automirrored.rounded.DriveFileMove
+import com.sortr.desktop.resources.org_goes_to
+import com.sortr.desktop.resources.org_move_screenshots
+import com.sortr.desktop.resources.org_move_screenshots_body
 
 /** The name, symbol and colour of an app in the From apps list. */
 private class SourceLook(val name: StringResource, val icon: ImageVector, val color: @Composable () -> Color)
@@ -450,6 +455,10 @@ fun ScreenshotsPage() {
     val old = list.filter { it.dateTaken < oldBefore }
     val home = screenshotHome(list, folders.firstOrNull()?.path)
     val outside = home?.let { folder -> list.filter { File(it.path).parentFile != folder && it.pendingMove == null } }.orEmpty()
+    // Or straight into a folder the user picks (the Organize page's, remembered).
+    val move = rememberFolderMove(OrganizeKind.SCREENSHOTS) { home }
+    val chosenFolder = services.settings.organizeFolder(OrganizeKind.SCREENSHOTS)?.let(::File)
+    val notInChosen = list.filter { chosenFolder == null || File(it.path).parentFile?.absoluteFile != chosenFolder.absoluteFile }
     ListPage(
         title = stringResource(Res.string.source_screenshots),
         onBack = navigator::back,
@@ -496,6 +505,22 @@ fun ScreenshotsPage() {
                         )
                     }
                 }
+            }
+        }
+        GroupedSection {
+            row {
+                ListRow(
+                    title = stringResource(Res.string.org_move_screenshots),
+                    subtitle = if (chosenFolder != null) {
+                        stringResource(Res.string.org_goes_to, ltr(chosenFolder.absolutePath))
+                    } else {
+                        stringResource(Res.string.org_move_screenshots_body)
+                    },
+                    value = if (notInChosen.isNotEmpty()) formatCount(notInChosen.size) else null,
+                    icon = Icons.AutoMirrored.Rounded.DriveFileMove,
+                    iconColor = MaterialTheme.palette.teal,
+                    onClick = if (notInChosen.isNotEmpty()) ({ move(notInChosen) }) else null,
+                )
             }
         }
     }
